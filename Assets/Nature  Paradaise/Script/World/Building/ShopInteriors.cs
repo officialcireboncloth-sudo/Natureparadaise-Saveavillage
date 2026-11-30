@@ -28,7 +28,7 @@ public static class ShopInteriors
         new("Lumber", "Toko Bangunan"),
         new("Cafe", "Kafe & Rumah Makan"),
         new("Coffee", "Coffee Shop"),
-        new("Supermarket", "Supermarket", "MiniMarket_A")
+        new("Supermarket", "Toko Serba Ada", "MiniMarket_A")
     };
 
     public static bool IsShopScene(string sceneName) =>

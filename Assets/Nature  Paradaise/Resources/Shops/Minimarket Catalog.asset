@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Minimarket Catalog
   m_EditorClassIdentifier: 
   kind: 2
-  displayName: MINIMARKET
+  displayName: TOKO SERBA ADA
   theme: {fileID: 11400000, guid: be74e25789ca9394c8b7c618ef39af5a, type: 2}
   tabs:
   - title: Makanan
