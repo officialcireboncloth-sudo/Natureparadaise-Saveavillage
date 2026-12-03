@@ -28,6 +28,11 @@ public static class ShopInteriors
         new("Lumber", "Toko Bangunan"),
         new("Cafe", "Kafe & Rumah Makan"),
         new("Coffee", "Coffee Shop"),
+        new("Fishing", "Toko Pancing"),
+        new("Clinic", "Klinik"),
+        new("Electronics", "Toko Elektronik"),
+        new("Worship", "Tempat Ibadah"),
+        new("Library", "Perpustakaan"),
         new("Supermarket", "Toko Serba Ada", "MiniMarket_A")
     };
 
