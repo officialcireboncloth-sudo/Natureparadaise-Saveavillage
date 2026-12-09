@@ -146,6 +146,7 @@ public class SaveManager : MonoBehaviour
         // WEED / GRASS / ROCK WORLD STATE
         public List<GatherableSaveData> gatherables;
         public List<TerrainDetailGrassAreaSaveData> terrainDetailGrass;
+        public List<TerrainShellSaveData> terrainShells;
 
         // ITEM YANG DI-DROP/PLACE DAN KONDISI POHON/TUNGGUL
         public List<PlacedItemSaveData> placedItems;
@@ -475,6 +476,7 @@ public class SaveManager : MonoBehaviour
 
         data.terrainDetailGrass =
             TerrainDetailGrassManager.CaptureAll();
+        data.terrainShells = TerrainShellSpawner.CaptureAll();
 
         data.placedItems =
             PlacedWorldItem.CaptureAll();
@@ -827,6 +829,7 @@ public class SaveManager : MonoBehaviour
         TerrainDetailGrassManager.RestoreAll(
             data.terrainDetailGrass
         );
+        TerrainShellSpawner.RestoreAll(data.terrainShells);
 
         PlacedWorldItem.RestoreAll(
             data.placedItems

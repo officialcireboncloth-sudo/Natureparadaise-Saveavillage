@@ -621,10 +621,11 @@ public sealed class PersonalAnimal : MonoBehaviour
             {
                 Vector3 point=transform.position+transform.rotation*new Vector3(candidateSide*offset,dismountEndOffset.y,dismountEndOffset.z+forward);
                 if(!TryMountedGround(point,out point))continue;
+                if (player.WadingLimit != null && !player.WadingLimit.CanStandAt(point)) continue;
                 // A roof or tall prop beside the horse is not a safe standing spot.
                 float step=capsule!=null?capsule.stepOffset*riderWorldScale.y:.3f;
                 if(point.y-transform.position.y>Mathf.Max(.35f,step+.1f)||transform.position.y-point.y>.6f)continue;
-                int count=Physics.OverlapCapsuleNonAlloc(point+Vector3.up*(radius+.04f),point+Vector3.up*Mathf.Max(radius+.04f,height-radius),radius*.95f,ExitColliders,~0,QueryTriggerInteraction.Ignore);
+                int count=Physics.OverlapCapsuleNonAlloc(point+Vector3.up*(radius+.04f),point+Vector3.up*Mathf.Max(radius+.04f,height-radius),radius*.95f,ExitColliders,MountedSurfaceLayers,QueryTriggerInteraction.Ignore);
                 if(count==ExitColliders.Length)continue;
                 bool blocked=false;
                 for(int i=0;i<count;i++){var hit=ExitColliders[i];if(hit==null||hit.transform.IsChildOf(transform)||hit.transform.IsChildOf(player.transform)||hit.bounds.max.y<=point.y+.05f)continue;blocked=true;break;}
@@ -821,6 +822,10 @@ public sealed class PersonalAnimal : MonoBehaviour
             mountedMoveDirection = transform.forward;
         Vector3 horizontalDelta = mountedMoveDirection.normalized * mountedCurrentSpeed * Time.deltaTime;
         Vector3 horizontalTarget = ResolveMountedHorizontalTarget(horizontalDelta);
+        PlayerWadingLimit limit = mountedPlayer.WadingLimit;
+        if (limit != null)
+            horizontalTarget = transform.position + limit.LimitTravel(transform.position,
+                horizontalTarget - transform.position, PlayerDimensions.StepOffset, transform);
         bool hasGround = TryMountedGround(horizontalTarget, out Vector3 ground);
         if (hasGround && transform.position.y <= ground.y + 0.08f && mountedVerticalVelocity <= 0f)
         {
@@ -930,6 +935,9 @@ public sealed class PersonalAnimal : MonoBehaviour
         ground = point; return false;
     }
 
+    int MountedSurfaceLayers => mountedPlayer != null && mountedPlayer.WadingLimit != null
+        ? ~PlayerWadingLimit.WaterLayerMask : ~0;
+
     /// <summary>
     /// Ground check khusus mount. Berbeda dari pathfinding, collider di samping tidak
     /// membatalkan terrain yang valid sehingga kuda tetap bisa mendarat dekat object.
@@ -938,7 +946,7 @@ public sealed class PersonalAnimal : MonoBehaviour
     {
         ground = point;
         Vector3 origin = point + Vector3.up * 3f;
-        int count = Physics.RaycastNonAlloc(origin, Vector3.down, MountedGroundHits, 10f, ~0,
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, MountedGroundHits, 10f, MountedSurfaceLayers,
             QueryTriggerInteraction.Ignore);
         float nearest = float.PositiveInfinity;
         RaycastHit selected = default;
@@ -974,7 +982,7 @@ public sealed class PersonalAnimal : MonoBehaviour
         Vector3 top = bounds.center + Vector3.up * Mathf.Max(0f, bounds.extents.y - radius);
         Vector3 moveDirection = delta / distanceToMove;
         int count = Physics.CapsuleCastNonAlloc(bottom, top, radius, moveDirection,
-            MountedCollisionHits, distanceToMove + mountedCollisionSkin, ~0, QueryTriggerInteraction.Ignore);
+            MountedCollisionHits, distanceToMove + mountedCollisionSkin, MountedSurfaceLayers, QueryTriggerInteraction.Ignore);
         float nearestWall = float.PositiveInfinity;
         for (int i = 0; i < count; i++)
         {

@@ -5,6 +5,8 @@ using UnityEngine;
 /// <summary>Jenis resource dunia beserta aturan interaksi tool yang sesuai.</summary>
 public enum GatherableKind { Weed, Grass, Rock }
 
+public enum GatherableRockSize { Unspecified, Small, Medium, Large }
+
 [Serializable]
 /// <summary>Mendefinisikan kandidat item, jumlah, dan probabilitas drop resource.</summary>
 public sealed class GatherableDrop
@@ -39,6 +41,7 @@ public sealed class WorldGatherable : MonoBehaviour
     [Header("Identity")]
     [SerializeField] string gatherableId = "gatherable-01";
     [SerializeField] GatherableKind kind = GatherableKind.Weed;
+    [SerializeField] GatherableRockSize rockSize;
 
     [Header("Allowed Actions")]
     [SerializeField] bool canPullByHand = true;
@@ -76,15 +79,32 @@ public sealed class WorldGatherable : MonoBehaviour
     bool depleted;
 
     [SerializeField] StaminaResourceSize staminaSize;
-    public float StaminaCostPerHit => StaminaBalance.Current.Cost(staminaSize==StaminaResourceSize.Large || staminaSize==StaminaResourceSize.Auto && maximumDurability>1 ? "break_large_rock" : "break_small_rock") * Mathf.Min(currentDurability,Mathf.Max(1,hammerDamagePerHit)) / Mathf.Max(1,maximumDurability);
+    public float StaminaCostPerHit
+    {
+        get
+        {
+            bool largeByDefault = kind == GatherableKind.Rock && rockSize != GatherableRockSize.Unspecified
+                ? rockSize == GatherableRockSize.Large
+                : maximumDurability > 1;
+            bool large = staminaSize == StaminaResourceSize.Large ||
+                staminaSize == StaminaResourceSize.Auto && largeByDefault;
+            float durabilityConsumed = Mathf.Min(currentDurability, Mathf.Max(1, hammerDamagePerHit));
+            return StaminaBalance.Current.Cost(large ? "break_large_rock" : "break_small_rock") *
+                durabilityConsumed / Mathf.Max(1, maximumDurability);
+        }
+    }
 
     public string Id => gatherableId;
     public GatherableKind Kind => kind;
     public bool IsAvailable => !depleted;
     public bool CanPull => kind != GatherableKind.Rock && !depleted && canPullByHand;
     public bool CanSickle => kind != GatherableKind.Rock && !depleted && canCutWithSickle;
-    public bool CanHammer => !depleted && canBreakWithHammer;
+    public bool CanHammer => !depleted && (kind == GatherableKind.Rock && rockSize != GatherableRockSize.Unspecified
+        ? rockSize == GatherableRockSize.Medium || rockSize == GatherableRockSize.Large
+        : canBreakWithHammer);
+    public GatherableRockSize RockSize => rockSize;
     public int Durability => currentDurability;
+    public int HammerHitsRemaining => Mathf.CeilToInt(currentDurability / (float)Mathf.Max(1, hammerDamagePerHit));
     public int MinimumHammerLevel => minimumHammerLevel;
     public float PromptHeight => promptHeight;
 

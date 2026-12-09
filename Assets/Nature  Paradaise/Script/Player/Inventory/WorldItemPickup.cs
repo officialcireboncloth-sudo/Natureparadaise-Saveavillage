@@ -63,6 +63,7 @@ public sealed class WorldItemPickup : MonoBehaviour
     Inventory playerCandidate;
     PlayerController pickupMovement;
     bool pickupInProgress;
+    System.Action onCollected;
     static readonly List<WorldItemPickup> Active = new();
     public static IReadOnlyList<WorldItemPickup> ActivePickups => Active;
     public bool IsPickupAvailable => isActiveAndEnabled && item != null && amount > 0 && !pickupInProgress;
@@ -118,9 +119,10 @@ public sealed class WorldItemPickup : MonoBehaviour
         EnsurePickupHint();
     }
 
-    /// <summary>Mengisi data stack untuk pickup yang dibuat saat runtime.</summary>
+    /// <summary>Mengisi stack pickup runtime. Jika onCollected disediakan, sumber pickup menyimpan statusnya.</summary>
     public void Initialize(ItemSO itemData, int itemAmount = 1, bool pickUpAutomatically = false,
-        int itemQualityStars = 0, float itemFishSizeCm = 0f, float itemFishWeightKg = 0f)
+        int itemQualityStars = 0, float itemFishSizeCm = 0f, float itemFishWeightKg = 0f,
+        System.Action onCollected = null)
     {
         item = itemData;
         amount = Mathf.Max(1, itemAmount);
@@ -128,7 +130,8 @@ public sealed class WorldItemPickup : MonoBehaviour
         QualityStars = itemQualityStars;
         FishSizeCm = itemFishSizeCm;
         FishWeightKg = itemFishWeightKg;
-        persistLoosePickup=GetComponentInParent<PlacedWorldItem>()==null;
+        this.onCollected = onCollected;
+        persistLoosePickup = onCollected == null && GetComponentInParent<PlacedWorldItem>() == null;
         if(persistLoosePickup && string.IsNullOrEmpty(pickupId))pickupId=System.Guid.NewGuid().ToString("N");
     }
 
@@ -247,10 +250,10 @@ public sealed class WorldItemPickup : MonoBehaviour
             yield break;
         }
 
-        int collectedAmount = pendingAmount;
-        PlayerPickupNotification.ShowItem(targetInventory, pendingItem, collectedAmount);
-        QuestEventHub.Publish(QuestObjectiveType.Collect, pendingItem.name, collectedAmount, pendingItem);
         amount = 0;
+        onCollected?.Invoke();
+        PlayerPickupNotification.ShowItem(targetInventory, pendingItem, pendingAmount);
+        QuestEventHub.Publish(QuestObjectiveType.Collect, pendingItem.name, pendingAmount, pendingItem);
         HideCollectedVisual();
 
         float remaining = Mathf.Max(0f, pickupActionDuration - pickupImpactDelay);

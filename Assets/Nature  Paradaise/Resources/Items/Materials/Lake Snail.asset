@@ -15,3 +15,6 @@ MonoBehaviour:
   refrigeratorCategory: 5
   feedKind: 0
   inventoryDescription: Bahan campuran pakan unggas.
+  icon: {fileID: 21300000, guid: 1a90807cb3eb4e0281de3232824618ab, type: 3}
+  worldPrefab: {fileID: 1116169101693103535, guid: 96163a80fd924c5e9f89aeec806943f8, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}

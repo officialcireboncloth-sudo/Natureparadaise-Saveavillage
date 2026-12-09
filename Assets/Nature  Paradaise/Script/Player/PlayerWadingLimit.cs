@@ -1,0 +1,142 @@
+using System;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(CharacterController))]
+public sealed class PlayerWadingLimit : MonoBehaviour
+{
+    internal const int WaterLayerMask = 1 << 4;
+    const float SampleSpacing = .20f;
+    const float GroundSearchBelowWater = 30f;
+
+    [SerializeField] MeshCollider[] waterSurfaces = Array.Empty<MeshCollider>();
+    [SerializeField, Range(.5f, .95f), Tooltip("Chest height as a fraction of the player's standing height.")]
+    float chestHeight = .72f;
+
+    readonly RaycastHit[] groundHits = new RaycastHit[24];
+    CharacterController controller;
+
+    float MaximumDepth => chestHeight * controller.height * Mathf.Abs(transform.lossyScale.y);
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        // The water surface is a depth reference, never a floor for the player capsule.
+        controller.excludeLayers |= WaterLayerMask;
+    }
+
+    internal CollisionFlags MoveCharacter(Vector3 displacement)
+    {
+        Vector3 start = transform.position;
+        displacement = LimitTravel(start, displacement, controller.stepOffset, transform);
+        CollisionFlags result = controller.Move(displacement);
+
+        // A wall can deflect the capsule away from the path that was checked before Move.
+        if ((result & CollisionFlags.Sides) != 0)
+        {
+            Vector3 actual = transform.position - start;
+            Vector2 deflection = new(actual.x - displacement.x, actual.z - displacement.z);
+            if (deflection.sqrMagnitude > .000001f)
+            {
+                Vector3 safe = LimitTravel(start, actual, controller.stepOffset, transform);
+                if (safe.x != actual.x || safe.z != actual.z) transform.position = start;
+            }
+        }
+
+        return result;
+    }
+
+    internal Vector3 LimitTravel(Vector3 start, Vector3 displacement, float stepHeight, Transform mover)
+    {
+        if (waterSurfaces.Length == 0 || InInterior()) return displacement;
+        Vector3 horizontal = new(displacement.x, 0f, displacement.z);
+        if (horizontal.sqrMagnitude < .000001f) return displacement;
+
+        float maximumDepth = MaximumDepth;
+        float probeTop = start.y + stepHeight + .06f + Mathf.Max(0f, displacement.y);
+        int samples = Mathf.CeilToInt(horizontal.magnitude / SampleSpacing);
+        float safe = 0f;
+        for (int i = 1; i <= samples; i++)
+        {
+            float next = (float)i / samples;
+            float depth = DepthAt(start + horizontal * next, probeTop, mover);
+            if (depth > maximumDepth && i == 1)
+            {
+                // Older saves can start in deep water. Permit movement out along the seabed.
+                float startingDepth = DepthAt(start, probeTop, mover);
+                if (!float.IsInfinity(startingDepth)) maximumDepth = Mathf.Max(maximumDepth, startingDepth);
+                else if (!float.IsInfinity(depth)) maximumDepth = depth;
+            }
+            if (depth <= maximumDepth)
+            {
+                safe = next;
+                continue;
+            }
+
+            for (int step = 0; step < 5; step++)
+            {
+                float midpoint = (safe + next) * .5f;
+                if (DepthAt(start + horizontal * midpoint, probeTop, mover) <= maximumDepth) safe = midpoint;
+                else next = midpoint;
+            }
+            return horizontal * safe + Vector3.up * displacement.y;
+        }
+
+        return displacement;
+    }
+
+    internal bool CanStandAt(Vector3 foot) => InInterior() ||
+        !TryGetWaterHeight(foot, out float waterY) || waterY - foot.y <= MaximumDepth;
+
+    float DepthAt(Vector3 point, float probeTop, Transform mover)
+    {
+        if (!TryGetWaterHeight(point, out float waterY)) return 0f;
+
+        point.y = probeTop;
+        float distance = Mathf.Max(4f, probeTop - waterY + GroundSearchBelowWater);
+        int mask = Physics.DefaultRaycastLayers & ~WaterLayerMask;
+        int count = Physics.RaycastNonAlloc(point, Vector3.down, groundHits, distance, mask, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = groundHits;
+        if (count == groundHits.Length)
+        {
+            hits = Physics.RaycastAll(point, Vector3.down, distance, mask, QueryTriggerInteraction.Ignore);
+            count = hits.Length;
+        }
+
+        float groundY = float.NegativeInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = hits[i];
+            if (hit.normal.y <= .15f || hit.collider is CharacterController || hit.transform.IsChildOf(mover)) continue;
+            groundY = Mathf.Max(groundY, hit.point.y);
+        }
+        return Mathf.Max(0f, waterY - groundY);
+    }
+
+    bool TryGetWaterHeight(Vector3 point, out float waterY)
+    {
+        waterY = float.NegativeInfinity;
+        foreach (MeshCollider surface in waterSurfaces)
+        {
+            if (surface == null || !surface.enabled || !surface.gameObject.activeInHierarchy) continue;
+            Bounds bounds = surface.bounds;
+            if (point.x < bounds.min.x || point.x > bounds.max.x || point.z < bounds.min.z || point.z > bounds.max.z)
+                continue;
+
+            Vector3 above = new(point.x, bounds.max.y + .1f, point.z);
+            float castDistance = bounds.size.y + .2f;
+            if (surface.Raycast(new Ray(above, Vector3.down), out RaycastHit hit, castDistance))
+                waterY = Mathf.Max(waterY, hit.point.y);
+            else
+            {
+                // Some imported sheets have their triangles wound downward.
+                Vector3 below = new(point.x, bounds.min.y - .1f, point.z);
+                if (surface.Raycast(new Ray(below, Vector3.up), out hit, castDistance))
+                    waterY = Mathf.Max(waterY, hit.point.y);
+            }
+        }
+        return !float.IsNegativeInfinity(waterY);
+    }
+
+    static bool InInterior() => SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
+}

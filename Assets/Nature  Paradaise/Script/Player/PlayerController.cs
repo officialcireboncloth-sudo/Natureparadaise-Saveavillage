@@ -102,6 +102,7 @@ public sealed class PlayerController : MonoBehaviour
     [SerializeField] string fatigueLayerName = "Fatigue";
 
     CharacterController characterController;
+    PlayerWadingLimit wadingLimit;
     readonly HashSet<object> movementLocks = new();
     Vector2 externalMobileInput;
     Vector3 planarVelocity;
@@ -178,6 +179,7 @@ public sealed class PlayerController : MonoBehaviour
     public bool IsCarrying => isCarrying;
     public bool IsRiding => isRidingAnimation || PersonalAnimal.HasRider(this);
     public Animator CharacterAnimator => animator;
+    internal PlayerWadingLimit WadingLimit => wadingLimit != null && wadingLimit.isActiveAndEnabled ? wadingLimit : null;
     public Vector3 FacingDirection { get; private set; } = Vector3.forward;
     public event Action<MovementMode> MovementModeChanged;
 
@@ -199,6 +201,7 @@ public sealed class PlayerController : MonoBehaviour
             locomotionTuningVersion=2;
         }
         characterController = GetComponent<CharacterController>();
+        wadingLimit = GetComponent<PlayerWadingLimit>();
         characterController.height=PlayerDimensions.Height;
         characterController.radius=PlayerDimensions.Radius;
         characterController.center=new Vector3(0,PlayerDimensions.Height*.5f,0);
@@ -303,7 +306,7 @@ public sealed class PlayerController : MonoBehaviour
         // Auto-stepping while airborne can lift the capsule onto a fence edge.
         characterController.stepOffset=groundedBeforeMove&&verticalVelocity<=0&&!standingJumpPending?PlayerDimensions.StepOffset:0;
         Vector3 previousPosition=transform.position;
-        CollisionFlags collision = characterController.Move((planarVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+        CollisionFlags collision = MoveCapsule((planarVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
         // Animate distance actually travelled, including walls/steps, rather than requested input speed.
         planarVelocity=Time.deltaTime>0f ? (transform.position-previousPosition)/Time.deltaTime : Vector3.zero;
         planarVelocity.y=0f;
@@ -325,6 +328,12 @@ public sealed class PlayerController : MonoBehaviour
         if(interactionMotionOwner==null||!movementLocks.Contains(interactionMotionOwner)||HasMovementLockOtherThan(interactionMotionOwner)){
             SetMovementMode(mode);UpdateAnimator(groundedAfterMove,mode);
         }
+    }
+
+    CollisionFlags MoveCapsule(Vector3 displacement)
+    {
+        PlayerWadingLimit limit = WadingLimit;
+        return limit != null ? limit.MoveCharacter(displacement) : characterController.Move(displacement);
     }
 
     Vector2 ReadMovementInput()
@@ -648,7 +657,7 @@ public sealed class PlayerController : MonoBehaviour
         interactionMotionOwner=owner;
         displacement.y = 0f;
         Vector3 previous = transform.position;
-        characterController.Move(displacement);
+        MoveCapsule(displacement);
         planarVelocity = Time.deltaTime > 0f ? (transform.position - previous) / Time.deltaTime : Vector3.zero;
         planarVelocity.y = 0f;
         var mode = planarVelocity.sqrMagnitude > .001f ? MovementMode.Walk : MovementMode.Idle;
@@ -662,7 +671,7 @@ public sealed class PlayerController : MonoBehaviour
         displacement.y=0;displacement=Vector3.ClampMagnitude(displacement,.3f);
         if(displacement.sqrMagnitude<.000001f)return false;
         var before=transform.position;float step=characterController.stepOffset;characterController.stepOffset=0;
-        characterController.Move(displacement);characterController.stepOffset=step;
+        MoveCapsule(displacement);characterController.stepOffset=step;
         var actual=transform.position-before;actual.y=0;
         if(actual.sqrMagnitude<.000001f)return false;
         worldYieldUntil=Time.time+.16f;

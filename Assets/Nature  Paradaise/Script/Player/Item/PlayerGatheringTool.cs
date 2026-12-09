@@ -236,7 +236,12 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         if (target == null) return;
         string prompt = null;
         if (hotbar.SelectedTool == PlayerToolType.Hammer && target.CanHammer)
-            prompt = HammerLevel < target.MinimumHammerLevel ? "Level Hammer belum cukup" : $"{pullOrStoreKey}: Pecahkan Batu\n<size=17>Stamina digunakan</size>";
+        {
+            string rockLabel = target.RockSize == GatherableRockSize.Unspecified ? "Batu" : $"Batu {target.RockSize}";
+            prompt = HammerLevel < target.MinimumHammerLevel
+                ? "Level Hammer belum cukup"
+                : $"{pullOrStoreKey}: Pecahkan {rockLabel}\n<size=17>{target.HammerHitsRemaining} pukulan lagi</size>";
+        }
         else if (hotbar.SelectedTool == PlayerToolType.Sickle && target.CanSickle)
             prompt = "F: Sabit";
         else if (target.CanPull)

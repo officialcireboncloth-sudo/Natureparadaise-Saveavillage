@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.sea_shell
   itemName: Kerang laut
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7d25e8baf99c4f08a16ca52a0c181ae5, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0
@@ -39,8 +39,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 0}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 1116169101693103535, guid: fbf00fd257814259b54df4141e6c5522, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 0
