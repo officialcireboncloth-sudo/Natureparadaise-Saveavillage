@@ -9,7 +9,6 @@ public static class StylizedGardenLookSetup
 {
     const string Root = "Assets/Nature  Paradaise";
 
-    [MenuItem("Nature Paradise/World/Apply Stylized Garden Look")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)

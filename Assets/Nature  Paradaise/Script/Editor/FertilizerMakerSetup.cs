@@ -105,11 +105,10 @@ public static class FertilizerMakerSetup
         var fish=Asset<FishDefinitionSO>(Root+"/Resources/Fishing/"+item.name+".asset");
         fish.fishId="fish."+item.name.ToLowerInvariant();fish.item=item;fish.waterTypes=ocean?FishingWaterMask.Ocean:FishingWaterMask.River|FishingWaterMask.Lake|FishingWaterMask.Pond;
         fish.seasons=CropSeason.All;fish.weather=FishingWeatherMask.All;fish.startHour=0;fish.endHour=24;
-        fish.requiredRodLevel=ocean?3:1;fish.rarity=ocean?FishRarity.Rare:FishRarity.Uncommon;fish.encounterWeight=ocean?.5f:.8f;
+        fish.requiredRodLevel=ocean?ToolProgression.MaxLevel:1;fish.rarity=ocean?FishRarity.Rare:FishRarity.Uncommon;fish.encounterWeight=ocean?.5f:.8f;
         fish.minimumSizeCm=ocean?80:15;fish.maximumSizeCm=ocean?300:75;
         fish.pondMediumSizeCm=ocean?110:25;fish.pondLargeSizeCm=ocean?180:45;fish.pondJumboSizeCm=ocean?260:65;Save(fish);
     }
-    [MenuItem("Nature Paradise/Soil/Setup Fertilizer Maker")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before authoring fertilizer data.");

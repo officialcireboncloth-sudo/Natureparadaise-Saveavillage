@@ -43,7 +43,6 @@ public static class BarnScale175Setup
         return bounds.size;
     }
     static int Triangles(GameObject root)=>root.GetComponentsInChildren<MeshFilter>(true).Sum(f=>(int)f.sharedMesh.GetIndexCount(0)/3);
-    [MenuItem("Nature Paradise/Barn/Apply Size 1.75x")]
     public static void Apply()
     {
         log=new StringBuilder("BARN SIZE REVISION +75% = 1.75x\n");Check(!EditorApplication.isPlayingOrWillChangePlaymode,"Editor stopped");

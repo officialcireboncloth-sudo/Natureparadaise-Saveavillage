@@ -14,6 +14,7 @@ public class ShopManager : MonoBehaviour
             ShopManager legacy = null;
             foreach (var shop in FindObjectsByType<ShopManager>(FindObjectsSortMode.None))
             {
+                if (!shop.useForAnimalService) continue;
                 if (shop.catalog != null && shop.catalog.kind == ShopKind.Animal) return shop;
                 if (shop.catalog == null) legacy = shop;
             }
@@ -22,6 +23,8 @@ public class ShopManager : MonoBehaviour
     }
     [Header("Separated Store Catalog (empty keeps legacy farm service)")]
     public ShopCatalogSO catalog;
+    [Tooltip("Include this manager when resolving shared livestock services such as hatching.")]
+    public bool useForAnimalService = true;
     [Header("Player")]
     public Inventory playerInv;
 
@@ -479,11 +482,11 @@ public class ShopManager : MonoBehaviour
     bool Buy(ItemSO item, int amount)
     {
         if(catalog!=null&&!catalog.Contains(item))return false;
-        if (item == null || amount <= 0)
+        if (!ToolProgression.IsForSale(item) || amount <= 0)
             return false;
         if (item.requiredVillageLevel > 1 && (VillageProgressionService.Instance == null ||
             !VillageProgressionService.Instance.MeetsRequirement(item.requiredVillageLevel))) return false;
-        if (item.IsFarmPlacement && (!sellsFarmEquipment ||
+        if (catalog == null && item.IsFarmPlacement && (!sellsFarmEquipment ||
             !(item.IsSprinkler ? sprinklerItems.Contains(item) : treeSeedItems.Contains(item)))) return false;
 
         if (playerInv == null)

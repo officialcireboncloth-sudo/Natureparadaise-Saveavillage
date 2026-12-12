@@ -49,7 +49,6 @@ public static class CoopExteriorCozySetup
         m.shaderKeywords=wire?new[]{"_ALPHATEST_ON"}:new[]{"_NORMALMAP","_METALLICSPECGLOSSMAP"};
         m.SetOverrideTag("RenderType",wire?"TransparentCutout":"Opaque");m.renderQueue=wire?2450:2000;m.enableInstancing=true;EditorUtility.SetDirty(m);return m;
     }
-    [MenuItem("Nature Paradise/Art/Apply Cozy Player Coop Exterior")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before applying exterior art.");

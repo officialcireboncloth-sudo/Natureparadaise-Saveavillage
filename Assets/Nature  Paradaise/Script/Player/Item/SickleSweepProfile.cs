@@ -8,7 +8,7 @@ public sealed class SickleSweepProfile : ScriptableObject
     [Range(30,160)] public float angle=120;
     [Tooltip("Actual world-space radius shared by blade motion and cutting checks.")]
     [Min(.1f)] public float baseReach=.75f;
-    [Range(0,.2f)] public float extraReachPerLevel=.04f;
+    [Range(0,.2f)] public float extraReachPerLevel=.2f;
     [Min(.1f)] public float verticalTolerance=.8f;
     [Header("Animation phases (seconds)")]
     [Min(.05f)] public float windup=.45f;

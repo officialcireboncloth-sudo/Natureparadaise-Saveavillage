@@ -16,7 +16,6 @@ public static class BarnFeedingCapacitySetup
     const float CellLength=1.2f,Width=.9f,Height=.65f;
 
     /// <summary>Updates only the four Barn layout prefabs and shared atlas meshes; scene framing, props and save capacity are preserved.</summary>
-    [MenuItem("Nature Paradise/Art/Match Barn Troughs to Feed Capacity")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before editing Barn troughs.");

@@ -9,7 +9,6 @@ using UnityEngine.SceneManagement;
 
 public static class TerrainBushPreset
 {
-    [MenuItem("Nature Paradise/World/Apply Sparse Terrain Bushes")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)

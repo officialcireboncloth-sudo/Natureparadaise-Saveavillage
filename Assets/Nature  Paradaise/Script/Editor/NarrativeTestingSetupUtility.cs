@@ -15,7 +15,6 @@ public static class NarrativeTestingSetupUtility
     const string ContentFolder = "Assets/Nature  Paradaise/Resources/Narrative/Testing";
     const string GardenerPrefabPath = "Assets/Nature  Paradaise/Pack/Toon Series/Toon Farm Pack/Prefabs/Characters/TFP_Female_Gardener_01A.prefab";
 
-    [MenuItem("Nature Paradise/Narrative/Create Test NPC and UI in Map")]
     public static void SetupTestingScene()
     {
         EnsureFolders();
@@ -103,7 +102,6 @@ public static class NarrativeTestingSetupUtility
     }
 
     /// <summary>Updates only Mina's dialogue assets, preserving quest progress, GUIDs and the open scene.</summary>
-    [MenuItem("Nature Paradise/Narrative/Apply Mina Conversation Flow")]
     public static void ApplyMinaConversations()
     {
         var speaker = AssetDatabase.LoadAssetAtPath<DialogueSpeakerSO>($"{ContentFolder}/Speaker_Mina.asset");

@@ -23,7 +23,57 @@ MonoBehaviour:
   - id: set
     title: Paket
     icon: {fileID: 0}
-  menu: []
+  menu:
+  - id: bread
+    categoryId: food
+    item: {fileID: 11400000, guid: 7247414a117e439a859292a25f953c47, type: 2}
+    price: 150
+    quality: 0
+    maximumQuantity: 99
+    enabled: 1
+    allowDineIn: 1
+    allowTakeaway: 1
+    illustration: {fileID: 0}
+  - id: omelette
+    categoryId: food
+    item: {fileID: 11400000, guid: ae46c643f14442b39117474735f1d1ec, type: 2}
+    price: 160
+    quality: 0
+    maximumQuantity: 99
+    enabled: 1
+    allowDineIn: 1
+    allowTakeaway: 1
+    illustration: {fileID: 0}
+  - id: vegetable-soup
+    categoryId: food
+    item: {fileID: 11400000, guid: f4a05329143b4110b7c84a4d31b9b3ba, type: 2}
+    price: 180
+    quality: 0
+    maximumQuantity: 99
+    enabled: 1
+    allowDineIn: 1
+    allowTakeaway: 1
+    illustration: {fileID: 0}
+  - id: fish-soup
+    categoryId: food
+    item: {fileID: 11400000, guid: d457059817c144dca2d6de093d9441cb, type: 2}
+    price: 270
+    quality: 0
+    maximumQuantity: 99
+    enabled: 1
+    allowDineIn: 1
+    allowTakeaway: 1
+    illustration: {fileID: 0}
+  - id: fruit-milk
+    categoryId: drink
+    item: {fileID: 11400000, guid: 41dbc042f68b40a284b3b28d075e110c, type: 2}
+    price: 220
+    quality: 0
+    maximumQuantity: 99
+    enabled: 1
+    allowDineIn: 1
+    allowTakeaway: 1
+    illustration: {fileID: 0}
   background: {fileID: 0}
   merchantPortrait: {fileID: 0}
   shopIcon: {fileID: 0}

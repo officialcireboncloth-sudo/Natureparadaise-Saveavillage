@@ -152,7 +152,8 @@ def atlas():
         if chart != 'bark':
             normal = normal_from_height(surface, 1.6)
         maps['Normal'][interior][:, :, :3] = normal
-        maps['SurfaceMask'][interior][:] = (0, 1, 0, smoothness)
+        # PlantAtlas decodes the blue channel as twice the source saturation.
+        maps['SurfaceMask'][interior][:] = (0, 1, .5, smoothness)
         for channel, sheet in maps.items():
             tile = sheet[interior]
             sheet[y-8:y+height+8, x-8:x+width+8] = np.pad(

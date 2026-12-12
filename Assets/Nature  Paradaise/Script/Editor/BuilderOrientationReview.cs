@@ -24,7 +24,6 @@ public static class BuilderOrientationReview
         File.Move(Request,Output+"/RotationRequest_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff")+".txt");
         try{Run();}catch(Exception e){File.WriteAllText(Output+"/RotationError.txt",e.ToString());Debug.LogException(e);}
     }
-    [MenuItem("Nature Paradise/Construction/Review Builder Facing From Multiple Sides")]
     public static void Run()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before isolated review.");

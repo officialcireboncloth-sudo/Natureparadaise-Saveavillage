@@ -5,7 +5,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 public static class HouseUnifiedStorageSetup
 {
-    [MenuItem("Nature Paradise/House/Apply Unified House Storage")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

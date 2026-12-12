@@ -35,7 +35,6 @@ public static class UniversalConstructionSetup
         Directory.CreateDirectory(Output);File.Move(Request,Output+"/Apply_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff")+".txt");
         try{Apply();}catch(Exception e){File.WriteAllText(Output+"/UnityError.txt",e.ToString());Debug.LogException(e);}
     }
-    [MenuItem("Nature Paradise/Construction/Apply Universal Open Top Kit")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -123,7 +122,6 @@ public static class UniversalConstructionSetup
         EditorApplication.delayCall+=RenderReview;
         Debug.Log("[CONSTRUCTION KIT] Shared open-top kit and contact-driven capsule applied.");
     }
-    [MenuItem("Nature Paradise/Construction/Render Universal Kit Review")]
     public static void RenderReview()
     {
         var previous=SceneManager.GetActiveScene();var scene=EditorSceneManager.NewPreviewScene();

@@ -128,7 +128,8 @@ public sealed class WorldTree : MonoBehaviour
     public bool IsAvailable => state != TreeGrowthState.Depleted && !transitioning;
     public bool IsStump => state == TreeGrowthState.Stump;
     [SerializeField] StaminaResourceSize staminaSize;
-    public float StaminaCostPerHit => StaminaBalance.Current.Cost(staminaSize==StaminaResourceSize.Large || staminaSize==StaminaResourceSize.Auto && (definition==null || definition.name.IndexOf("Small",System.StringComparison.OrdinalIgnoreCase)<0) && standingDurability>3 ? "chop_large_tree" : "chop_small_tree") * Mathf.Min(durability,Mathf.Max(1,damagePerHit)) / (float)(IsStump?StumpDurability:StandingDurability);
+    public float StaminaCostPerHit(int axeLevel) => StaminaBalance.Current.Cost(staminaSize==StaminaResourceSize.Large || staminaSize==StaminaResourceSize.Auto && (definition==null || definition.name.IndexOf("Small",System.StringComparison.OrdinalIgnoreCase)<0) && standingDurability>3 ? "chop_large_tree" : "chop_small_tree") * Mathf.Min(durability,ToolProgression.HitDamage(damagePerHit, axeLevel)) / (float)(IsStump?StumpDurability:StandingDurability);
+    public int ChopHitsRemaining(int axeLevel) => Mathf.CeilToInt(durability / (float)ToolProgression.HitDamage(damagePerHit, axeLevel));
 
     public int Durability => durability;
     public int MinimumAxeLevel => minimumAxeLevel;
@@ -205,7 +206,7 @@ public sealed class WorldTree : MonoBehaviour
     {
         if (!IsAvailable || axeLevel < minimumAxeLevel) return false;
         if (state == TreeGrowthState.Standing && definition != null && !progress.Mature(definition)) return false;
-        durability = Mathf.Max(0, durability - Mathf.Max(1, damagePerHit));
+        durability = Mathf.Max(0, durability - ToolProgression.HitDamage(damagePerHit, axeLevel));
         FarmActionEffects.Burst(FarmEffect.Axe,impactPoint??transform.position+Vector3.up*.6f,sound:axeImpactSound==null);
         if (axeImpactSound != null) GameAudio.PlayClipAtPoint(axeImpactSound, transform.position, GameAudioBus.Main);
         if (durability > 0 && state == TreeGrowthState.Standing && standingVisual != null)

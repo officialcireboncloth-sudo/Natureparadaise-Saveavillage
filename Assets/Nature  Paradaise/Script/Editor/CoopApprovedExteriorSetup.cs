@@ -21,7 +21,6 @@ public static class CoopApprovedExteriorSetup
     static readonly string[] ImportNames = { "Coop_A_High.fbx", "Coop_A_Medium.fbx", "Coop_A_Low.fbx" };
     static readonly float[] Thresholds = { .28f, .10f, .012f };
 
-    [MenuItem("Nature Paradise/Coop/Apply Approved Coop A Exterior", false, 105)]
     public static void Apply()
     {
         if(File.Exists(Root+"/Source~/CoopExteriorCozy/CoopExterior_Cozy_Manifest.json"))
@@ -304,7 +303,6 @@ public static class CoopApprovedExteriorSetup
         if (!condition) throw new InvalidOperationException("Coop A audit failed: " + message);
     }
 
-    [MenuItem("Nature Paradise/Coop/Open Approved Coop A Lv3", false, 106)]
     public static void OpenPreview()
     {
         var stage = UnityEditor.SceneManagement.PrefabStageUtility.OpenPrefab(Prefabs + "/CoopExterior_Lv3.prefab");

@@ -9,7 +9,6 @@ using UnityEngine.SceneManagement;
 public static class HouseReferenceStyleSetup
 {
     const string ScenePath = "Assets/Nature  Paradaise/Map/Scenes/Interiors/HouseInterior.unity";
-    [MenuItem("Nature Paradise/House/Apply Frontal Interior Style")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode) return;

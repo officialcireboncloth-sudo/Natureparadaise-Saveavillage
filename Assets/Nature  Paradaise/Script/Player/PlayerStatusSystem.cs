@@ -187,6 +187,7 @@ public sealed class PlayerStatusSystem : MonoBehaviour
     public IReadOnlyList<PlayerStatusEffectSlot> DebuffSlots => debuffSlots;
 
     public event Action<PlayerStatusSystem> Changed;
+    public event Action<PlayerToolType> ToolLevelChanged;
     public event Action Fainted;
 
     void Awake()
@@ -442,8 +443,9 @@ public sealed class PlayerStatusSystem : MonoBehaviour
     /// <summary>Mengambil level tool terpadu; tool yang belum tersimpan dimulai dari level satu.</summary>
     public int GetToolLevel(PlayerToolType tool)
     {
-        PlayerToolLevelData entry = toolLevels.Find(item => item != null && item.tool == tool);
-        return entry != null ? Mathf.Max(1, entry.level) : 1;
+        foreach (PlayerToolLevelData entry in toolLevels)
+            if (entry != null && entry.tool == tool) return ToolProgression.ClampLevel(tool, entry.level);
+        return 1;
     }
 
     /// <summary>Mengubah level tool dan memberitahu sistem yang memakai snapshot status.</summary>
@@ -454,10 +456,11 @@ public sealed class PlayerStatusSystem : MonoBehaviour
 
         EnsureToolLevels();
         PlayerToolLevelData entry = toolLevels.Find(item => item.tool == tool);
-        int validatedLevel = Mathf.Max(1, level);
+        int validatedLevel = ToolProgression.ClampLevel(tool, level);
         if (entry.level == validatedLevel)
             return;
         entry.level = validatedLevel;
+        ToolLevelChanged?.Invoke(tool);
         NotifyChanged();
     }
 
@@ -715,7 +718,7 @@ public sealed class PlayerStatusSystem : MonoBehaviour
                 toolLevels.Add(new PlayerToolLevelData { tool = tool, level = 1 });
         }
         foreach (PlayerToolLevelData entry in toolLevels)
-            entry.level = Mathf.Max(1, entry.level);
+            entry.level = ToolProgression.ClampLevel(entry.tool, entry.level);
     }
 
     static void EnsureSlotCapacity(List<PlayerStatusEffectSlot> slots, int count)

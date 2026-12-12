@@ -7,7 +7,9 @@ public sealed class FishingPresentation : MonoBehaviour
 {
     FishingSystem owner;
     PlayerHeldTools heldTools;
+    PlayerToolVisualCatalog toolVisuals;
     PlayerToolVisualCatalog.Entry rodEntry;
+    GameObject rodPrefab;
     Animator animator;
     Transform rightHand, leftHand, rod, catchVisual;
     Transform importedRodTip;
@@ -17,6 +19,7 @@ public sealed class FishingPresentation : MonoBehaviour
     Vector3 rodRestTip;
     float previousBend=-1f;
     LineRenderer rodCurve;
+    Material rodCurveMaterial;
     LineRenderer castMarker;
     Material bobberMaterial;
     readonly List<Material> materials = new();
@@ -48,16 +51,25 @@ public sealed class FishingPresentation : MonoBehaviour
         part.GetComponent<Collider>().enabled = false;
         part.GetComponent<Renderer>().sharedMaterial = MakeMaterial(color, parent == catchVisual); return part;
     }
-    public GameObject CreateRod()
+    public GameObject CreateRod(int level)
     {
-        var entry=Resources.Load<PlayerToolVisualCatalog>(PlayerToolVisualCatalog.ResourcePath)?.Find(PlayerToolType.FishingRod);
-        if(entry!=null)
+        toolVisuals ??= heldTools != null && heldTools.Catalog != null ? heldTools.Catalog :
+            Resources.Load<PlayerToolVisualCatalog>(PlayerToolVisualCatalog.ResourcePath);
+        var entry = toolVisuals?.Find(PlayerToolType.FishingRod);
+        GameObject prefab = entry?.PrefabForLevel(level);
+        if (rod != null && rodPrefab == prefab) return rod.gameObject;
+
+        ClearRod();
+        rodPrefab = prefab;
+        rodEntry = entry;
+        if(prefab!=null)
         {
-            rodEntry=entry;
-            rod=Instantiate(entry.prefab,transform,false).transform;rod.name="HeldTool_FishingRod";
+            rod=Instantiate(prefab,transform,false).transform;rod.name="HeldTool_FishingRod";
+            foreach (Collider collider in rod.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             importedRodTip=rod.Find("RodTip");
             importedRodFilter=rod.GetComponentInChildren<MeshFilter>();
-            if(importedRodFilter!=null && importedRodTip!=null)
+            if(importedRodFilter!=null && importedRodTip!=null &&
+               importedRodFilter.sharedMesh!=null && importedRodFilter.sharedMesh.isReadable)
             {
                 importedRodMesh=Instantiate(importedRodFilter.sharedMesh);importedRodFilter.sharedMesh=importedRodMesh;importedRodMesh.MarkDynamic();
                 rodRestVertices=importedRodMesh.vertices;rodVertices=new Vector3[rodRestVertices.Length];rodRestNormals=importedRodMesh.normals;rodNormals=new Vector3[rodRestNormals.Length];rodRestTip=importedRodTip.localPosition;
@@ -70,9 +82,24 @@ public sealed class FishingPresentation : MonoBehaviour
         rodCurve = new GameObject("Bendable Rod").AddComponent<LineRenderer>();
         rodCurve.transform.SetParent(rod,false); rodCurve.useWorldSpace=false; rodCurve.positionCount=16;
         rodCurve.startWidth=0.045f; rodCurve.endWidth=0.009f;
-        Material lineMaterial = new(Shader.Find("Sprites/Default")); materials.Add(lineMaterial); rodCurve.sharedMaterial=lineMaterial;
+        rodCurveMaterial = new(Shader.Find("Sprites/Default")); rodCurve.sharedMaterial=rodCurveMaterial;
         rodCurve.startColor=new Color(0.45f,0.23f,0.08f); rodCurve.endColor=new Color(0.8f,0.62f,0.3f);
         LateUpdate(); return rod.gameObject;
+    }
+
+    void ClearRod()
+    {
+        if (rod != null) { rod.gameObject.SetActive(false); Destroy(rod.gameObject); }
+        if (importedRodMesh != null) Destroy(importedRodMesh);
+        if (rodCurveMaterial != null) Destroy(rodCurveMaterial);
+        rod = null;
+        rodCurve = null;
+        rodCurveMaterial = null;
+        importedRodTip = null;
+        importedRodFilter = null;
+        importedRodMesh = null;
+        rodRestVertices = rodVertices = rodRestNormals = rodNormals = null;
+        previousBend = -1f;
     }
     void LateUpdate()
     {
@@ -214,5 +241,5 @@ public sealed class FishingPresentation : MonoBehaviour
     {
         FarmActionEffects.Burst(FarmEffect.FishCast,position);
     }
-    void OnDestroy() { HideCatch(); if(rod!=null) Destroy(rod.gameObject); if(importedRodMesh!=null) Destroy(importedRodMesh); foreach(var material in materials) if(material!=null) Destroy(material); }
+    void OnDestroy() { HideCatch(); ClearRod(); foreach(var material in materials) if(material!=null) Destroy(material); }
 }

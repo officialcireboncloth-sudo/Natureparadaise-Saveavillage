@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10240fb7eccb4dc5aa9192f4362b9b17, type: 3}
+  m_Name: Worship Dialogue
+  m_EditorClassIdentifier: 
+  conversationId: dialogue.counter.worship
+  defaultSpeaker: {fileID: 11400000, guid: 64164f2848bfd5e4ba069d07971da7d4, type: 2}
+  playerSpeaker: {fileID: 0}
+  counterpartSpeaker: {fileID: 0}
+  entryNodeId: start
+  nodes:
+  - nodeId: start
+    speakerOverride: {fileID: 0}
+    text: Selamat datang. Ruangan ini terbuka untuk warga yang ingin berdoa atau
+      duduk sejenak. Silakan masuk dengan tenang.
+    localizationKey: 
+    emotion: 
+    nextNodeId: 
+    commands: []
+    choices: []

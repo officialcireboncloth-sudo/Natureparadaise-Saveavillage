@@ -24,7 +24,6 @@ public static class FishPondApprovedExteriorSetup
     static readonly string[] Suffix={"High","Medium","Low","Water"};
     static JObject spec;
     static StringBuilder report;
-    [MenuItem("Nature Paradise/Fish Pond/Apply Compact Field Scale",false,124)]
     public static void ApplyCompactScale()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before resizing pond prefabs.");
@@ -52,7 +51,6 @@ public static class FishPondApprovedExteriorSetup
     static Bounds Measure(Mesh m,Quaternion rotation)
     {var b=new Bounds(rotation*m.vertices[0],Vector3.zero);foreach(var v in m.vertices)b.Encapsulate(rotation*v);return b;}
 
-    [MenuItem("Nature Paradise/Fish Pond/Apply Approved Pond A",false,120)]
     public static void Apply()
     {
         if(File.Exists(Root+"/Source~/FishPondCozy/FishPond_Cozy_Manifest.json")){FishPondCozySetup.Apply();return;}
@@ -260,7 +258,6 @@ public static class FishPondApprovedExteriorSetup
         report.AppendLine($"Largest compact site outside farmland: {definition.footprintWidth}x{definition.footprintDepth} metres ({size.x}x{size.y} m).");
     }
 
-    [MenuItem("Nature Paradise/Fish Pond/Refresh Water Review",false,121)]
     public static void RefreshReview()
     {
         spec=JObject.Parse(File.ReadAllText("ArtSource/FishPond_A/References/FishPond_A_Approved.json"));report=new StringBuilder();

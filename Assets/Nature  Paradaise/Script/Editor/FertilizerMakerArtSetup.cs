@@ -64,7 +64,6 @@ public static class FertilizerMakerArtSetup
         material.SetColor("_BaseColor",Color.white);material.SetFloat("_PresentationFade",1);material.enableInstancing=true;
         EditorUtility.SetDirty(material);return material;
     }
-    [MenuItem("Nature Paradise/Soil/Apply Blender Fertilizer Maker Art")]
     public static GameObject Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before importing station art.");

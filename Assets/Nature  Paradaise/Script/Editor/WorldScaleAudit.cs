@@ -57,7 +57,6 @@ public static class WorldScaleAudit
         try { var size=Size(go,category=="Player"||category=="Animal"); records.Add(new Record{category=category,path=path,name=go.name,before=size,after=size,note=size==Vector3.zero?"No measurable mesh / artwork slot":"Prefab at authored scale; X width, Y height, Z depth"}); }
         finally { PrefabUtility.UnloadPrefabContents(go); }
     }
-    [MenuItem("Nature Paradise/Scale/Normalize Player and Tools Together to 1.5 m")]
     public static void ApplyAndReport()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before scale authoring");

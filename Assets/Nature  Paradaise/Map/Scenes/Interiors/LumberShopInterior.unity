@@ -156,6 +156,7 @@ Transform:
   - {fileID: 100115}
   - {fileID: 100119}
   - {fileID: 100122}
+  - {fileID: 1816556865}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &100003
@@ -653,6 +654,214 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &1634698479
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1634698480}
+  m_Layer: 0
+  m_Name: Titik interaksi pelanggan
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1634698480
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1634698479}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 2.2352939}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1816556865}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1720610239
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1816556865}
+    m_Modifications:
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.87356126
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.87356126
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.87356126
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.052829444
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318932688330, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_Name
+      value: Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 5713817318939975260, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+--- !u!4 &1720610240 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5713817318932525546, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+  m_PrefabInstance: {fileID: 1720610239}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &1720610241 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5713817318939975260, guid: 770005d59ff6eae4488785bccd609707, type: 3}
+  m_PrefabInstance: {fileID: 1720610239}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1816556864
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1816556865}
+  - component: {fileID: 1816556868}
+  - component: {fileID: 1816556867}
+  - component: {fileID: 1816556866}
+  m_Layer: 0
+  m_Name: NPC - Petugas Toko Bangunan
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1816556865
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1816556864}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
+  m_LocalPosition: {x: 0, y: 0.0058823526, z: 2.9999998}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1634698480}
+  - {fileID: 1720610240}
+  m_Father: {fileID: 100002}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1816556866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1816556864}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a18459636ad7ed41b204e7bcc851f19, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  serviceLabel: Pesan pembangunan
+  customerPosition: {fileID: 1634698480}
+  interactionRadius: 1.15
+  shop: {fileID: 0}
+  cafe: {fileID: 0}
+  upgradeShop: {fileID: 0}
+  useWorldLumberStore: 1
+  conversation: {fileID: 0}
+--- !u!136 &1816556867
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1816556864}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.28235292
+  m_Height: 1.7647058
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.8823529, z: 0}
+--- !u!114 &1816556868
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1816556864}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22792c445bfc44c8b8c8af4262cc893e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  character: {fileID: 1720610241}
+  actions: {fileID: 11400000, guid: 06788fe30e970ba4b9ed12ddfa8bb9e2, type: 2}
+  sourceWalkSpeed: 1.6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_Roots:

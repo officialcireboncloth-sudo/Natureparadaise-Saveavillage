@@ -32,7 +32,6 @@ namespace NatureParadise.EditorTools
             EditorApplication.delayCall += TryAutomaticMigration;
         }
 
-        [MenuItem("Nature Paradise/Map/Generate Gameplay Map Preview")]
         private static void MigrateFromMenu()
         {
             Migrate(force: true);
@@ -43,7 +42,6 @@ namespace NatureParadise.EditorTools
             Migrate(force: true);
         }
 
-        [MenuItem("Nature Paradise/Map/Apply Gameplay Preview To Main Map")]
         public static void PromotePreviewToMainMap()
         {
             if (!File.Exists(PreviewScenePath))

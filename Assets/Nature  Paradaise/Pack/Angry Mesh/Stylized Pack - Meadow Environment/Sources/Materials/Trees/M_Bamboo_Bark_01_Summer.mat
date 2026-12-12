@@ -268,7 +268,7 @@ Material:
     - _UVSec: 0
     - _WindTreeAmplitude: 1
     - _WindTreeBaseRigidity: 2
-    - _WindTreeFlexibility: 1
+    - _WindTreeFlexibility: .55
     - _WindTreeFlexibility1: 1
     - _WindTreeSpeed: 1
     - _ZWrite: 1

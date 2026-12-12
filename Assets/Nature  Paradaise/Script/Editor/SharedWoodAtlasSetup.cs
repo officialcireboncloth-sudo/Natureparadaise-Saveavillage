@@ -21,7 +21,6 @@ public static class SharedWoodAtlasSetup
     static Dictionary<string, Vector2> woodPalette;
     public static Rect WoodSlot(string key) => new Rect(key is "wooddark" or "woodshadow" ? 272f/2048 : key=="cream" ? 784f/2048 : 16f/2048, 1552f/2048, 224f/2048, 480f/2048);
 
-    [MenuItem("Nature Paradise/Art/Apply Shared Wood and Pitchfork")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before authoring assets.");

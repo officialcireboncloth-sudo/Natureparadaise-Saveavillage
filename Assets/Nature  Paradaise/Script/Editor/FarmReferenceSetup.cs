@@ -86,7 +86,6 @@ public static class FarmReferenceSetup
         model.name="Geometry";model.transform.SetParent(root.transform,false);model.transform.localRotation=rotation*model.transform.localRotation;
         return root;
     }
-    [MenuItem("Nature Paradise/Farm Reference/Apply Group to Map",false,130)]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before applying the farm group.");

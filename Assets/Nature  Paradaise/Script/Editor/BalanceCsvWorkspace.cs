@@ -11,7 +11,6 @@ public static class BalanceCsvWorkspace
     public const string Root="Assets/Nature  Paradaise/Data/Balance";
     internal const string BackupRoot = "Backups/Balance";
     public static string LastReport {get;private set;}="";
-    [MenuItem("Nature Paradise/Data CSV/Format/Standardize Existing CSV Files")]
     public static void Standardize()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Keluar Play Mode dahulu.");

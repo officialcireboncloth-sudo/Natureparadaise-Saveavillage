@@ -14,7 +14,6 @@ public static class MilkerMachineAnimationSetup
     public const string MotionPath=Root+"/mesh/Dummy/PlayerDummy/Player.fbx";
     const string PrefabPath=Root+"/Prefabs/Player/Tools/Held_Milker.prefab";
 
-    [MenuItem("Nature Paradise/Tools/Apply Machine Milking Animation")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before applying authored assets.");

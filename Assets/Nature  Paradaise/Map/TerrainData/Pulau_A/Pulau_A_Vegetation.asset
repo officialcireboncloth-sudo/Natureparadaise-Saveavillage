@@ -23,6 +23,8 @@ MonoBehaviour:
     terrainLayer: {fileID: 8574412962073106934, guid: 6be7d82fa70e35145b94da5d9df65709, type: 2}
     additionalTerrainLayers:
     - {fileID: 8574412962073106934, guid: 17cd53e2c2c448847b119839fb2b0eea, type: 2}
+    - {fileID: 8574412962073106934, guid: 17113fc5eaec415e99c27c82afd9e2cb, type: 2}
+    - {fileID: 8574412962073106934, guid: 33a8a0b87a0440f6a27347df34e2c29e, type: 2}
     diffuseTexture: {fileID: 0}
     minimumPaintWeight: 0.52
     useWorldDensity: 1
@@ -93,4 +95,33 @@ MonoBehaviour:
     spacing: 8.5
     minimumPaintWeight: 0.62
     maximumSlope: 31
+    minimumTerrainHeight: 5.35
+  additionalTreeLayers:
+  - terrainLayer: {fileID: 8574412962073106934, guid: 17113fc5eaec415e99c27c82afd9e2cb, type: 2}
+    prefabs:
+    - {fileID: 3123003154188008992, guid: a2b4d450d4574e42904c99486ca9e7ce, type: 3}
+    modelVariations: []
+    sizeBands:
+    - name: Bambu
+      percentage: 100
+      heightRange: {x: 7.2, y: 10.8}
+    spacing: 8
+    stemsPerSite: {x: 1, y: 1}
+    clusterRadius: 0
+    minimumPaintWeight: 0.58
+    maximumSlope: 30
+    minimumTerrainHeight: 5.35
+  - terrainLayer: {fileID: 8574412962073106934, guid: 33a8a0b87a0440f6a27347df34e2c29e, type: 2}
+    prefabs:
+    - {fileID: 3123003154188008992, guid: a2b4d450d4574e42904c99486ca9e7ce, type: 3}
+    modelVariations: []
+    sizeBands:
+    - name: Bambu
+      percentage: 100
+      heightRange: {x: 6.7, y: 10.4}
+    spacing: 11
+    stemsPerSite: {x: 3, y: 5}
+    clusterRadius: 1.9
+    minimumPaintWeight: 0.58
+    maximumSlope: 30
     minimumTerrainHeight: 5.35

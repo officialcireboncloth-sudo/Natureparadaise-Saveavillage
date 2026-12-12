@@ -19,7 +19,7 @@ public class CafeUI : DataDrivenModal
     void Resolve(){catalog??=Resources.Load<CafeCatalog>("Cafe Catalog");player??=FindFirstObjectByType<PlayerController>();if(player!=null){inventory=player.GetComponent<Inventory>();status=player.GetComponent<PlayerStatusSystem>();}}
     protected override void Update()
     {
-        bool wasOpen=IsOpen;base.Update();if(!wasOpen||!IsOpen)return;
+        bool wasOpen=IsOpen;base.Update();if(!wasOpen||!IsOpen||GameplayInput.ConsumedThisFrame)return;
         if(Input.GetKeyDown(KeyCode.A))MoveProduct(-1);if(Input.GetKeyDown(KeyCode.D))MoveProduct(1);
         if(Input.GetKeyDown(KeyCode.W))SelectCategory(selectedCategory-1);if(Input.GetKeyDown(KeyCode.S))SelectCategory(selectedCategory+1);
         if(Input.GetKeyDown(KeyCode.Equals)||Input.GetKeyDown(KeyCode.KeypadPlus))SetQuantity(quantity+1);

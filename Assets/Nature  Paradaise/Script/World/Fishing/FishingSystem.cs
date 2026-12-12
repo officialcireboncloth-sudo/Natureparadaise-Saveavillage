@@ -52,6 +52,8 @@ public sealed class FishingSystem : MonoBehaviour
     Vector3 catchSplashPoint;
     Vector3 castTarget, flightOrigin;
     FishingPresentation presentation;
+    bool usesGeneratedRod;
+    int presentedRodLevel;
     ItemSO pendingItem;
     int pendingQuality;
     float pendingSize;
@@ -140,7 +142,8 @@ public sealed class FishingSystem : MonoBehaviour
         ui.Bind(this);
         presentation = gameObject.AddComponent<FishingPresentation>();
         presentation.Bind(this, animator);
-        EnsureRodVisual();
+        usesGeneratedRod = fishingRodVisual == null;
+        if (usesGeneratedRod) UpdateGeneratedRod();
     }
 
     void OnEnable() => TimeManager.OnBeforeDayChange += CancelForDayChange;
@@ -575,15 +578,22 @@ public sealed class FishingSystem : MonoBehaviour
         fishingLine.SetPosition(1, bobber.transform.position);
     }
 
-    void EnsureRodVisual()
+    void UpdateGeneratedRod()
     {
-        if (fishingRodVisual == null) fishingRodVisual = presentation.CreateRod();
+        int level = status != null ? status.GetToolLevel(PlayerToolType.FishingRod) : 1;
+        if (fishingRodVisual != null && presentedRodLevel == level) return;
+        fishingRodVisual = presentation.CreateRod(level);
+        presentedRodLevel = level;
     }
 
     void UpdateRodVisual()
     {
         // Merely equipping the rod keeps normal idle / walk / run animations.
-        if(State==FishingState.Idle) SetBoolIfPresent(fishingActiveParameter, false);
+        if (State == FishingState.Idle)
+        {
+            SetBoolIfPresent(fishingActiveParameter, false);
+            if (usesGeneratedRod && hotbar.SelectedTool == PlayerToolType.FishingRod) UpdateGeneratedRod();
+        }
         if (fishingRodVisual != null)
             fishingRodVisual.SetActive(hotbar != null && hotbar.SelectedTool == PlayerToolType.FishingRod &&
                                        (gathering == null || !gathering.IsCarrying) && (animalCarry == null || !animalCarry.HasAnimal) &&

@@ -12,17 +12,43 @@ public sealed class WateringCanSystem : MonoBehaviour
     [SerializeField] Vector2 labelSize = new(132f, 30f);
 
     PlayerToolHotbar hotbar;
+    PlayerStatusSystem status;
     GUIStyle labelStyle;
 
     public int CurrentWater => Mathf.Clamp(currentWater, 0, MaximumWater);
-    public int MaximumWater => Mathf.Max(1, maximumWater);
+    public int MaximumWater
+    {
+        get
+        {
+            int baseCapacity = Mathf.Max(1, maximumWater);
+            return status?.GetToolLevel(PlayerToolType.WateringCan) >= 2 ? Mathf.RoundToInt(baseCapacity * 1.5f) : baseCapacity;
+        }
+    }
     public bool IsEmpty => CurrentWater <= 0;
     public event Action Changed;
 
     void Awake()
     {
+        status = GetComponent<PlayerStatusSystem>();
         currentWater = Mathf.Clamp(currentWater, 0, MaximumWater);
         hotbar = GetComponent<PlayerToolHotbar>();
+    }
+
+    void OnEnable()
+    {
+        if (status != null) status.ToolLevelChanged += OnToolLevelChanged;
+    }
+
+    void OnDisable()
+    {
+        if (status != null) status.ToolLevelChanged -= OnToolLevelChanged;
+    }
+
+    void OnToolLevelChanged(PlayerToolType tool)
+    {
+        if (tool != PlayerToolType.WateringCan) return;
+        currentWater = CurrentWater;
+        Changed?.Invoke();
     }
 
     void LateUpdate()

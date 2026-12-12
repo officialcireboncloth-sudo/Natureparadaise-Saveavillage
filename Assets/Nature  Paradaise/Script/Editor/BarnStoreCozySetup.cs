@@ -25,7 +25,6 @@ public static class BarnStoreCozySetup
     static Quaternion[] rotations;
     static Material[][] bindings;
 
-    [MenuItem("Nature Paradise/Art/Apply Cozy Barn Store")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode before applying artwork.");

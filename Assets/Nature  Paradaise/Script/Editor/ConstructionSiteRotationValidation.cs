@@ -23,7 +23,6 @@ public static class ConstructionSiteRotationValidation
         if(!File.Exists(Request)||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||EditorApplication.isUpdating)return;
         File.Move(Request,Output+"/RotationRequest_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff")+".txt");Run();
     }
-    [MenuItem("Nature Paradise/Construction/Validate Building Aligned Tarp Rotation")]
     public static void Run()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

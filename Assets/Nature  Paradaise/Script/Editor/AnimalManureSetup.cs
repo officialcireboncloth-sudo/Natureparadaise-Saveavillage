@@ -8,7 +8,6 @@ using System.Linq;
 static class AnimalManureSetup
 {
     static AnimalManureSetup(){EditorApplication.delayCall+=EnsureAnimation;}
-    [MenuItem("Nature Paradise/Animals/Apply Manure Animation")]
     static void EnsureAnimation()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

@@ -25,7 +25,6 @@ public static class BarnStyleBSetup
     static Material atlas;
     static StringBuilder report;
 
-    [MenuItem("Nature Paradise/Barn/Apply Barn B Wood and Roof")]
     public static void Apply()
     {
         if (File.Exists(Root + "/Source~/BarnExteriorCozy/BarnExterior_Cozy_Manifest.json"))

@@ -58,6 +58,8 @@ public sealed class LumberStoreOwner : MonoBehaviour
         serviceAnchor = new GameObject("Lumber_ServiceAnchor_Runtime").transform;
         serviceAnchor.SetParent(transform, false);
         serviceAnchor.SetPositionAndRotation(point, transform.rotation);
+        // The indoor clerk handles orders while this owner still dispatches workers in the world.
+        if (!front.interactionEnabled) return;
         idleVisual = new GameObject("Lumber_Owner_AtStore_Runtime").transform;
         idleVisual.SetParent(transform, false);
         idleVisual.SetPositionAndRotation(point, transform.rotation);

@@ -9,7 +9,6 @@ using UnityEngine.SceneManagement;
 public static class CalendarCafeSetup
 {
     const string Root="Assets/Nature  Paradaise";
-    [MenuItem("Nature Paradise/Shop/Refresh Cafe and Calendar Layouts")]
     public static void RefreshLayouts()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -18,7 +17,6 @@ public static class CalendarCafeSetup
             if(!File.Exists(path))continue;var go=PrefabUtility.LoadPrefabContents(path);var ui=go.GetComponent<DataDrivenModal>();if(ui.uiRoot!=null)Object.DestroyImmediate(ui.uiRoot);ui.Build();PrefabUtility.SaveAsPrefabAsset(go,path);PrefabUtility.UnloadPrefabContents(go);
         }
     }
-    [MenuItem("Nature Paradise/Shop/Create Cafe and House Calendar")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

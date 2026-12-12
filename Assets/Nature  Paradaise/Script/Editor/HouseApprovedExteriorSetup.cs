@@ -41,7 +41,6 @@ public static class HouseApprovedExteriorSetup
                Vector3.Distance(b.max,new Vector3(-lo.x,hi.y,hi.z));
     }
 
-    [MenuItem("Nature Paradise/House/Apply Approved House A Exterior",false,120)]
     public static void Apply()
     {
         Require(!EditorApplication.isPlayingOrWillChangePlaymode,"Stop Play Mode before applying");

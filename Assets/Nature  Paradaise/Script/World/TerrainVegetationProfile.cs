@@ -35,12 +35,39 @@ public sealed class TerrainVegetationProfile : ScriptableObject
     }
 
     [Serializable]
+    public sealed class TreeModelVariation
+    {
+        public GameObject prefab;
+        [Tooltip("Chance to use this model at an eligible tree site. The remaining sites use the main prefabs.")]
+        [Range(0, 100)] public float percentage = 10;
+        [Tooltip("Minimum and maximum elevation in metres above the Terrain origin.")]
+        public Vector2 elevationRange = new(0, 128);
+    }
+
+    [Serializable]
+    public sealed class TreeSizeBand
+    {
+        public string name;
+        [Tooltip("Share of trees in this size band. The bands are normalized to a total of 100%.")]
+        [Range(0, 100)] public float percentage;
+        [Tooltip("Target height range in metres. The prefab is scaled uniformly to match.")]
+        public Vector2 heightRange;
+    }
+
+    [Serializable]
     public sealed class TreeLayerRule
     {
         [Tooltip("Paint this layer to scatter native Terrain tree instances in Edit Mode.")]
         public TerrainLayer terrainLayer;
         public GameObject[] prefabs = Array.Empty<GameObject>();
+        public TreeModelVariation[] modelVariations = Array.Empty<TreeModelVariation>();
+        public TreeSizeBand[] sizeBands = Array.Empty<TreeSizeBand>();
+        [Tooltip("Distance between scatter sites, in metres.")]
         [Min(2)] public float spacing = 8;
+        [Tooltip("Inclusive number of trees per scatter site. Use 1 to scatter individual trees.")]
+        public Vector2Int stemsPerSite = Vector2Int.one;
+        [Tooltip("Maximum distance from the site centre for additional stems, in metres.")]
+        [Min(0)] public float clusterRadius;
         [Range(0, 1)] public float minimumPaintWeight = .62f;
         [Range(0, 90)] public float maximumSlope = 30;
         [Min(0)] public float minimumTerrainHeight;
@@ -53,4 +80,5 @@ public sealed class TerrainVegetationProfile : ScriptableObject
     [Range(8, 128)] public int patchResolution = 16;
     public List<LayerRule> rules = new();
     public TreeLayerRule trees = new();
+    public TreeLayerRule[] additionalTreeLayers = Array.Empty<TreeLayerRule>();
 }

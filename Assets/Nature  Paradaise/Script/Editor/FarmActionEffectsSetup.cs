@@ -7,7 +7,6 @@ using UnityEngine;
 public static class FarmActionEffectsSetup
 {
     const string Root="Assets/Nature  Paradaise";
-    [MenuItem("Nature Paradise/Effects/Apply Farming Particles and Audio")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before applying FX assets.");

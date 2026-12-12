@@ -10,7 +10,6 @@ public static class NPCCharacterSetup
 {
     const string Root = "Assets/Nature  Paradaise";
     public const string MinaPath = Root + "/Resources/Characters/Mina.prefab";
-    [MenuItem("Nature Paradise/Narrative/Apply Animated Mina")]
     public static void Apply()
     {
         string folder = Root + "/Resources/Characters";

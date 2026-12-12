@@ -7,7 +7,6 @@ using UnityEngine;
 /// <summary>Upgrades authored calendar data and its existing prefab without opening the world scene.</summary>
 public static class CalendarWeatherRevisionSetup
 {
-    [MenuItem("Nature Paradise/Data CSV/Schedules and Cafe/Upgrade Four Month Calendar")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new System.InvalidOperationException("Stop Play before upgrading calendar assets.");

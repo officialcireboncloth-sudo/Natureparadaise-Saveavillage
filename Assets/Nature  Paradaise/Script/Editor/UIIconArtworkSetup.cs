@@ -23,7 +23,6 @@ public static class UIIconArtworkSetup
     };
     public static readonly string[] CompanionNames = { "Horse", "Dog", "Follow", "Stay", "Home", "Mount" };
 
-    [MenuItem("Nature Paradise/UI/Apply Companion PNG Icons")]
     public static void ApplyCompanionIcons()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -41,7 +40,6 @@ public static class UIIconArtworkSetup
         AssetDatabase.SaveAssets();
     }
 
-    [MenuItem("Nature Paradise/UI/Apply Weather and Tool PNG Icons")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)

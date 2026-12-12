@@ -62,7 +62,8 @@ public enum DialogueCommandType
     AddQuestProgress,
     GiveItem,
     TakeItem,
-    AddGold
+    AddGold,
+    HealPlayer
 }
 
 [Serializable]

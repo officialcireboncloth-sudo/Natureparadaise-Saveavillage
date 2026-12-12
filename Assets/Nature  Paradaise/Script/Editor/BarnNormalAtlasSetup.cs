@@ -13,7 +13,6 @@ public static class BarnNormalAtlasSetup
     public const string ShaderPath = Folder + "/BarnAtlasNormal.shader";
     public const string MaterialPath = Folder + "/TFP_Atlas_BarnB_Wood_1A.mat";
 
-    [MenuItem("Nature Paradise/Barn/Apply Shared Normal Atlas")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)

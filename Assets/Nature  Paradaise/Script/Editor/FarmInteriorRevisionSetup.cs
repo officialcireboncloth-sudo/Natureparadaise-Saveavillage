@@ -20,7 +20,6 @@ public static class FarmInteriorRevisionSetup
     static Material atlas,metal,floor,glow,glass;
     static JObject palette;
 
-    [MenuItem("Nature Paradise/Art/Apply Farm Interior Revision")]
     public static void Apply()
     {
         Directory.CreateDirectory(Output+"/Models");AssetDatabase.Refresh();

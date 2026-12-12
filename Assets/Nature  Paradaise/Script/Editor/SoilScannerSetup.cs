@@ -28,7 +28,6 @@ public static class SoilScannerSetup
         material.color=color;material.SetFloat("_Smoothness",.18f);EditorUtility.SetDirty(material);return material;
     }
 
-    [MenuItem("Nature Paradise/Soil/Build Dummy Scanner Prefab")]
     public static GameObject BuildDummy()
     {
         if (SoilScannerArtSetup.IsAvailable) return SoilScannerArtSetup.Apply();

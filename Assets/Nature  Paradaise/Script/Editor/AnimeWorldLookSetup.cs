@@ -9,7 +9,6 @@ using UnityEngine.SceneManagement;
 public static class AnimeWorldLookSetup
 {
     const string Root = "Assets/Nature  Paradaise";
-    [MenuItem("Nature Paradise/World/Apply Anime Surface Look")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new System.InvalidOperationException("Apply in Edit Mode.");

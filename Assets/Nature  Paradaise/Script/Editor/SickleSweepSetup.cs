@@ -9,7 +9,6 @@ public static class SickleSweepSetup
 {
     const string Root="Assets/Nature  Paradaise";
     public const float SickleLength=.65f;
-    [MenuItem("Nature Paradise/Player/Apply Wide Sickle Fit")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before fitting the sickle.");

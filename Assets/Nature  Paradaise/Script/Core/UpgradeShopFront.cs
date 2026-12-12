@@ -21,6 +21,7 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
  public List<Image> cardImages=new();
  public List<TMP_Text> cardLabels=new();
  public float interactionRadius=2.5f;
+ public bool interactionEnabled=true;
  [Header("Construction services (Lumber)")]
  [Tooltip("Editable catalog for new structures ordered here.")]
  public BuildingCatalogSO constructionCatalog;
@@ -82,8 +83,8 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
  }
  void Update()
  {
-  if(Active==this){if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.E)){Close();return;}if(Input.GetKeyDown(KeyCode.A))Select(index-1);if(Input.GetKeyDown(KeyCode.D))Select(index+1);if(Input.GetKeyDown(KeyCode.Return))Confirm();Refresh();return;}
-  if(Active!=null||ShopFront.IsAnyOpen||MarketStand.IsAnyOpen||GameplayPauseMenu.BlocksGameplayInput)return;
+  if(Active==this){if(GameplayInput.ConsumedThisFrame)return;if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.E)){Close();return;}if(Input.GetKeyDown(KeyCode.A))Select(index-1);if(Input.GetKeyDown(KeyCode.D))Select(index+1);if(Input.GetKeyDown(KeyCode.Return))Confirm();Refresh();return;}
+  if(!interactionEnabled||Active!=null||ShopFront.IsAnyOpen||MarketStand.IsAnyOpen||GameplayPauseMenu.BlocksGameplayInput)return;
   Resolve();if(!CanInteractWith(player))return;
   var anchor=InteractionAnchor;
   WorldInteractionPrompt.Request(this,anchor,"E: "+(kind==UpgradeShopKind.Blacksmith?"Pandai Besi":"Lumber Store"),Vector3.Distance(player.transform.position,anchor.position),2.2f,OpenFromPrompt);
@@ -119,11 +120,13 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
   {
    var offer=catalog!=null&&catalog.tools.Count>0?catalog.tools[Mathf.Clamp(index,0,catalog.tools.Count-1)]:null;
    int level=offer!=null&&status!=null?status.GetToolLevel(offer.item.equippedTool):1;
-   next=offer!=null&&level<offer.maximumLevel?offer.Next(level):null;
+   next=offer?.Next(level);
    selectionTitle.text=offer?.displayName??"Upgrade Tools";comparison.text=next!=null?$"Level {level}   →   <color=#A8D4AC>Level {next.level}</color>":$"Level {level}  ·  Maksimum";
-   benefits.text="Bawa alat dan bahan yang dibutuhkan.\nAku akan meningkatkan alat pilihanmu.";
+   var tool=offer?.item?.equippedTool??PlayerToolType.None;
+   string currentBenefit=ToolProgression.Describe(tool,level);
+   benefits.text=next!=null?$"Lv.{level}: {currentBenefit}\n\nLv.{next.level}: {ToolProgression.Describe(tool,next.level)}":currentBenefit;
    Paint(hero,offer?.illustration??offer?.item?.inventoryIllustration??offer?.item?.icon);
-   for(int n=0;n<cards.Count;n++){bool valid=n<(catalog?.tools.Count??0);cards[n].gameObject.SetActive(valid);if(!valid)continue;var t=catalog.tools[n];cardLabels[n].text=t.displayName;Paint(cardImages[n],t.illustration??t.item?.inventoryIllustration??t.item?.icon);CommerceUIStyle.Selection(cards[n],index==n);}
+   for(int n=0;n<cards.Count;n++){bool valid=n<(catalog?.tools.Count??0);cards[n].gameObject.SetActive(valid);if(!valid)continue;var t=catalog.tools[n];int cardLevel=status!=null&&t.item!=null?status.GetToolLevel(t.item.equippedTool):1;cardLabels[n].text=$"{t.displayName} Lv.{cardLevel}";Paint(cardImages[n],t.illustration??t.item?.inventoryIllustration??t.item?.icon);CommerceUIStyle.Selection(cards[n],index==n);}
    available=status!=null&&next!=null&&BuildingCostUtility.CanAfford(next,inventory,out reason);if(status==null)reason="Player belum tersedia";
    timing.text="Upgrade langsung diterapkan";
   }

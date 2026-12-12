@@ -777,7 +777,6 @@ public class SaveManager : MonoBehaviour
 
         WateringCanSystem wateringCan = playerInv.GetComponent<WateringCanSystem>();
         if (wateringCan == null) wateringCan = playerInv.gameObject.AddComponent<WateringCanSystem>();
-        wateringCan.Restore(data.hasWateringCanState ? data.wateringCanWater : wateringCan.MaximumWater);
 
         FishingSystem fishingSystem = playerInv.GetComponent<FishingSystem>();
         if (fishingSystem != null)
@@ -888,6 +887,8 @@ public class SaveManager : MonoBehaviour
             if (data.hasStatusEffectSlots)
                 playerStatus?.RestoreStatusEffects(data.activeBuffs, data.activeDebuffs);
         }
+
+        wateringCan.Restore(data.hasWateringCanState ? data.wateringCanWater : wateringCan.MaximumWater);
 
         // -------------------------
         // SAVED POSITION

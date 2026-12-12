@@ -24,7 +24,6 @@ public static class MainMenuSetup
         };
     }
 
-    [MenuItem("Nature Paradise/UI/Main Menu/Setup Missing Assets", false, 100)]
     public static void EnsureExists()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;

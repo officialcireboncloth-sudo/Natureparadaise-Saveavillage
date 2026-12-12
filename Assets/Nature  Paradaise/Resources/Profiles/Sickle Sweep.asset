@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   angle: 120
   baseReach: 0.75
-  extraReachPerLevel: 0.04
+  extraReachPerLevel: 0.2
   verticalTolerance: 0.8
   windup: 0.45
   sweep: 0.5

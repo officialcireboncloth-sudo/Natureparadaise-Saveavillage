@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10240fb7eccb4dc5aa9192f4362b9b17, type: 3}
+  m_Name: Library Dialogue
+  m_EditorClassIdentifier: 
+  conversationId: dialogue.counter.library
+  defaultSpeaker: {fileID: 11400000, guid: eb0d6a934b8241d45ab85c9ff9abb1c9, type: 2}
+  playerSpeaker: {fileID: 0}
+  counterpartSpeaker: {fileID: 0}
+  entryNodeId: start
+  nodes:
+  - nodeId: start
+    speakerOverride: {fileID: 0}
+    text: Selamat datang. Aku bisa bantu mencari bacaan soal berkebun dan memancing.
+    localizationKey: 
+    emotion: 
+    nextNodeId: 
+    commands: []
+    choices:
+    - text: Baca panduan berkebun
+      nextNodeId: farming
+      conditions: []
+      commands: []
+    - text: Baca panduan memancing
+      nextNodeId: fishing
+      conditions: []
+      commands: []
+    - text: Selesai
+      nextNodeId: 
+      conditions: []
+      commands: []
+  - nodeId: farming
+    speakerOverride: {fileID: 0}
+    text: Cangkul tanah sebelum menanam benih. Periksa petaknya setiap pagi dan siram
+      jika tanahnya kering.
+    localizationKey: 
+    emotion: 
+    nextNodeId: 
+    commands: []
+    choices: []
+  - nodeId: fishing
+    speakerOverride: {fileID: 0}
+    text: Cari spot memancing khusus di tepi perairan. Umpan dan level memancing
+      memengaruhi pilihan yang tersedia.
+    localizationKey: 
+    emotion: 
+    nextNodeId: 
+    commands: []
+    choices: []

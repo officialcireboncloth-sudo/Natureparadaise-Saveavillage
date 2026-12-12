@@ -31,7 +31,6 @@ public static class DedicatedBuilderSetup
         catch(Exception e){File.WriteAllText(Output+"/DedicatedUnityError.txt",e.ToString());Debug.LogException(e);}
         finally{busy=false;}
     }
-    [MenuItem("Nature Paradise/Construction/Apply Dedicated Meshy Builder")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before installing worker assets.");

@@ -17,7 +17,32 @@ public static class GardenWorldSetup
     const string Details = Root + "/Prefabs/World/TerrainDetails";
     const string MapPath = Root + "/Map/Scenes/World/Map.unity";
 
-    [MenuItem("Nature Paradise/World/Apply Demo Garden Lighting and Grass")]
+    [MenuItem("Nature Paradise/World/Add Bamboo Paint Layers")]
+    public static void AddTreePaintLayers()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        const string operation = "Add Bamboo Paint Layers";
+        int updated = 0;
+        foreach (var vegetation in Object.FindObjectsByType<TerrainLayerVegetation>(FindObjectsSortMode.None))
+        {
+            var rules = vegetation.profile?.additionalTreeLayers;
+            var terrain = vegetation.GetComponent<Terrain>();
+            var data = terrain.terrainData;
+            if (rules == null || rules.Length == 0 || data == null) continue;
+            var existing = data.terrainLayers;
+            var layers = existing.Concat(rules.Select(rule => rule?.terrainLayer)
+                .Where(layer => layer != null).Distinct().Except(existing)).ToArray();
+            if (layers.Length == existing.Length) continue;
+
+            data.SetTerrainLayersRegisterUndo(layers, operation);
+            terrain.Flush();
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssetIfDirty(data);
+            updated++;
+        }
+        Debug.Log($"{operation}: updated {updated} TerrainData assets.");
+    }
+
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new System.InvalidOperationException("Apply in Edit Mode.");

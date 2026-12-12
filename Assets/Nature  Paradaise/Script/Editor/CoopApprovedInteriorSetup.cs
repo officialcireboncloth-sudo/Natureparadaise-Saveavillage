@@ -240,7 +240,6 @@ public static class CoopApprovedInteriorSetup
         {string pattern=@"(?m)^(?<head>[^\r\n]*,Coop Building,[^\r\n]*,levels\.Array\.data\["+i+@"\]\.capacity,Capacity,)\d+(?<tail>,[^\r\n]*)(?=\r?$)";Require(Regex.Matches(text,pattern).Count==1,"Balance CSV one Coop capacity row "+(i+1));text=Regex.Replace(text,pattern,m=>m.Groups["head"].Value+Capacity[i]+m.Groups["tail"].Value);}
         File.WriteAllText(path,text);AssetDatabase.ImportAsset(path);
     }
-    [MenuItem("Nature Paradise/Coop/Apply Approved Interior A")]
     public static void Apply()
     {
         log=new StringBuilder("COOP INTERIOR A UNITY APPLY\n");Directory.CreateDirectory(Output);Directory.CreateDirectory(Models);Directory.CreateDirectory(Prefabs);
@@ -277,7 +276,6 @@ public static class CoopApprovedInteriorSetup
         EditorApplication.delayCall+=()=>
         {var stage=PrefabStageUtility.OpenPrefab(Prefabs+"/CoopInteriorLayout_Lv4.prefab");var v=SceneView.lastActiveSceneView;if(v){v.sceneLighting=false;v.LookAtDirect(new Vector3(0,1,Depth[3]/2),Quaternion.Euler(55,0,0),12);}};
     }
-    [MenuItem("Nature Paradise/Coop/Verify Approved Interior A")]
     public static void VerifySaved()
     {
         log=new StringBuilder("COOP INTERIOR SAVED VALIDATION\n");var prefabs=Enumerable.Range(1,4).Select(i=>AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs+"/CoopInteriorLayout_Lv"+i+".prefab")).ToArray();Require(prefabs.All(p=>p),"Four saved prefabs exist");

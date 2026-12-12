@@ -228,7 +228,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         {
             string treePrompt = AxeLevel < treeTarget.MinimumAxeLevel
                 ? "Level Axe belum cukup"
-                : $"F: Tebang {(treeTarget.IsStump ? "Tunggul" : "Pohon")}  HP {treeTarget.Durability}";
+                : $"F: Tebang {(treeTarget.IsStump ? "Tunggul" : "Pohon")}\n<size=17>{treeTarget.ChopHitsRemaining(AxeLevel)} pukulan lagi</size>";
             WorldInteractionPrompt.Request(this, treeTarget.transform, treePrompt,
                 Vector3.Distance(transform.position, treeTarget.transform.position), treeTarget.PromptHeight);
             return;
@@ -240,7 +240,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
             string rockLabel = target.RockSize == GatherableRockSize.Unspecified ? "Batu" : $"Batu {target.RockSize}";
             prompt = HammerLevel < target.MinimumHammerLevel
                 ? "Level Hammer belum cukup"
-                : $"{pullOrStoreKey}: Pecahkan {rockLabel}\n<size=17>{target.HammerHitsRemaining} pukulan lagi</size>";
+                : $"{pullOrStoreKey}: Pecahkan {rockLabel}\n<size=17>{target.HammerHitsRemaining(HammerLevel)} pukulan lagi</size>";
         }
         else if (hotbar.SelectedTool == PlayerToolType.Sickle && target.CanSickle)
             prompt = "F: Sabit";
@@ -357,12 +357,13 @@ public sealed class PlayerGatheringTool : MonoBehaviour
     }
     void HammerReached(WorldGatherable pending)
     {
-        if(HammerLevel<pending.MinimumHammerLevel||!SpendStamina(pending.StaminaCostPerHit))return;
+        int level = HammerLevel;
+        if(level<pending.MinimumHammerLevel||!SpendStamina(pending.StaminaCostPerHit(level)))return;
         FaceGatherable(pending);
         GetComponent<PlayerHeldTools>()?.BeginWorkAction(PlayerToolType.Hammer,pending.GetInteractionPoint(transform.position+Vector3.up),.95f);
         status?.PulseActivity(PlayerMovementState.ToolAction);
         TriggerAnimation(hammerTrigger);
-        StartCoroutine(HammerImpactRoutine(pending));
+        StartCoroutine(HammerImpactRoutine(pending, level));
     }
 
     void UseAxe()
@@ -385,14 +386,15 @@ public sealed class PlayerGatheringTool : MonoBehaviour
     }
     void AxeReached(WorldTree pending)
     {
-        if(AxeLevel<pending.MinimumAxeLevel||!SpendStamina(pending.StaminaCostPerHit))return;
+        int level = AxeLevel;
+        if(level<pending.MinimumAxeLevel||!SpendStamina(pending.StaminaCostPerHit(level)))return;
         movement?.FaceTowardsInteraction(pending.transform.position);
         var trunk=pending.GetComponent<Collider>();
         Vector3 hitPoint=trunk!=null?trunk.ClosestPoint(transform.position+Vector3.up*.7f):pending.transform.position+Vector3.up*.6f;
         GetComponent<PlayerHeldTools>()?.BeginWorkAction(PlayerToolType.Axe,hitPoint,.95f);
         status?.PulseActivity(PlayerMovementState.ToolAction);
         TriggerAnimation(axeTrigger);
-        StartCoroutine(AxeImpactRoutine(pending));
+        StartCoroutine(AxeImpactRoutine(pending, level));
     }
 
     void FaceGatherable(WorldGatherable candidate)
@@ -420,13 +422,13 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         EndTimedAction();
     }
 
-    IEnumerator HammerImpactRoutine(WorldGatherable pending)
+    IEnumerator HammerImpactRoutine(WorldGatherable pending, int level)
     {
         BeginTimedAction();
         if(hammerImpactDelay>0f) yield return new WaitForSeconds(hammerImpactDelay);
         if(pending!=null && pending.IsAvailable)
         {
-            pending.Hammer(this,HammerLevel);
+            pending.Hammer(this,level);
             cameraFollow?.AddImpulse(0.09f,0.12f);
             if(target==pending && !pending.IsAvailable) target=null;
         }
@@ -434,7 +436,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         EndTimedAction();
     }
 
-    IEnumerator AxeImpactRoutine(WorldTree pending)
+    IEnumerator AxeImpactRoutine(WorldTree pending, int level)
     {
         BeginTimedAction();
         if(axeImpactDelay>0f) yield return new WaitForSeconds(axeImpactDelay);
@@ -442,7 +444,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         {
             var collider=pending.GetComponent<Collider>();
             Vector3 point=collider!=null?collider.ClosestPoint(transform.position+Vector3.up*.75f):pending.transform.position+Vector3.up*.6f;
-            pending.Chop(AxeLevel,point);
+            pending.Chop(level,point);
             cameraFollow?.AddImpulse(0.07f,0.1f);
             if(treeTarget==pending && !pending.IsAvailable) treeTarget=null;
         }

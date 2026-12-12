@@ -31,7 +31,6 @@ public static class PoultryCozySetup
     }
     static readonly Dictionary<string, Imported> imports = new();
 
-    [MenuItem("Nature Paradise/Art/Apply Cozy Chicken Store and Companion Coop")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode before applying artwork.");

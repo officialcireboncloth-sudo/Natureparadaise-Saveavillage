@@ -6,7 +6,6 @@ using UnityEngine;
 public static class FishPondIconSetup
 {
     const string Root="Assets/Nature  Paradaise";
-    [MenuItem("Nature Paradise/UI/Fish Pond/Apply PNG Silhouette Icons")]
     public static void Apply()
     {
         var theme=AssetDatabase.LoadAssetAtPath<FishPondTheme>(Root+"/Resources/UI/FishPondTheme.asset");

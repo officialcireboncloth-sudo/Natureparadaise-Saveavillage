@@ -234,10 +234,13 @@ public sealed class TestingDebugMenu : MonoBehaviour
         Action("Upgrade tas satu level",()=>{if(!inventory.TryUpgradeBackpack())feedback.text="Tas sudah maksimum";});
         Action("Naikkan tier stamina",()=>status.TryUpgradeStamina(),status!=null);
         Action("Lengkapi semua alat yang belum dimiliki",GrantMissingTools);
-        foreach(var tool in Enum.GetValues(typeof(PlayerToolType)).Cast<PlayerToolType>().Where(t=>t!=PlayerToolType.None))
+        foreach (var tool in Enum.GetValues(typeof(PlayerToolType)).Cast<PlayerToolType>().Where(ToolProgression.HasUpgrade))
         {
-            var captured=tool;
-            Action($"{PlayerToolHotbar.GetDisplayName(tool)} · level {(status!=null?status.GetToolLevel(tool):1)} → +1",()=>{status.SetToolLevel(captured,Mathf.Min(5,status.GetToolLevel(captured)+1));RefreshPage();},status!=null);
+            int level = status?.GetToolLevel(tool) ?? 1;
+            string upgrade = level < ToolProgression.MaxLevel ? $" → Lv.{level + 1}" : " · Maksimum";
+            Action($"{PlayerToolHotbar.GetDisplayName(tool)} Lv.{level}{upgrade}",
+                () => { status.SetToolLevel(tool, level + 1); RefreshPage(); },
+                status != null && level < ToolProgression.MaxLevel);
         }
     }
     void GrantMissingTools()
@@ -264,7 +267,7 @@ public sealed class TestingDebugMenu : MonoBehaviour
         // A cycling filter keeps the touch target generous and avoids a second overlay.
         ButtonAt(dropdownRect,itemGroup,Vector2.zero,Vector2.one,()=>{itemGroup=groups[(Array.IndexOf(groups,itemGroup)+1)%groups.Length];itemPage=0;RefreshPage();});
         ButtonAt(options,$"Jumlah: x{amount}",new(.51f,0),Vector2.one,()=>{amount=amount==1?10:amount==10?99:1;RefreshPage();});
-        var found=items.Where(i=>(itemGroup=="Semua"||i.category.ToString()==itemGroup) && (string.IsNullOrWhiteSpace(search)||i.itemName.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||i.Id.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
+        var found=items.Where(i=>ToolProgression.IsForSale(i) && (itemGroup=="Semua"||i.category.ToString()==itemGroup) && (string.IsNullOrWhiteSpace(search)||i.itemName.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||i.Id.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
         itemPage=Mathf.Clamp(itemPage,0,Mathf.Max(0,(found.Length-1)/24));
         Note($"{found.Length} item · Halaman {itemPage+1}/{Mathf.Max(1,(found.Length+23)/24)} · Ketuk item untuk menambahkan");
         var pager=Row("Pages",50);

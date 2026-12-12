@@ -103,9 +103,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 2c4875d0d7943e0b3d5c9000000000cb, type: 2}
     - {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000065, type: 2}
     - {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000066, type: 2}
-    - {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000067, type: 2}
-    - {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000068, type: 2}
-    - {fileID: 11400000, guid: c9c91ad3655ab1d48aabec0e39731e7a, type: 2}
     animals: []
   priceOverrides:
   - item: {fileID: 11400000, guid: f0979562422245399069598416784c76, type: 2}

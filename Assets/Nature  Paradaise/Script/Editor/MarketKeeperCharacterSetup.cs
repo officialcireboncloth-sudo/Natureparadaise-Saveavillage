@@ -13,7 +13,6 @@ public static class MarketKeeperCharacterSetup
     public const string PrefabPath = Root + "/Resources/Characters/MarketKeeper.prefab";
     public const string ActionsPath = Root + "/Resources/Characters/MarketKeeper Actions.asset";
     const string CartVisual = Root + "/Prefabs/World/MarketStand/MarketStandVisual.prefab";
-    [MenuItem("Nature Paradise/Narrative/Apply Animated Market Keeper")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play before updating the keeper.");

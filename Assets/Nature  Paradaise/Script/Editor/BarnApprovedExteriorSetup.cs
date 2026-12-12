@@ -22,7 +22,6 @@ public static class BarnApprovedExteriorSetup
     static readonly string[] ImportNames = { "Barn_A_High.fbx", "Barn_A_Medium.fbx", "Barn_A_Low.fbx" };
     static readonly float[] Thresholds = { .28f, .10f, .012f };
 
-    [MenuItem("Nature Paradise/Barn/Apply Approved Barn A Exterior", false, 105)]
     public static void Apply()
     {
         if (File.Exists(Root + "/Source~/BarnExteriorCozy/BarnExterior_Cozy_Manifest.json"))

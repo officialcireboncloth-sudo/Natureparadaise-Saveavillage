@@ -28,6 +28,9 @@ public sealed class ShopFront:MonoBehaviour
  public ShopManager manager;
  [Min(.5f)] public float interactionRadius=2.5f;
  public bool interactionEnabled=true;
+ [Tooltip("Optional second catalog served by the same counter.")]
+ public ShopFront linkedShop;
+ public string linkedShopLabel;
  [Header("Authored UI — editable in Hierarchy")]
  public GameObject uiRoot;
  public TMP_Text title,gold,productName,description,unitPrice,totalPrice,balance,capacity,quantityText,feedback;
@@ -50,6 +53,11 @@ public sealed class ShopFront:MonoBehaviour
  void Bind()
  {
   if(bound)return;bound=true;ShopPresentation.Apply(this);
+  if(linkedShop!=null&&uiRoot!=null)
+  {
+   var button=CommerceUIStyle.Button("LinkedShop",ShopPresentation.ContentRoot(this),linkedShopLabel,.54f,.77f,.14f,.052f);
+   button.onClick.AddListener(linkedShop.Open);
+  }
   for(int i=0;i<tabs.Count;i++){int n=i;tabs[i].onClick.AddListener(()=>SelectTab(n));}
   for(int i=0;i<cards.Count;i++){int n=i;cards[i].onClick.AddListener(()=>SelectProduct((SelectedIndex/cards.Count)*cards.Count+n));}
   buyButton?.onClick.AddListener(()=>Purchase());minusButton?.onClick.AddListener(()=>SetQuantity(Quantity-1));plusButton?.onClick.AddListener(()=>SetQuantity(Quantity+1));
@@ -61,6 +69,7 @@ public sealed class ShopFront:MonoBehaviour
   if(catalog==null||catalog.tabs.Count==0)return;
   if(IsOpen)
   {
+   if(GameplayInput.ConsumedThisFrame)return;
    if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.E)){Close();return;}
    if(Input.GetKeyDown(KeyCode.A)||Input.GetKeyDown(KeyCode.LeftArrow))Move(-1);
    else if(Input.GetKeyDown(KeyCode.D)||Input.GetKeyDown(KeyCode.RightArrow))Move(1);
@@ -105,7 +114,7 @@ public sealed class ShopFront:MonoBehaviour
   if(catalog==null||catalog.tabs.Count==0)return;
   Resolve();SelectedTab=Mathf.Clamp(SelectedTab,0,catalog.tabs.Count-1);var tab=catalog.tabs[SelectedTab];products.Clear();
   if(tab.sellInventory&&inventory!=null){foreach(var item in inventory.slots.Where(s=>s?.item!=null&&s.count>0&&s.item.CanSellAtMarket).Select(s=>s.item).Distinct())products.Add(new ShopFrontProduct(item,true));}
-  else {foreach(var item in tab.items.Where(i=>i!=null).Distinct())products.Add(new ShopFrontProduct(item,false,catalog.BuyPrice(item),catalog.Settings(item)));foreach(var offer in tab.animals.Where(a=>a!=null))products.Add(new ShopFrontProduct(offer));}
+  else {foreach(var item in tab.items.Where(ToolProgression.IsForSale).Distinct())products.Add(new ShopFrontProduct(item,false,catalog.BuyPrice(item),catalog.Settings(item)));foreach(var offer in tab.animals.Where(a=>a!=null))products.Add(new ShopFrontProduct(offer));}
   SelectedIndex=Mathf.Clamp(SelectedIndex,0,Mathf.Max(0,products.Count-1));if(products.Count>0)Quantity=Mathf.Clamp(Quantity,1,products[SelectedIndex].MaximumAmount);title.text=catalog.displayName;
   Paint(background,tab.background!=null?tab.background:catalog.theme!=null?catalog.theme.background:null,new Color(.09f,.14f,.12f,.98f),false);Paint(shopIcon,catalog.theme?.shopIcon,Color.clear);Paint(merchantPortrait,catalog.theme?.merchantPortrait,Color.clear);Paint(goldIcon,catalog.theme?.goldIcon,Color.clear);
   var panelColor=catalog.theme!=null?catalog.theme.panelColor:new Color(.20f,.25f,.21f,.72f);
@@ -150,6 +159,7 @@ public sealed class ShopFront:MonoBehaviour
   if(!valid){productName.text="Belum ada produk";description.text="Kategori ini belum memiliki barang tersedia.";Paint(heroImage,null,Color.clear);unitPrice.text=totalPrice.text=balance.text=capacity.text="";return;}
   var p=products[SelectedIndex];Paint(heroImage,p.Icon??catalog.theme?.productPlaceholder??ShopPresentation.Thumbnail(p),Color.clear);productName.text=p.Name;
   description.text=p.animal!=null?$"Usia: {(p.animal.offerKind==AnimalShopOfferKind.Egg?"Telur / inkubasi":"Anakan")}\nDewasa dalam: {GrowthDays(p.animal)} hari pertumbuhan\nHasil dewasa: {p.animal.productItem?.itemName??AnimalCareCatalog.Load()?.Product(p.animal.animalType)?.itemName??"Produk ternak"}\nPertumbuhan membutuhkan pakan, kondisi sehat, dan kandang.":!string.IsNullOrWhiteSpace(p.item.inventoryDescription)?p.item.inventoryDescription:$"{p.item.itemName}\nDi inventory: {inventory?.GetCount(p.item)??0}";
+  if(p.item!=null&&p.item.IsSprinkler)description.text=ToolProgression.DescribeSprinkler(p.item.sprinklerLevel)+". P: pasang di petak.";
   if(p.animal==null&&!p.selling&&p.Quality>0)description.text+=$"\nKualitas: {p.Quality} / 5";
   if(p.RequiredLevel>1)description.text+=$"\nSyarat Village Lv.{p.RequiredLevel}";
   long total=(long)p.Price*Quantity;unitPrice.text=$"{p.Price:N0} G × {Quantity}";totalPrice.text=$"Total  {total:N0} G";balance.text=!p.selling&&money<total?$"Saldo kurang: {total-money:N0} G":$"Sisa uang: {(p.selling?money+total:money-total):N0} G";

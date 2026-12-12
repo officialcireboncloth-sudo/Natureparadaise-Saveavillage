@@ -37,7 +37,6 @@ public static class CozyWorldShadingSetup
         }
         // The existing glow material retains emission, including the interior time/weather property block.
     }
-    [MenuItem("Nature Paradise/World/Apply Cozy Atlas Shading")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Apply in Edit Mode.");

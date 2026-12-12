@@ -20,7 +20,6 @@ public static class HousingBellSetup
         Vector3 approach=post+Vector3.forward*(.65f/Mathf.Max(.01f,authored.ModelRoot.lossyScale.z));
         bell.PlaceOnPost(authored.ModelRoot,post,approach,(coop?.56f:.68f)/scale);
     }
-    [MenuItem("Nature Paradise/Art/Apply Front Right Barn and Coop Bells")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new System.InvalidOperationException("Stop Play before applying bells.");

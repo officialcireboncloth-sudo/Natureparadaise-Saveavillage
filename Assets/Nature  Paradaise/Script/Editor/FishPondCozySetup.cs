@@ -61,7 +61,6 @@ public static class FishPondCozySetup
         water.SetFloat("_ShallowColorDepth",.30f);water.SetFloat("_Opacity",.64f);water.SetFloat("_OpacityDepth",.75f);water.SetFloat("_FoamOpacity",.08f);water.SetFloat("_FoamDistance",.014f);water.SetFloat("_FresnelIntensity",.12f);water.SetFloat("_ReflectionsOpacity",.075f);EditorUtility.SetDirty(water);
         Check(water.shader==old.shader&&water.GetTexture("_NormalMap")==old.GetTexture("_NormalMap"),"Pond teal water retains Toonpack shader and normal texture");return water;
     }
-    [MenuItem("Nature Paradise/Art/Apply Cozy Fish Pond Level 1")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before changing pond art.");

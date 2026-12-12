@@ -20,6 +20,7 @@ public sealed class InventoryUI : MonoBehaviour
     readonly Vector2 slotSize = new(106, 86);
     Inventory inventory;
     PlayerController movement;
+    PlayerStatusSystem status;
     FarmingTool farmingTool;
     SeedTool seedTool;
     InventoryHotbarUI hotbarUI;
@@ -42,6 +43,7 @@ public sealed class InventoryUI : MonoBehaviour
     void Awake()
     {
         inventory = GetComponent<Inventory>(); movement = GetComponent<PlayerController>();
+        status = GetComponent<PlayerStatusSystem>();
         farmingTool = GetComponent<FarmingTool>(); seedTool = GetComponent<SeedTool>();
         hotbarUI = GetComponent<InventoryHotbarUI>();
         if (hotbarUI == null) hotbarUI = gameObject.AddComponent<InventoryHotbarUI>();
@@ -261,7 +263,10 @@ public sealed class InventoryUI : MonoBehaviour
     {
         var s=inventory.GetSlot(selectedIndex); bool valid=s?.item!=null && s.count>0;
         detailArtwork.sprite=valid?(s.item.inventoryIllustration!=null?s.item.inventoryIllustration:s.item.icon):null;
-        detailArtwork.enabled=detailArtwork.sprite!=null; detailName.text=valid?s.item.itemName:"Pilih item";
+        detailArtwork.enabled=detailArtwork.sprite!=null;
+        int toolLevel = valid ? ToolProgression.ItemLevel(s.item, status) : 0;
+        detailName.text=valid?s.item.itemName:"Pilih item";
+        if (toolLevel > 0 && !s.item.IsSprinkler) detailName.text += $" Lv.{toolLevel}";
         for(int i=0;i<stars.Count;i++)
         {
             stars[i].sprite=valid?(i<s.qualityStars?theme?.filledStar:theme?.emptyStar):null; stars[i].enabled=stars[i].sprite!=null;
@@ -272,6 +277,8 @@ public sealed class InventoryUI : MonoBehaviour
         string sell=s.item.CanSellAtMarket?$"{Format(price)} G / buah":"Tidak dapat dijual";
         detailBody.text=$"Harga jual\n{sell}\n\nJumlah: {s.count}\nTotal: {Format((long)price*s.count)} G";
         description.text=s.item.inventoryDescription;
+        if (s.item.IsSprinkler) description.text = ToolProgression.DescribeSprinkler(toolLevel);
+        else if (toolLevel > 0) description.text = ToolProgression.Describe(s.item.equippedTool, toolLevel);
         if(s.item.category==ItemCategory.Fish) description.text+=(string.IsNullOrEmpty(description.text)?"":"\n")+$"Ukuran: {s.fishSizeCm:0.#} cm";
         priceRange.text=s.item.CanSellAtMarket?$"0/5: {Format(s.item.GetMarketSellPrice(0,s.fishSizeCm))} G   •   5/5: {Format(s.item.GetMarketSellPrice(5,s.fishSizeCm))} G":"";
     }

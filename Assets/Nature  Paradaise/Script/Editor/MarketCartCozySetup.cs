@@ -47,7 +47,6 @@ public static class MarketCartCozySetup
   if(old){EditorUtility.CopySerialized(mesh,old);old.name=name;Object.DestroyImmediate(mesh);EditorUtility.SetDirty(old);return old;}
   if(File.Exists(path))AssetDatabase.AddObjectToAsset(mesh,path);else AssetDatabase.CreateAsset(mesh,path);mesh.name=name;EditorUtility.SetDirty(mesh);return mesh;
  }
- [MenuItem("Nature Paradise/Art/Apply Cozy Market Cart")]
  public static void Apply()
  {
   if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before applying cart art.");

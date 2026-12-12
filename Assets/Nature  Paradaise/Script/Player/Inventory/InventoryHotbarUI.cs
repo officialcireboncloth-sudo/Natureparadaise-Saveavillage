@@ -27,6 +27,9 @@ public sealed class InventoryHotbarUI : MonoBehaviour
 
     Inventory inventory;
     PlayerToolHotbar toolHotbar;
+    PlayerStatusSystem status;
+    PlayerHeldTools heldTools;
+    PlayerToolVisualCatalog toolVisuals;
     PlayerEatingSystem eatingSystem;
     FishingSystem fishingSystem;
     WateringCanSystem wateringCan;
@@ -49,6 +52,8 @@ public sealed class InventoryHotbarUI : MonoBehaviour
     {
         instance = this;
         inventory = GetComponent<Inventory>();
+        status = GetComponent<PlayerStatusSystem>();
+        heldTools = GetComponent<PlayerHeldTools>();
         toolHotbar = GetComponent<PlayerToolHotbar>();
         if (toolHotbar == null) toolHotbar = gameObject.AddComponent<PlayerToolHotbar>();
         eatingSystem = GetComponent<PlayerEatingSystem>();
@@ -63,6 +68,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         if (inventory != null) inventory.OnInventoryChanged += Refresh;
         if (wateringCan != null) wateringCan.Changed += RefreshActionHint;
         if (toolHotbar != null) toolHotbar.SelectionChanged += ToolChanged;
+        if (status != null) status.ToolLevelChanged += ToolLevelChanged;
         // The first scene can be MainMenu. Attach to the player when their hotbar actually loads.
         if (Application.isPlaying && !TryGetComponent<HeldItemPlacementSystem>(out _))
             gameObject.AddComponent<HeldItemPlacementSystem>();
@@ -74,6 +80,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         if (inventory != null) inventory.OnInventoryChanged -= Refresh;
         if (wateringCan != null) wateringCan.Changed -= RefreshActionHint;
         if (toolHotbar != null) toolHotbar.SelectionChanged -= ToolChanged;
+        if (status != null) status.ToolLevelChanged -= ToolLevelChanged;
     }
 
     void OnDestroy()
@@ -159,10 +166,15 @@ public sealed class InventoryHotbarUI : MonoBehaviour
 
             ItemStack stack = inventory.GetSlot(i);
             bool hasItem = stack?.item != null && stack.count > 0;
-            view.Icon.enabled = hasItem && stack.item.icon != null;
-            view.Icon.sprite = hasItem ? stack.item.icon : null;
+            Sprite icon = hasItem ? ResolveIcon(stack.item) : null;
+            view.Icon.enabled = icon != null;
+            view.Icon.sprite = icon;
             view.Label.text = hasItem && stack.count > 1 ? stack.count.ToString() : "";
-            view.Fallback.text = hasItem && stack.item.icon == null && GameplayUISettings.Current.showItemNames ? stack.DisplayName : "";
+            int level = hasItem ? ToolProgression.ItemLevel(stack.item, status) : 0;
+            view.Level.transform.parent.gameObject.SetActive(level > 0);
+            view.Level.text = level > 0 ? $"Lv.{level}" : "";
+            view.Level.color = level > 1 ? new Color(1f, .84f, .5f) : Color.white;
+            view.Fallback.text = hasItem && icon == null && GameplayUISettings.Current.showItemNames ? stack.DisplayName : "";
         }
         EquipSelectedItem();
         if (emptyHandsBackground != null)
@@ -188,6 +200,17 @@ public sealed class InventoryHotbarUI : MonoBehaviour
     }
 
     void ToolChanged(PlayerToolType tool) => RefreshActionHint();
+    void ToolLevelChanged(PlayerToolType tool) => Refresh();
+
+    Sprite ResolveIcon(ItemSO item)
+    {
+        if (item.equippedTool == PlayerToolType.None || status == null) return item.icon;
+        int level = status.GetToolLevel(item.equippedTool);
+        if (level < 2) return item.icon;
+        toolVisuals ??= heldTools != null && heldTools.Catalog != null ? heldTools.Catalog :
+            Resources.Load<PlayerToolVisualCatalog>(PlayerToolVisualCatalog.ResourcePath);
+        return toolVisuals?.Find(item.equippedTool)?.IconForLevel(level) ?? item.icon;
+    }
 
     void RefreshActionHint()
     {
@@ -199,18 +222,18 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         AnimalCareCatalog animalCare = AnimalCareCatalog.Load();
         string itemName = item != null ? item.itemName : "Tangan Kosong";
         if (toolHotbar.SelectedTool != PlayerToolType.None && (item == null || item.equippedTool != toolHotbar.SelectedTool)) itemName = PlayerToolHotbar.GetDisplayName(toolHotbar.SelectedTool);
-        PlayerStatusSystem status = GetComponent<PlayerStatusSystem>();
-        if (item != null && item.equippedTool != PlayerToolType.None && status != null)
-            itemName += $" Lv. {status.GetToolLevel(item.equippedTool)}";
+        int level = ToolProgression.ItemLevel(item, status);
+        if (level > 0 && item.equippedTool != PlayerToolType.None)
+            itemName += $" Lv.{level}";
         string action = toolHotbar.SelectedTool switch
         {
-            PlayerToolType.Hoe => "F: cangkul tanah",
+            PlayerToolType.Hoe => level >= 2 ? "F: cangkul hingga 3 petak" : "F: cangkul 1 petak",
             PlayerToolType.Seed => "F: tanam bibit",
             PlayerToolType.WateringCan => GetWateringCanHint(),
             PlayerToolType.Fertilizer => "F: pupuk tanah",
-            PlayerToolType.Sickle => "F: sabit rumput atau tanaman",
-            PlayerToolType.Hammer => "F: hancurkan batu",
-            PlayerToolType.Axe => "F: tebang pohon",
+            PlayerToolType.Sickle => level >= 2 ? "F: sabit area lebih luas" : "F: sabit rumput atau tanaman",
+            PlayerToolType.Hammer => level >= 2 ? "F: pecahkan batu  ·  Daya 2×" : "F: pecahkan batu",
+            PlayerToolType.Axe => level >= 2 ? "F: tebang pohon  ·  Daya 2×" : "F: tebang pohon",
             PlayerToolType.FishingRod => $"Hold F: Power Cast / Release  |  Bait: {(fishingSystem != null ? fishingSystem.EquippedBaitLabel : "No Bait")}",
             PlayerToolType.CropBooster => "F: gunakan crop booster",
             PlayerToolType.Shears => "Dekati domba lalu G: cukur bulu",
@@ -225,6 +248,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             _ when FeedTypes.Kind(item)==FeedKind.Poultry => "F: isi Pakan Unggas di tempat pakan ayam/bebek",
             _ when FeedTypes.Kind(item)==FeedKind.Fish => "F: tabur Pakan Ikan ke kolam",
             _ when item != null && animalCare != null && item == animalCare.treat => "Dekati hewan lalu tekan F: beri treat",
+            _ when item != null && item.IsSprinkler => $"P: pasang  ·  {FarmPlacement.CoverageCount(level)} petak/hari",
             _ when item != null && item.category == ItemCategory.Food => "C: makan item terpilih",
             _ when item != null && item.treeDefinition != null && item.canPlaceInWorld => "P / F: tanam bibit pohon  |  G: jatuhkan",
             _ when item != null && item.canPlaceInWorld && item.canDropToWorld => "P: letakkan  |  G: jatuhkan  |  Shift: seluruh stack",
@@ -351,7 +375,13 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             label.raycastTarget = false;
             TMP_Text fallback = GameplayHUDStyle.Text("Missing Icon Item Name", slot, "", 15, new(.08f,.15f), new(.92f,.75f));
             fallback.alignment = TextAlignmentOptions.Center;
-            views.Add(new SlotView(background, icon, label, fallback));
+            var badge = GameplayHUDStyle.Rect("Tool Level Badge", slot, new(.47f,.72f), new(.96f,.96f));
+            GameplayHUDStyle.Surface(badge, new Color(.08f,.13f,.12f,.94f), 5f).raycastTarget = false;
+            TMP_Text level = GameplayHUDStyle.Text("Level", badge, "", 15, Vector2.zero, Vector2.one);
+            level.fontStyle = FontStyles.Bold;
+            level.alignment = TextAlignmentOptions.Center;
+            level.raycastTarget = false;
+            views.Add(new SlotView(background, icon, label, fallback, level));
         }
         RectTransform emptyHands = CreateRect("EmptyHandsButton", panel);
         emptyHands.anchorMin = emptyHands.anchorMax = new Vector2(0f, .5f);
@@ -394,6 +424,10 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         public readonly Image Icon;
         public readonly TMP_Text Label;
         public readonly TMP_Text Fallback;
-        public SlotView(Image background, Image icon, TMP_Text label, TMP_Text fallback) { Background = background; Icon = icon; Label = label; Fallback = fallback; }
+        public readonly TMP_Text Level;
+        public SlotView(Image background, Image icon, TMP_Text label, TMP_Text fallback, TMP_Text level)
+        {
+            Background = background; Icon = icon; Label = label; Fallback = fallback; Level = level;
+        }
     }
 }

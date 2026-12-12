@@ -21,7 +21,6 @@ public static class HouseCozySetup
     static StringBuilder report;
     static int checks;
 
-    [MenuItem("Nature Paradise/Art/Apply Cozy House Level 1")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Apply in Edit Mode.");

@@ -18,7 +18,6 @@ public static class MilkerToolSetup
     public const float HeldLengthMetres=.34f;
 
     /// <summary>Fits the baked grip mesh directly in world metres; never applies the player reference scale twice.</summary>
-    [MenuItem("Nature Paradise/Tools/Correct Milker Held Size")]
     public static void CalibrateHeldSize()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before authoring tool assets.");
@@ -43,7 +42,6 @@ public static class MilkerToolSetup
         if(item!=null){item.worldScale=Vector3.one*entry.scale;EditorUtility.SetDirty(item);}
         AssetDatabase.SaveAssets();
     }
-    [MenuItem("Nature Paradise/Tools/Apply Milker Item and Matching Icon")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before authoring tool assets.");

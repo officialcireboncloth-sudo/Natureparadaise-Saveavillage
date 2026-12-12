@@ -6,6 +6,15 @@ using UnityEngine;
 public sealed class PlayerToolVisualCatalog : ScriptableObject
 {
     public const string ResourcePath="Player/Player Tool Visual Catalog";
+
+    [Serializable]
+    public sealed class LevelVisual
+    {
+        [Min(2)] public int level = 2;
+        public GameObject prefab;
+        public Sprite icon;
+    }
+
     [Serializable]
     public sealed class Entry
     {
@@ -31,8 +40,36 @@ public sealed class PlayerToolVisualCatalog : ScriptableObject
         public Vector3 carryDirection=new(0f,-.75f,.66f);
         [Tooltip("Normal bidang ayunan relatif player. Nol memakai arah target lama; diisi oleh kalibrasi clip untuk kapak/palu agar muka alat tidak berputar miring saat benturan.")]
         public Vector3 actionPlaneNormal;
+        [Tooltip("Model dan ikon opsional per level. Slot kosong memakai model dan ikon dasar. Model harus memakai pivot dan anchor yang sama.")]
+        public List<LevelVisual> levelVisuals = new();
+
+        public GameObject PrefabForLevel(int level)
+        {
+            GameObject variant = FindLevel(level)?.prefab;
+            return variant != null ? variant : prefab;
+        }
+
+        public Sprite IconForLevel(int level)
+        {
+            Sprite variant = FindLevel(level)?.icon;
+            return variant != null ? variant : null;
+        }
+
+        LevelVisual FindLevel(int level)
+        {
+            if (level < 2 || levelVisuals == null) return null;
+            foreach (LevelVisual visual in levelVisuals)
+                if (visual != null && visual.level == level) return visual;
+            return null;
+        }
     }
     public List<Entry> entries=new();
-    public Entry Find(PlayerToolType tool)=>tool==PlayerToolType.None?null:entries.Find(x=>x!=null && x.tool==tool && x.prefab!=null);
+    public Entry Find(PlayerToolType tool)
+    {
+        if (tool == PlayerToolType.None) return null;
+        foreach (Entry entry in entries)
+            if (entry != null && entry.tool == tool && entry.prefab != null) return entry;
+        return null;
+    }
     public Entry Find(string id)=>entries.Find(x=>x!=null && x.id==id && x.prefab!=null);
 }

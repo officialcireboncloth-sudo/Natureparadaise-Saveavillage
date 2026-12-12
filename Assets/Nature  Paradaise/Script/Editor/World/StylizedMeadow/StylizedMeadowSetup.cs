@@ -16,7 +16,6 @@ public static class StylizedMeadowSetup
     const string ScenePath=Root+"/Scenes/StylizedMeadowPreview.unity";
     static readonly string[] Names={"Grass_Rosette_A","Grass_Rosette_B","Grass_Rosette_C","Bush_Round_A","Bush_Round_B","Flowers_White","Flowers_Yellow"};
 
-    [MenuItem("Nature Paradise/World/Stylized Meadow/Build Assets and Preview")]
     public static void Build()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Build in Edit Mode.");

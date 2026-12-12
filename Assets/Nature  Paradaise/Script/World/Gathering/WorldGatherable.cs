@@ -79,19 +79,16 @@ public sealed class WorldGatherable : MonoBehaviour
     bool depleted;
 
     [SerializeField] StaminaResourceSize staminaSize;
-    public float StaminaCostPerHit
+    public float StaminaCostPerHit(int hammerLevel)
     {
-        get
-        {
-            bool largeByDefault = kind == GatherableKind.Rock && rockSize != GatherableRockSize.Unspecified
-                ? rockSize == GatherableRockSize.Large
-                : maximumDurability > 1;
-            bool large = staminaSize == StaminaResourceSize.Large ||
-                staminaSize == StaminaResourceSize.Auto && largeByDefault;
-            float durabilityConsumed = Mathf.Min(currentDurability, Mathf.Max(1, hammerDamagePerHit));
-            return StaminaBalance.Current.Cost(large ? "break_large_rock" : "break_small_rock") *
-                durabilityConsumed / Mathf.Max(1, maximumDurability);
-        }
+        bool largeByDefault = kind == GatherableKind.Rock && rockSize != GatherableRockSize.Unspecified
+            ? rockSize == GatherableRockSize.Large
+            : maximumDurability > 1;
+        bool large = staminaSize == StaminaResourceSize.Large ||
+            staminaSize == StaminaResourceSize.Auto && largeByDefault;
+        float durabilityConsumed = Mathf.Min(currentDurability, ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel));
+        return StaminaBalance.Current.Cost(large ? "break_large_rock" : "break_small_rock") *
+            durabilityConsumed / Mathf.Max(1, maximumDurability);
     }
 
     public string Id => gatherableId;
@@ -104,7 +101,7 @@ public sealed class WorldGatherable : MonoBehaviour
         : canBreakWithHammer);
     public GatherableRockSize RockSize => rockSize;
     public int Durability => currentDurability;
-    public int HammerHitsRemaining => Mathf.CeilToInt(currentDurability / (float)Mathf.Max(1, hammerDamagePerHit));
+    public int HammerHitsRemaining(int hammerLevel) => Mathf.CeilToInt(currentDurability / (float)ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel));
     public int MinimumHammerLevel => minimumHammerLevel;
     public float PromptHeight => promptHeight;
 
@@ -262,7 +259,7 @@ public sealed class WorldGatherable : MonoBehaviour
     {
         if (!CanHammer || hammerLevel < minimumHammerLevel) return false;
         Vector3 impact=GetInteractionPoint(player!=null?player.transform.position+Vector3.up*.7f:transform.position+Vector3.up*.5f);
-        currentDurability = Mathf.Max(0, currentDurability - Mathf.Max(1, hammerDamagePerHit));
+        currentDurability = Mathf.Max(0, currentDurability - ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel));
         FarmActionEffects.Burst(currentDurability==0?FarmEffect.HammerBreak:FarmEffect.Hammer,impact,
             player!=null?player.transform.forward:Vector3.forward,sound:hammerSound==null);
         PlayFeedback(hammerSound, rockParticles);

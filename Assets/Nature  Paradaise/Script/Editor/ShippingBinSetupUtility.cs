@@ -14,7 +14,6 @@ public static class ShippingBinSetupUtility
     const string WorldPrefabFolder = "Assets/Nature  Paradaise/Prefabs/World";
     const string ShippingBinPrefabPath = WorldPrefabFolder + "/ShippingBin.prefab";
 
-    [MenuItem("Nature Paradise/Shipping/Setup Shipping Bin Near Player Home")]
     public static void SetupFromMenu() => Setup();
 
     public static void SetupFromCommandLine() => Setup();

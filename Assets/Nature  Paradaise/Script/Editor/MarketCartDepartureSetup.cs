@@ -10,7 +10,6 @@ using Object=UnityEngine.Object;
 public static class MarketCartDepartureSetup
 {
     const string Root="Assets/Nature  Paradaise";
-    [MenuItem("Nature Paradise/Narrative/Apply Market Cart Departure")]
     public static void Apply()
     {
         var avatar=AssetDatabase.LoadAllAssetsAtPath(Root+"/mesh/Character/MarketKeeper/MarketKeeper.fbx").OfType<Avatar>().First(a=>a.isHuman&&a.isValid);

@@ -16,7 +16,6 @@ public static class HouseFiveLevelSetup
     static Material wood,plaster,trim,metal,glass,green,pink;
     static Transform floorSource,chestSource,fridgeSource;
     static Dictionary<string,string> prefabPaths;
-    [MenuItem("Nature Paradise/House/Apply Five Reference Layouts")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

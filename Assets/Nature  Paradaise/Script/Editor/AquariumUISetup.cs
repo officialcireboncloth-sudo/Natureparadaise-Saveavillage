@@ -6,7 +6,6 @@ using UnityEngine;
 }
 public static class AquariumUISetup
 {
- [MenuItem("Nature Paradise/UI/Create Aquarium Interface")]
  public static void Apply(){const string path="Assets/Nature  Paradaise/Resources/UI/Aquarium UI.prefab";if(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path)!=null)return;var go=new GameObject("Aquarium UI",typeof(RectTransform));try{go.AddComponent<AquariumUI>().Build();PrefabUtility.SaveAsPrefabAsset(go,path);}finally{Object.DestroyImmediate(go);}AssetDatabase.SaveAssets();}
 }
 

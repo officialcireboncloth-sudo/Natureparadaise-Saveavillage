@@ -212,6 +212,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
         for (int i = 0; i < originalInstances.Length; i++)
         {
             TreeInstance tree = originalInstances[i];
+            if (tree.widthScale == 0f && tree.heightScale == 0f) continue;
             if (!settingByPrototype.TryGetValue(tree.prototypeIndex, out PrototypeSetting setting) ||
                 !setting.choppable || setting.interactivePrefab == null) continue;
 
@@ -527,11 +528,33 @@ public sealed class TerrainTreeManager : MonoBehaviour
         if (data != null)
             foreach (TreeSaveData saved in data)
                 if (saved != null && !string.IsNullOrEmpty(saved.id)) byId[saved.id] = saved;
+
+        // Regrading terrain changes tree height while leaving its location on the map intact.
+        Dictionary<string, TreeSaveData> byGroundId = new();
+        foreach (TreeSaveData saved in byId.Values)
+        {
+            string key = GetGroundId(saved.id);
+            if (key != null && !byGroundId.TryAdd(key, saved)) byGroundId[key] = null;
+        }
+
+        HashSet<string> groundIds = new();
+        HashSet<string> sharedGroundIds = new();
+        foreach (TreeRecord record in records)
+        {
+            string key = GetGroundId(record.id);
+            if (!groundIds.Add(key)) sharedGroundIds.Add(key);
+        }
+
         foreach (TreeRecord record in records)
         {
             WorldTree prefab = settingByPrototype[record.prototypeIndex].interactivePrefab;
             if (!byId.TryGetValue(record.id, out TreeSaveData saved))
-                byId.TryGetValue($"{targetTerrain.name}_tree_{record.terrainInstanceIndex}", out saved);
+            {
+                string key = GetGroundId(record.id);
+                if (!sharedGroundIds.Contains(key)) byGroundId.TryGetValue(key, out saved);
+                if (saved == null)
+                    byId.TryGetValue($"{targetTerrain.name}_tree_{record.terrainInstanceIndex}", out saved);
+            }
             record.state = saved != null ? saved.state : TreeGrowthState.Standing;
             record.durability = saved != null ? saved.durability : prefab.StandingDurability;
             if (record.state != TreeGrowthState.Depleted && record.durability <= 0)
@@ -550,6 +573,15 @@ public sealed class TerrainTreeManager : MonoBehaviour
         scanning = false;
         desired.Clear();
         desiredSet.Clear();
+    }
+
+    static string GetGroundId(string id)
+    {
+        // The ID ends with /x/y/z/duplicate. Preserve the prototype, X/Z and duplicate suffix.
+        int duplicate = id.LastIndexOf('/');
+        int z = duplicate > 0 ? id.LastIndexOf('/', duplicate - 1) : -1;
+        int y = z > 0 ? id.LastIndexOf('/', z - 1) : -1;
+        return y > 0 ? id.Remove(y, z - y) : null;
     }
 
 #if UNITY_EDITOR

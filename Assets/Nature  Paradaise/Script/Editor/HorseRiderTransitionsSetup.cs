@@ -10,7 +10,6 @@ public static class HorseRiderTransitionsSetup
     const string Root="Assets/Nature  Paradaise";
     public const string MotionPath=Root+"/mesh/Dummy/PlayerDummy/Player.fbx";
     public const string ProfilePath=Root+"/Resources/Profiles/Horse Rider Transitions.asset";
-    [MenuItem("Nature Paradise/Animals/Apply Horse Rider Transitions")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before applying horse animation assets.");

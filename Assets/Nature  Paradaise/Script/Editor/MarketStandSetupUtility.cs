@@ -13,7 +13,6 @@ public static class MarketStandSetupUtility
     const string VisualPrefabPath = MarketStandArtSetup.VisualPath;
     const string WorldPrefabFolder = "Assets/Nature  Paradaise/Prefabs/World";
     const string MarketStandPrefabPath = WorldPrefabFolder + "/MarketStand.prefab";
-    [MenuItem("Nature Paradise/Market/Setup Market Stand In Main Map")]
     public static void SetupFromMenu() => Setup();
 
     public static void SetupFromCommandLine() => Setup();

@@ -204,7 +204,6 @@ public static class HouseAtlasInteriorSetup
         result=new JObject{["level"]=lv,["sourceTriangles"]=sourceTriangles,["totalTrianglesWithExistingFixtures"]=runtimeParts.Sum(f=>f.sharedMesh.triangles.Length/3),["unityVertices"]=runtimeParts.Sum(f=>f.sharedMesh.vertexCount),["renderers"]=root.GetComponentsInChildren<MeshRenderer>(true).Length,["sourceRenderers"]=parts.Count,["axisError"]=axisError,["prefab"]=prefabPath};
         Object.DestroyImmediate(root);Object.DestroyImmediate(source);return prefab;
     }
-    [MenuItem("Nature Paradise/House/Apply Atlas Interior H")]
     public static void Apply()
     {
         log=new StringBuilder("HOUSE INTERIOR H UNITY APPLY\n");Require(!EditorApplication.isPlayingOrWillChangePlaymode,"Play Mode stopped");Directory.CreateDirectory(Output);Directory.CreateDirectory(Models);Directory.CreateDirectory(Prefabs);
@@ -245,7 +244,6 @@ public static class HouseAtlasInteriorSetup
         }
         house.PreviewLayout(previous);
     }
-    [MenuItem("Nature Paradise/House/Verify Atlas Interior H")]
     public static void VerifySaved()
     {
         log=new StringBuilder("HOUSE H SAVED VALIDATION\n");var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded)scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);var house=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<HouseInteriorController>(true)).Single();Validate(house);ValidatePhysics(house);for(int lv=1;lv<=5;lv++)Render(lv);File.WriteAllText(Output+"/SavedValidation.txt",log+"\nHOUSE_H_SAVED_VALIDATION_PASS");File.WriteAllText(Output+"/SavedValidation.json",new JObject{["status"]="PASS",["levels"]=5,["capsuleChecks"]=true,["playModeTested"]=false}.ToString());FinishReview(scene);Debug.Log("HOUSE_H_SAVED_VALIDATION_PASS");

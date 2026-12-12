@@ -80,7 +80,6 @@ public static class HouseApprovedLayoutSetup
         }
         EditorUtility.SetDirty(t);
     }
-    [MenuItem("Nature Paradise/House/Apply Approved Layout A (Lv3-5)")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new Exception("Stop Play Mode before authoring house layout");
@@ -140,6 +139,5 @@ public static class HouseApprovedLayoutSetup
         house.PreviewLayout(3);Physics.SyncTransforms();
         if(write)File.WriteAllText(Output+"/applied-native-checks.txt",log.ToString());
     }
-    [MenuItem("Nature Paradise/House/Verify Approved Layout A")]
     public static void VerifyApproved()=>Verify(Read(),House(),true);
 }

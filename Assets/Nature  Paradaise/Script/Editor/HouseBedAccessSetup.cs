@@ -6,7 +6,6 @@ using UnityEngine.SceneManagement;
 
 public static class HouseBedAccessSetup
 {
-    [MenuItem("Nature Paradise/House/Apply Bed Access and Tool Rack")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

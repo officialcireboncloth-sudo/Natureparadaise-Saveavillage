@@ -219,6 +219,9 @@ public sealed class DialogueService : MonoBehaviour
                     }
                     break;
                 case DialogueCommandType.AddGold: ScoreManager.Instance?.AddPoints(command.goldAmount); break;
+                case DialogueCommandType.HealPlayer:
+                    playerController?.GetComponent<PlayerStatusSystem>()?.Heal(Mathf.Max(0, command.amount));
+                    break;
             }
         }
     }

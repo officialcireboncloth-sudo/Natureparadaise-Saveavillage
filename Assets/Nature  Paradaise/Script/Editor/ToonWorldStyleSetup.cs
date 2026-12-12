@@ -10,7 +10,6 @@ public static class ToonWorldStyleSetup
     const string Pack = Root + "/Pack/Toon Series/Toon Farm Pack";
     const string StylePath = Root + "/Resources/World/Toon World Style.asset";
 
-    [MenuItem("Nature Paradise/World/Apply Toon Farm Shading")]
     public static void Apply()
     {
         var shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Pack/Toon Series/Shared/Shaders/CustomToon.shader");

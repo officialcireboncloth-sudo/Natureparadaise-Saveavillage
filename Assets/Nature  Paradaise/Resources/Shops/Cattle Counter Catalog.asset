@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b25c4d56bd48e4c448781e7922d2ac9b, type: 3}
+  m_Name: Cattle Counter Catalog
+  m_EditorClassIdentifier: 
+  kind: 1
+  displayName: TOKO SAPI
+  theme: {fileID: 11400000, guid: 7371d967bfda35848ac6fc90a4976fca, type: 2}
+  tabs:
+  - title: Sapi
+    background: {fileID: 0}
+    sellInventory: 0
+    items: []
+    animals:
+    - displayName: Anak Sapi Perah
+      icon: {fileID: 21300000, guid: cbd0ff5ca37aa094989bc8552778ca82, type: 3}
+      animalType: 4
+      offerKind: 1
+      price: 6400
+      requiredVillageLevel: 1
+      growthProfile: {fileID: 11400000, guid: ca01c011000000000000000000000001, type: 2}
+      animalPrefab: {fileID: 3192596076704916411, guid: 9c4cc366c277c934d90642903ee7416a, type: 3}
+      productItem: {fileID: 11400000, guid: a3ff5e12700285547907d72e6ca5b7a7, type: 2}
+  - title: Ternak Lain
+    background: {fileID: 0}
+    sellInventory: 0
+    items: []
+    animals:
+    - displayName: Anak Kambing Perah
+      icon: {fileID: 21300000, guid: d92fb7b147e22694cbd4ec45fe5cb1d5, type: 3}
+      animalType: 2
+      offerKind: 1
+      price: 4000
+      requiredVillageLevel: 1
+      growthProfile: {fileID: 11400000, guid: c53dd16cef0c5ee28be1ce3833cc1d02, type: 2}
+      animalPrefab: {fileID: 6138874550457800520, guid: 5a26e7474e19d3b49bee8f52b38c6dba, type: 3}
+      productItem: {fileID: 11400000, guid: 9f31dc224ab34790918a125000000003, type: 2}
+    - displayName: Anak Domba Wol
+      icon: {fileID: 21300000, guid: 24d90990e70bb8f48a44e84b02597065, type: 3}
+      animalType: 3
+      offerKind: 1
+      price: 4800
+      requiredVillageLevel: 1
+      growthProfile: {fileID: 11400000, guid: 6e2f394bbd675a7fbce65874347087f0, type: 2}
+      animalPrefab: {fileID: 3255867418874246156, guid: 39e6eba51095af7488a501108040e7a7, type: 3}
+      productItem: {fileID: 11400000, guid: 9f31dc224ab34790918a125000000004, type: 2}
+    - displayName: Anak Babi Ternak
+      icon: {fileID: 0}
+      animalType: 5
+      offerKind: 1
+      price: 4800
+      requiredVillageLevel: 1
+      growthProfile: {fileID: 11400000, guid: 7e2a0c7f6aa15234b61d3fc57b56d3ac, type: 2}
+      animalPrefab: {fileID: 1369942611831455936, guid: a1c3b039c590d724ca643590a24edcc8, type: 3}
+      productItem: {fileID: 0}
+  - title: Perlengkapan
+    background: {fileID: 0}
+    sellInventory: 0
+    items:
+    - {fileID: 11400000, guid: d1060000000040008000000000000010, type: 2}
+    - {fileID: 11400000, guid: 9f31dc224ab34790918a125000000006, type: 2}
+    - {fileID: 11400000, guid: 83f11f03f141462693f31c14c5589812, type: 2}
+    - {fileID: 11400000, guid: 36cb3af0cdcb4bf79275d94c18a42db7, type: 2}
+    - {fileID: 11400000, guid: 9f31dc224ab34790918a125000000005, type: 2}
+    - {fileID: 11400000, guid: 799566f6bcc9489e8dfba589c377bfac, type: 2}
+    - {fileID: 11400000, guid: 31309eaadbb97dd45acd4702b54d9b11, type: 2}
+    animals: []
+  priceOverrides: []

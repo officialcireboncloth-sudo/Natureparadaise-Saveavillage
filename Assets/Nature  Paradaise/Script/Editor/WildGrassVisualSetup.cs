@@ -13,7 +13,6 @@ public static class WildGrassVisualSetup
     const string Root = "Assets/Nature  Paradaise";
     const string Target = Root + "/Resources/World/Wild Grass.prefab";
 
-    [MenuItem("Nature Paradise/Grass/Apply Distinct Harvestable Weed")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Apply in Edit Mode.");

@@ -7,6 +7,7 @@ public abstract class DataDrivenModal : MonoBehaviour
 {
     public GameObject uiRoot;
     public float interactionRadius=2.5f;
+    public bool interactionEnabled=true;
     public static DataDrivenModal Active { get; private set; }
     protected PlayerController player;
     protected TimeManager clock;
@@ -18,8 +19,13 @@ public abstract class DataDrivenModal : MonoBehaviour
     void PrepareRuntimeCanvas(){if(Application.isPlaying&&uiRoot!=null&&uiRoot.transform.parent!=null){uiRoot.transform.SetParent(null,false);uiRoot.transform.localRotation=Quaternion.identity;uiRoot.transform.localScale=Vector3.one;}}
     protected virtual void Update()
     {
-        if(IsOpen){if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.E))Close();return;}
-        if(Active!=null||ShopFront.IsAnyOpen||UpgradeShopFront.Active!=null||MarketStand.IsAnyOpen||WorldInteractionPrompt.IsSuppressed||GameplayPauseMenu.BlocksGameplayInput)return;
+        if(IsOpen)
+        {
+            if(GameplayInput.ConsumedThisFrame)return;
+            if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.E))Close();
+            return;
+        }
+        if(!interactionEnabled||Active!=null||ShopFront.IsAnyOpen||UpgradeShopFront.Active!=null||MarketStand.IsAnyOpen||WorldInteractionPrompt.IsSuppressed||GameplayPauseMenu.BlocksGameplayInput)return;
         player??=FindFirstObjectByType<PlayerController>();
         if(player==null||!PlayerInteractionTarget.ContainsPickup(player.transform,transform,interactionRadius))return;
         WorldInteractionPrompt.Request(this,transform,Prompt,PlayerInteractionTarget.SurfaceDistance(player.transform,transform),1.5f);

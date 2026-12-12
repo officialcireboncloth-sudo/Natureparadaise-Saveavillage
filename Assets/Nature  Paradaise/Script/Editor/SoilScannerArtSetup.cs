@@ -54,7 +54,6 @@ public static class SoilScannerArtSetup
         EditorUtility.SetDirty(material); return material;
     }
 
-    [MenuItem("Nature Paradise/Soil/Apply Blender Scanner Art")]
     public static GameObject Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play before replacing scanner art.");

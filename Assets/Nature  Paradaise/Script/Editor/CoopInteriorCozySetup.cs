@@ -32,7 +32,6 @@ public static class CoopInteriorCozySetup
     {var t=new GameObject(name).transform;t.SetParent(parent,false);return t;}
     static readonly BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
 
-    [MenuItem("Nature Paradise/Art/Apply Cozy Coop Interior Level 1")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode first.");

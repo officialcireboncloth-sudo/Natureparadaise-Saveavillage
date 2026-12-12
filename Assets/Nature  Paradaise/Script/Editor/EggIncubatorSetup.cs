@@ -23,7 +23,6 @@ public static class EggIncubatorSetup
         File.Move(request,Output+"/Apply_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff")+".txt");
         try{Apply();}catch(Exception e){Directory.CreateDirectory(Output);File.WriteAllText(Output+"/ApplyError.txt",e.ToString());Debug.LogException(e);}
     }
-    [MenuItem("Nature Paradise/Animals/Apply Egg Incubator System To Coop Layouts")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

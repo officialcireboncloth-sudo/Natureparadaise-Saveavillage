@@ -13,7 +13,6 @@ public static class StylizedMeadowMapSetup
     const string Kit = "Assets/Nature  Paradaise/Art/StylizedMeadow";
     const string Map = "Assets/Nature  Paradaise/Map/Scenes/World/Map.unity";
 
-    [MenuItem("Nature Paradise/World/Stylized Meadow/Apply To Map")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Apply in Edit Mode.");

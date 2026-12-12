@@ -25,7 +25,6 @@ public static class UniversalConstructionValidation
     }
     static T Field<T>(object owner,string name)=>(T)owner.GetType().GetField(name,Private).GetValue(owner);
     static void Step(ConstructionProject project)=>typeof(ConstructionProject).GetMethod("Update",Private).Invoke(project,null);
-    [MenuItem("Nature Paradise/Construction/Validate Universal Kit (Isolated)")]
     public static void Run()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop play mode first.");

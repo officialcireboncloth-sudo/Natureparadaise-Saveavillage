@@ -10,7 +10,6 @@ using Object=UnityEngine.Object;
 public static class UpgradeShopsSetup
 {
  const string Root="Assets/Nature  Paradaise";
- [MenuItem("Nature Paradise/Shop/Apply Seller Scale and Upgrade Shops")]
  public static void Apply()
  {
   if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -20,7 +19,7 @@ public static class UpgradeShopsSetup
   foreach(var f in parent.GetComponentsInChildren<ShopFront>(true)){var capsule=f.transform.Find("Seller_Capsule_Editable");if(capsule!=null)StyleCapsule(capsule,seller,reference);Label(f.transform,f.catalog.displayName);PrefabUtility.RecordPrefabInstancePropertyModifications(f);}
   Directory.CreateDirectory(Root+"/Resources/Shops");Directory.CreateDirectory(Root+"/Prefabs/Shops/Testing");
   var catalog=AssetDatabase.LoadAssetAtPath<BlacksmithCatalog>(Root+"/Resources/Shops/Blacksmith Upgrades.asset");
-  if(catalog==null){catalog=ScriptableObject.CreateInstance<BlacksmithCatalog>();AssetDatabase.CreateAsset(catalog,Root+"/Resources/Shops/Blacksmith Upgrades.asset");var all=AssetDatabase.FindAssets("t:ItemSO",new[]{Root+"/Resources"}).Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<ItemSO>).ToArray();var wood=all.FirstOrDefault(x=>x.itemName=="Wood");var iron=all.FirstOrDefault(x=>x.itemName.Contains("Iron")&&x.category==ItemCategory.Material);var stone=all.FirstOrDefault(x=>x.itemName=="Stone");foreach(var type in new[]{PlayerToolType.WateringCan,PlayerToolType.Hoe,PlayerToolType.Axe,PlayerToolType.Hammer,PlayerToolType.Sickle,PlayerToolType.FishingRod}){var item=all.FirstOrDefault(x=>x.category==ItemCategory.Tool&&x.equippedTool==type);if(item==null)continue;var offer=new SmithToolOffer{item=item,displayName=type==PlayerToolType.WateringCan?"Penyiram":type==PlayerToolType.Hoe?"Cangkul":type==PlayerToolType.Axe?"Kapak":type==PlayerToolType.Hammer?"Palu":type==PlayerToolType.Sickle?"Sabit":"Pancing"};for(int level=2;level<=4;level++){var cost=new BuildingLevelDefinition{level=level,goldCost=1000*(level-1),constructionDays=0};if(iron!=null)cost.materialCosts.Add(new BuildingMaterialCost{item=iron,amount=3*(level-1)});else if(stone!=null)cost.materialCosts.Add(new BuildingMaterialCost{item=stone,amount=5*(level-1)});if(wood!=null)cost.materialCosts.Add(new BuildingMaterialCost{item=wood,amount=3*(level-1)});offer.upgrades.Add(cost);}catalog.tools.Add(offer);}EditorUtility.SetDirty(catalog);}
+  if(catalog==null){catalog=ScriptableObject.CreateInstance<BlacksmithCatalog>();AssetDatabase.CreateAsset(catalog,Root+"/Resources/Shops/Blacksmith Upgrades.asset");var all=AssetDatabase.FindAssets("t:ItemSO",new[]{Root+"/Resources"}).Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<ItemSO>).ToArray();var wood=all.FirstOrDefault(x=>x.itemName=="Wood");var iron=all.FirstOrDefault(x=>x.itemName.Contains("Iron")&&x.category==ItemCategory.Material);var stone=all.FirstOrDefault(x=>x.itemName=="Stone");foreach(var type in new[]{PlayerToolType.WateringCan,PlayerToolType.Hoe,PlayerToolType.Axe,PlayerToolType.Hammer,PlayerToolType.Sickle,PlayerToolType.FishingRod}){var item=all.FirstOrDefault(x=>x.category==ItemCategory.Tool&&x.equippedTool==type);if(item==null)continue;var offer=new SmithToolOffer{item=item,displayName=type==PlayerToolType.WateringCan?"Penyiram":type==PlayerToolType.Hoe?"Cangkul":type==PlayerToolType.Axe?"Kapak":type==PlayerToolType.Hammer?"Palu":type==PlayerToolType.Sickle?"Sabit":"Pancing"};for(int level=2;level<=ToolProgression.MaxLevel;level++){var cost=new BuildingLevelDefinition{level=level,goldCost=1000*(level-1),constructionDays=0};if(iron!=null)cost.materialCosts.Add(new BuildingMaterialCost{item=iron,amount=3*(level-1)});else if(stone!=null)cost.materialCosts.Add(new BuildingMaterialCost{item=stone,amount=5*(level-1)});if(wood!=null)cost.materialCosts.Add(new BuildingMaterialCost{item=wood,amount=3*(level-1)});offer.upgrades.Add(cost);}catalog.tools.Add(offer);}EditorUtility.SetDirty(catalog);}
   var basePos=parent.GetComponentsInChildren<ShopFront>().First().transform.position;
   foreach(var kind in new[]{UpgradeShopKind.Blacksmith,UpgradeShopKind.Lumber})
   {
@@ -37,7 +36,6 @@ public static class UpgradeShopsSetup
   foreach(var old in roots.SelectMany(x=>x.GetComponentsInChildren<CarpenterNPC>(true))){old.enabled=false;EditorUtility.SetDirty(old);}
   EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();Selection.activeGameObject=parent.gameObject;
  }
- [MenuItem("Nature Paradise/Shop/Refresh Upgrade UI Layouts")]
  public static void RefreshLayouts()
  {
   if(EditorApplication.isPlayingOrWillChangePlaymode)return;

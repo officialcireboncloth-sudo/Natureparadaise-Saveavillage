@@ -333,7 +333,6 @@ public static class HouseSystemSetup
         Debug.Log($"[TOOL STORAGE] Siap di HouseInterior. Komponen baru: {installed}.");
     }
 
-    [MenuItem("Nature Paradise/House/Install Refrigerator", false, 125)]
     public static void InstallRefrigerator()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -379,7 +378,6 @@ public static class HouseSystemSetup
         Debug.Log($"[REFRIGERATOR] Dummy siap pada seluruh layout House. Komponen baru: {installed}.");
     }
 
-    [MenuItem("Nature Paradise/House/Install Kitchen + Two Room Layout", false, 126)]
     public static void InstallKitchenAndTwoRoomLayout()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -460,7 +458,6 @@ public static class HouseSystemSetup
         Debug.Log("[KITCHEN] Interior dua ruangan V2 diperlebar; pintu dan lorong Kitchen sudah lega.");
     }
 
-    [MenuItem("Nature Paradise/House/Install Aquarium Test Furniture", false, 127)]
     public static void InstallAquariumDummy()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)

@@ -33,7 +33,6 @@ public static class ApprovedHorseRevisionApply
         }
         catch(Exception e){File.WriteAllText(Folder+"/UnityApplied.txt","FAIL "+token+"\n"+e);Debug.LogException(e);}
     }
-    [MenuItem("Nature Paradise/Animals/Validate Approved Horse Animations")]
     public static void ValidateMenu()=>Debug.Log(ValidateAssetBindings());
 
     /// <summary>Checks real imported clips, shared seated/standing endpoints and explicit side states.</summary>

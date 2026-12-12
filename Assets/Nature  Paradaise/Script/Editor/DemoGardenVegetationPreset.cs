@@ -13,7 +13,6 @@ public static class DemoGardenVegetationPreset
 {
  const string Root="Assets/Nature  Paradaise";
  const string Pack=Root+"/Pack/Toon Series/Toon Farm Pack";
- [MenuItem("Nature Paradise/World/Apply Demo Garden Vegetation Preset")]
  public static void Apply()
  {
   if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Apply in Edit Mode.");

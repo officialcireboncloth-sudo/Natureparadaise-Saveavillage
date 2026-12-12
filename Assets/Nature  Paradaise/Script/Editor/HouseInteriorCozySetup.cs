@@ -37,7 +37,6 @@ public static class HouseInteriorCozySetup
         return t;
     }
 
-    [MenuItem("Nature Paradise/Art/Apply Cozy House Interior Level 1")]
     public static void Apply()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play Mode first.");

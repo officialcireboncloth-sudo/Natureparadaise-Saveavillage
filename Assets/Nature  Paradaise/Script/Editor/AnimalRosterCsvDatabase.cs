@@ -82,8 +82,8 @@ public static class AnimalRosterCsvDatabase
             profile.purchaseSex=entry.purpose==AnimalPurpose.Breeding?AnimalSexPolicy.Male:profile.productionEnabled?AnimalSexPolicy.Female:AnimalSexPolicy.Any;
             EditorUtility.SetDirty(profile);
         }
-        var shop=Resources.Load<ShopCatalogSO>("Shops/Animal Catalog");
-        if(shop!=null)
+        var animalShops=Resources.LoadAll<ShopCatalogSO>("Shops").Where(shop=>shop.kind==ShopKind.Animal).ToArray();
+        foreach(var shop in animalShops)
         {
             Undo.RecordObject(shop,"Import Animal Shop Prices");
             foreach(var tab in shop.tabs)
@@ -97,7 +97,7 @@ public static class AnimalRosterCsvDatabase
                 }
             EditorUtility.SetDirty(shop);
         }
-        foreach(var asset in prepared.SelectMany(e=>new UnityEngine.Object[]{e.product,e.growthProfile}).Where(o=>o!=null).Append(catalog).Append(shop).Where(o=>o!=null).Distinct())AssetDatabase.SaveAssetIfDirty(asset);
+        foreach(var asset in prepared.SelectMany(e=>new UnityEngine.Object[]{e.product,e.growthProfile}).Where(o=>o!=null).Append(catalog).Concat(animalShops).Where(o=>o!=null).Distinct())AssetDatabase.SaveAssetIfDirty(asset);
         LastReport=prepared.Count+" baris hewan diterapkan; harga kosong tetap belum ditetapkan.";
         Debug.Log("[ANIMAL CSV] Imported "+prepared.Count+" rows; blank prices remain unset. Growth durations and model bindings retained.");
     }

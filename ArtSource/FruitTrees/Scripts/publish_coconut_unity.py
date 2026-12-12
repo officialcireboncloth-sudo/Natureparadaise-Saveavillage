@@ -20,6 +20,8 @@ STAGES = (
     ('HarvestReady', 7, 60, 1),
 )
 EXTRA_MODELS = ('Stump', 'Produce', 'Mutation')
+ADULT_MODELS = ('Mature', 'FruitForming', 'HarvestReady')
+ADULT_SCALE = 1.75
 
 
 def publish_material():
@@ -69,12 +71,19 @@ def main():
     material = publish_material()
     template_mesh = (ASSETS / 'mesh/Props/SoilScanner/SoilScanner_Cozy_LOD2.asset').read_text()
     template_prefab = blocks((ASSETS / 'Prefabs/Crops/G01/NP_Blueberry_Seed.prefab').read_text())
+    adult_prefab = dict(template_prefab)
+    kind, transform = adult_prefab[410]
+    # Scale the mesh child so WorldTree can keep using the root for stage scaling.
+    transform = re.sub(r'm_LocalScale: \{[^}]+}',
+                       f'm_LocalScale: {{x: {ADULT_SCALE}, y: {ADULT_SCALE}, z: {ADULT_SCALE}}}', transform)
+    adult_prefab[410] = (kind, transform)
     prefabs = {}
     for variant in [stage[0] for stage in STAGES] + list(EXTRA_MODELS):
         name = 'NP_Coconut_' + variant
         spec = json.loads((SOURCE / 'Mesh' / (name + '.json')).read_text())
         mesh_id = serialize_mesh(spec, template_mesh, MODELS / (name + '.asset'))
-        prefabs[variant] = prefab(name, [mesh_id], material, template_prefab, {}, directory=PREFABS)
+        reference = adult_prefab if variant in ADULT_MODELS else template_prefab
+        prefabs[variant] = prefab(name, [mesh_id], material, reference, {}, directory=PREFABS)
     bind(prefabs)
     print('Wild coconut stages and fruit pickup published.')
 

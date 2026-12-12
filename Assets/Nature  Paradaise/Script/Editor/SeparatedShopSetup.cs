@@ -11,7 +11,6 @@ using Object=UnityEngine.Object;
 public static class SeparatedShopSetup
 {
  const string Root="Assets/Nature  Paradaise";
- [MenuItem("Nature Paradise/Shop/Create Three Testing Shops")]
  public static void Apply()
  {
   if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -48,7 +47,7 @@ public static class SeparatedShopSetup
    Tab(c,"Bibit Pohon",items.Where(i=>i.treeDefinition is { wildTree:false, fruitItem:not null }));
    Tab(c,"Pupuk",items.Where(i=>i.IsFertilizer));
    Tab(c,"Alat",items.Where(i=>i.category==ItemCategory.Tool&&!AnimalTool(i)));
-   Tab(c,"Lainnya",items.Where(i=>i.IsCropBooster||i.IsSprinkler));
+   Tab(c,"Lainnya",items.Where(i=>i.IsCropBooster||(i.IsSprinkler&&ToolProgression.IsForSale(i))));
   }
   else if(c.kind==ShopKind.Animal)
   {

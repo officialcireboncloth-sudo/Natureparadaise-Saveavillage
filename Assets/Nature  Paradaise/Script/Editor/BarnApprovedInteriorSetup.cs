@@ -252,7 +252,6 @@ public static class BarnApprovedInteriorSetup
         }
         finally{if(rt){rt.Release();Object.DestroyImmediate(rt);}EditorSceneManager.ClosePreviewScene(scene);}
     }
-    [MenuItem("Nature Paradise/Barn/Verify Approved Interior A and Show Prefab")]
     public static void VerifySaved()
     {
         log=new StringBuilder("BARN INTERIOR A SAVED ASSET VALIDATION\n");
@@ -293,7 +292,6 @@ public static class BarnApprovedInteriorSetup
         File.WriteAllText(Output+"/SavedAssetValidation.json",new JObject{["status"]="PASS",["levelsTested"]=4,["collidersTestedActive"]=true,["entryFloorTested"]=true,["feedCapacityTested"]=new JArray(Capacity),["coopFallbackTested"]=true,["mapSaved"]=false,["playModeTested"]=false,["review"]=Prefabs+"/BarnInteriorLayout_Lv1.prefab"}.ToString());
         Debug.Log("BARN_INTERIOR_SAVED_VALIDATION_PASS — prefab review isolated, Map remains available for Play.");
     }
-    [MenuItem("Nature Paradise/Barn/Apply Approved Interior A")]
     public static void Apply()
     {
         log=new StringBuilder("BARN INTERIOR A UNITY APPLY\n");Require(!EditorApplication.isPlayingOrWillChangePlaymode,"Editor is stopped");

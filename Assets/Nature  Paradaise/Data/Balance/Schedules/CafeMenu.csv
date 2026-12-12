@@ -1,1 +1,6 @@
 ﻿offer_id,category_id,item_id,price,quality,maximum_quantity,enabled,allow_dine_in,allow_takeaway,image_guid
+bread,food,item.bread,150,0,99,TRUE,TRUE,TRUE,
+omelette,food,item.omelette,160,0,99,TRUE,TRUE,TRUE,
+vegetable-soup,food,item.vegetable_soup,180,0,99,TRUE,TRUE,TRUE,
+fish-soup,food,item.fish_soup,270,0,99,TRUE,TRUE,TRUE,
+fruit-milk,drink,item.fruit_milk,220,0,99,TRUE,TRUE,TRUE,

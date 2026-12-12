@@ -23,7 +23,6 @@ public static class ConstructionGroundDustValidation
         if(!File.Exists(Request)||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||EditorApplication.isUpdating)return;
         Directory.CreateDirectory(Output);File.Move(Request,Output+"/GroundDustRequest_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff")+".txt");Run();
     }
-    [MenuItem("Nature Paradise/Construction/Validate Terrain Contact And Visible Dust")]
     public static void Run()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

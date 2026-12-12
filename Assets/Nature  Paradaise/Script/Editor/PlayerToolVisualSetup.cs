@@ -13,7 +13,6 @@ public static class PlayerToolVisualSetup
     const string Models=Root+"/mesh/Prop/Tools";
     const string Prefabs=Root+"/Prefabs/Player/Tools";
     static bool rebuild;
-    [MenuItem("Nature Paradise/Player/Apply Revised Tool Fit (Updated Player FBX)")]
     public static void ApplyRevisedToolFit()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before calibrating tool assets.");
@@ -66,7 +65,6 @@ public static class PlayerToolVisualSetup
         Add(catalog,"Pickaxe",PlayerToolType.None,1.10f,new Vector3(-.36f,.34f,0f),Quaternion.Euler(0f,-90f,0f));
         EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();Debug.Log("[HeldTools] Catalog + ten grip prefabs ready");
     }
-    [MenuItem("Nature Paradise/Player/Rebuild Hoe and Axe Grips")]
     public static void RebuildWorkTools()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -75,7 +73,6 @@ public static class PlayerToolVisualSetup
         rebuild=true;try{AddWorkTools(catalog);}finally{rebuild=false;}
         EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();
     }
-    [MenuItem("Nature Paradise/Player/Rebuild Hoe Grip")]
     public static void RebuildHoeGrip()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -102,7 +99,6 @@ public static class PlayerToolVisualSetup
             if(id=="Axe")CalibrateGatheringAction(entry);
         }
     }
-    [MenuItem("Nature Paradise/Player/Rebuild Hammer and Sickle Grips")]
     public static void RebuildCuttingTools()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;
@@ -129,7 +125,6 @@ public static class PlayerToolVisualSetup
             FarmActionEffectsSetup.RefreshHammerAnchor();
         }
     }
-    [MenuItem("Nature Paradise/Player/Correct Hammer Strike Grip")]
     public static void CorrectHammerStrikeGrip()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before correcting the hammer grip.");

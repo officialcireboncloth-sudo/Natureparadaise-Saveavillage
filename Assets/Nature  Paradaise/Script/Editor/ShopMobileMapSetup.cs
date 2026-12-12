@@ -240,7 +240,6 @@ public static class ShopMobileMapSetup
         if(existing){log.AppendLine("Preserved existing "+prefab.name+" transform "+existing.transform.position);return existing;}
         var go=(GameObject)PrefabUtility.InstantiatePrefab(prefab,map);Undo.RegisterCreatedObjectUndo(go,"Place mobile shop group");go.transform.position=Stage(map,anchor,chicken);return go;
     }
-    [MenuItem("Nature Paradise/Shops/Apply Mobile Chicken Store and MiniMarket to Map",false,132)]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before applying shop groups.");

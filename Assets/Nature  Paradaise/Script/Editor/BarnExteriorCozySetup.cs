@@ -45,7 +45,6 @@ public static class BarnExteriorCozySetup
         m.SetFloat("_Wrap",.12f);m.SetFloat("_AmbientStrength",1);m.SetFloat("_Saturation",1);m.SetFloat("_Smoothness",.1f);
         m.shaderKeywords=new[]{"_ALPHATEST_ON"};m.SetOverrideTag("RenderType","TransparentCutout");m.renderQueue=2450;m.enableInstancing=true;EditorUtility.SetDirty(m);return m;
     }
-    [MenuItem("Nature Paradise/Art/Apply Cozy Player Barn Exterior")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before applying exterior art.");

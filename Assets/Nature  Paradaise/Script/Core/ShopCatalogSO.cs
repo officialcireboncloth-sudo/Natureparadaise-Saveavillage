@@ -33,11 +33,11 @@ public sealed class ShopCatalogSO:ScriptableObject
  public int Quality(ItemSO item)=>Mathf.Clamp(Settings(item)?.qualityStars??0,0,5);
  public int MaximumAmount(ItemSO item)=>Mathf.Clamp(Settings(item)?.maximumAmount??99,1,99);
  public int DefaultAmount(ItemSO item)=>Mathf.Clamp(Settings(item)?.defaultAmount??1,1,MaximumAmount(item));
- public bool Contains(ItemSO item)=>item!=null&&tabs.Any(t=>!t.sellInventory&&t.items.Contains(item));
+ public bool Contains(ItemSO item)=>ToolProgression.IsForSale(item)&&tabs.Any(t=>!t.sellInventory&&t.items.Contains(item));
  public bool Contains(AnimalShopOffer animal)=>animal!=null&&tabs.Any(t=>t.animals.Contains(animal));
  public void Populate(ShopManager manager)
  {
-  var items=tabs.Where(t=>!t.sellInventory).SelectMany(t=>t.items).Where(i=>i!=null).Distinct().ToList();
+  var items=tabs.Where(t=>!t.sellInventory).SelectMany(t=>t.items).Where(ToolProgression.IsForSale).Distinct().ToList();
   manager.sellsFarmEquipment=kind==ShopKind.Crops;
   manager.seedItem=items.Find(i=>i.category==ItemCategory.Seed);
   manager.fertilizerItems=items.FindAll(i=>i.IsFertilizer);

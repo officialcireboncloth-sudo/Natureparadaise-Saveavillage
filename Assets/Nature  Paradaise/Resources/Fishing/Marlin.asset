@@ -20,7 +20,7 @@ MonoBehaviour:
   weather: 4095
   startHour: 0
   endHour: 24
-  requiredRodLevel: 3
+  requiredRodLevel: 2
   encounterWeight: 0.1
   minimumCastPower: 0
   minimumBiteWait: 2

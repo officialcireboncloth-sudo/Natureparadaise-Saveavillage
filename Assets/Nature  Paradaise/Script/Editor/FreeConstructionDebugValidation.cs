@@ -25,7 +25,6 @@ public static class FreeConstructionDebugValidation
     }
     static void Set(object owner,string name,object value)=>owner.GetType().GetField(name,Private).SetValue(owner,value);
     static T Get<T>(object owner,string name)=>(T)owner.GetType().GetField(name,Private).GetValue(owner);
-    [MenuItem("Nature Paradise/Construction/Validate Free Debug Keeps Builder Process")]
     public static void Run()
     {
         var report=new StringBuilder("FREE CONSTRUCTION DEBUG — ISOLATED NATIVE EDITOR CONFIRM PATH\n");

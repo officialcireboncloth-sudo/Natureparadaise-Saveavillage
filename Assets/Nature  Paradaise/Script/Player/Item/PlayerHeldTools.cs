@@ -24,11 +24,13 @@ public sealed class PlayerHeldTools : MonoBehaviour
     float actionUntil;
     float actionStarted;
     PlayerController movement;
+    PlayerStatusSystem status;
     PlayerToolHotbar hotbar;
     PlayerGatheringTool gathering;
     PlayerAnimalCarry animalCarry;
     HeldItemPlacementSystem placement;
     PlayerToolVisualCatalog.Entry shown;
+    GameObject shownPrefab;
     GameObject visual;
     PortableMilkerVisual portableMilker;
     public GameObject ActiveVisual=>visual!=null && visual.activeSelf?visual:null;
@@ -51,6 +53,7 @@ public sealed class PlayerHeldTools : MonoBehaviour
     void Awake()
     {
         movement=GetComponent<PlayerController>();hotbar=GetComponent<PlayerToolHotbar>();
+        status=GetComponent<PlayerStatusSystem>();
         if(hotbar==null)hotbar=gameObject.AddComponent<PlayerToolHotbar>();
         if(catalog==null)catalog=Resources.Load<PlayerToolVisualCatalog>(PlayerToolVisualCatalog.ResourcePath);
     }
@@ -359,12 +362,14 @@ public sealed class PlayerHeldTools : MonoBehaviour
     }
     void Show(PlayerToolVisualCatalog.Entry desired)
     {
-        if(desired==shown){if(visual!=null)visual.SetActive(isActiveAndEnabled);return;}
+        int level = desired != null && status != null ? status.GetToolLevel(desired.tool) : 1;
+        GameObject prefab = desired?.PrefabForLevel(level);
+        if(desired==shown && prefab==shownPrefab){if(visual!=null)visual.SetActive(isActiveAndEnabled);return;}
         if(visual!=null){visual.SetActive(false);Destroy(visual);}
-        visual=null;shown=desired;
+        visual=null;shown=desired;shownPrefab=prefab;
         portableMilker=null;
-        if(desired==null)return;
-        visual=Instantiate(desired.prefab,GripPoint,false);visual.name="HeldTool_"+desired.id;
+        if(prefab==null)return;
+        visual=Instantiate(prefab,GripPoint,false);visual.name="HeldTool_"+desired.id;
         portableMilker=visual.GetComponent<PortableMilkerVisual>();
         foreach(var collider in visual.GetComponentsInChildren<Collider>(true))collider.enabled=false;
     }

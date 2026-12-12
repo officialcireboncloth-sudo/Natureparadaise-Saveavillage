@@ -80,7 +80,6 @@ public static class CropArtValidation
         Begin();
     }
 
-    [MenuItem("Nature Paradise/Crops/Validate G04 (Import + Play Mode)")]
     public static void RunInEditor()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)

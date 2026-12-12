@@ -5,7 +5,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 public static class HouseBedFrontExitSetup
 {
-    [MenuItem("Nature Paradise/House/Apply Bed Footboard Exits")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

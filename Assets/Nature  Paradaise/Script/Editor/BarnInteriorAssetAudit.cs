@@ -40,7 +40,6 @@ public static class BarnInteriorAssetAudit
         catch(Exception e){File.WriteAllText(Output+"/AuditError.txt",e.ToString());Debug.LogException(e);}
         finally{busy=false;}
     }
-    [MenuItem("Nature Paradise/Audit/Barn Interior Toonpack Inventory")]
     public static void Run()
     {
         Directory.CreateDirectory(Output+"/AssetPreviews");

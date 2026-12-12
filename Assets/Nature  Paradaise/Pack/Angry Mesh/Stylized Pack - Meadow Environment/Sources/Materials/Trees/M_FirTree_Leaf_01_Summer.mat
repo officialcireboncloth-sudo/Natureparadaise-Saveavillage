@@ -12,8 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _SPECULARHIGHLIGHTS_OFF
   - _ENABLEBACKFACEPROJECTION_ON
-  - _ENABLETINTCOLOR_ON
   - _ENABLEWIND_ON
   - _ENABLEWORLDPROJECTION_ON
   m_InvalidKeywords:
@@ -183,11 +183,11 @@ Material:
     - _ASP_GlobalTreeSSSIntensity: 1
     - _AlphaCutoff: 0.5
     - _BaseAOIntensity: 0.491
-    - _BaseAlbedoBrightness: 1.18
-    - _BaseAlbedoDesaturation: 1
+    - _BaseAlbedoBrightness: 1
+    - _BaseAlbedoDesaturation: 0
     - _BaseBarkAOIntensity: 0.5
     - _BaseEmissiveAOMask: 1
-    - _BaseEmissiveIntensity: 50
+    - _BaseEmissiveIntensity: 0
     - _BaseEmissiveMaskContrast: 1
     - _BaseGlancingAngleCut: 0.8
     - _BaseLerpBetweenColorandTexture: 1
@@ -201,7 +201,7 @@ Material:
     - _BaseSSSAOInfluence: 0.9
     - _BaseSSSAmbiet: 0.1
     - _BaseSSSDirect: 0.2
-    - _BaseSSSIntensity: 8
+    - _BaseSSSIntensity: 0
     - _BaseSSSNormalDistorsion: 0
     - _BaseSSSNormalDistortion: 0
     - _BaseSSSScattering: 10
@@ -243,7 +243,7 @@ Material:
     - _EnableGradientColor: 0
     - _EnableSecondColor: 0
     - _EnableStaticMeshSupport: 0
-    - _EnableTintColor: 1
+    - _EnableTintColor: 0
     - _EnableTintVariationColor: 1
     - _EnableTopLayer: 1
     - _EnableTopLayerBlend: 0
@@ -285,7 +285,7 @@ Material:
     - _SecondColorInvertMask: 0
     - _SecondColorOffset: 1
     - _SmoothnessTextureChannel: 0
-    - _SpecularHighlights: 1
+    - _SpecularHighlights: 0
     - _SrcBlend: 1
     - _TessMax: 25
     - _TessMin: 10
@@ -343,13 +343,13 @@ Material:
     - _ZWrite: 1
     - __dirty: 1
     m_Colors:
-    - _BaseAlbedoColor: {r: 0.29, g: 0.44, b: 0.19, a: 1}
+    - _BaseAlbedoColor: {r: 0.47, g: 0.5, b: 0.48, a: 1}
     - _BaseAlbedoColor1: {r: 0.8679245, g: 0.25792095, b: 0.25792095, a: 0.5019608}
     - _BaseAlbedoColor2: {r: 0.14126332, g: 0.37123778, b: 0.16202943, a: 1}
     - _BaseBottomColor: {r: 1, g: 0, b: 0, a: 0}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 0}
     - _BaseEmissiveColor: {r: 0, g: 0, b: 0, a: 0}
-    - _BaseSSSColor: {r: 0.55, g: 0.64, b: 0.22, a: 0}
+    - _BaseSSSColor: {r: 0.69803923, g: 0.20784314, b: 0.16078432, a: 0}
     - _BottomColor: {r: 0.13202998, g: 0.2830189, b: 0.092114635, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _Color0: {r: 1, g: 0, b: 0, a: 0}
@@ -358,8 +358,8 @@ Material:
     - _GradientColor: {r: 0.9716981, g: 0, b: 0, a: 0}
     - _SecondColor: {r: 1, g: 0, b: 0.7880435, a: 0}
     - _TintColor: {r: 0.9915843, g: 1, b: 0.5424528, a: 0}
-    - _TintColor1: {r: 0.72, g: 0.79, b: 0.38, a: 0}
-    - _TintColor2: {r: 0.35, g: 0.46, b: 0.23, a: 0}
+    - _TintColor1: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 0}
+    - _TintColor2: {r: 0.45946068, g: 0.46707973, b: 0.5566038, a: 0}
     - _TopColor: {r: 1, g: 1, b: 1, a: 0}
     - _TopLayerAlbedoColor: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 0.5019608}
     - _TopLayerColor: {r: 0.25, g: 0.5227272, b: 1, a: 1}

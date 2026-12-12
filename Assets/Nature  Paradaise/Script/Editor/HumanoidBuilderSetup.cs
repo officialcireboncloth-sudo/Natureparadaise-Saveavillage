@@ -20,7 +20,6 @@ public static class HumanoidBuilderSetup
         File.Move(Request,UniversalConstructionSetup.Output+"/Humanoid_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff")+".txt");
         try{Apply();}catch(Exception e){File.WriteAllText(UniversalConstructionSetup.Output+"/HumanoidError.txt",e.ToString());Debug.LogException(e);}
     }
-    [MenuItem("Nature Paradise/Construction/Use Player Model as Humanoid Builder")]
     public static void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)return;

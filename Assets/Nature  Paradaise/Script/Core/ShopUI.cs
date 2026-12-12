@@ -260,7 +260,8 @@ public class ShopUI : MonoBehaviour
                 if (shop.sellsFarmEquipment)
                 {
                     foreach (ItemSO tool in shop.toolItems) AddProduct(tool, false);
-                    foreach (ItemSO sprinkler in shop.sprinklerItems) AddProduct(sprinkler, false);
+                    foreach (ItemSO sprinkler in shop.sprinklerItems)
+                         if (ToolProgression.IsForSale(sprinkler)) AddProduct(sprinkler, false);
                 }
                 break;
             case FarmShopCategory.Bait:

@@ -88,7 +88,9 @@ public sealed partial class TerrainLayerVegetation : MonoBehaviour
     void TextureChanged(Terrain changed, string textureName, RectInt region, bool synced)
     {
         if (changed != terrain || profile == null || syncingPaint || textureName != TerrainData.AlphamapTextureName) return;
-        if (profile.trees?.terrainLayer != null && !synced) needsPaintSync = true;
+#if UNITY_EDITOR
+        if (!synced && HasTreePaintRules()) needsPaintSync = true;
+#endif
         var data = terrain.terrainData;
         QueueRegion(region, data.alphamapWidth, data.alphamapHeight);
     }

@@ -42,6 +42,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 78615e111e672ba40afd7e541761faf8, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Grass_Texture:
+        m_Texture: {fileID: 2800000, guid: f6dc7c0cfcd8cb54cb5f4dbe15bb7047, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Normal:
         m_Texture: {fileID: 2800000, guid: d3cf3437fdb752144acce568f31eeda8, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -71,6 +75,7 @@ Material:
     - _Grass_Blend_Offset: 0.298
     - _Grass_Blend_Sharpness: 1.5
     - _Grass_Brightness: 1
+    - _Grass_Scale: 2
     - _MaskTopLayer: 1
     - _Rock_Normal_Flatten: 0.2
     - _Rock_Scale: 50

@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fd22e0c4843537428da0e2b618b2b60, type: 3}
+  m_Name: Pulau_C_Vegetation
+  m_EditorClassIdentifier: 
+  seed: 8147
+  drawDistance: 70
+  densityMultiplier: 0.3
+  initialResolution: 512
+  patchResolution: 16
+  rules:
+  - name: Angry Mesh grass
+    enabled: 1
+    terrainLayer: {fileID: 8574412962073106934, guid: 6be7d82fa70e35145b94da5d9df65709, type: 2}
+    additionalTerrainLayers:
+    - {fileID: 8574412962073106934, guid: 17cd53e2c2c448847b119839fb2b0eea, type: 2}
+    - {fileID: 8574412962073106934, guid: 17113fc5eaec415e99c27c82afd9e2cb, type: 2}
+    - {fileID: 8574412962073106934, guid: 33a8a0b87a0440f6a27347df34e2c29e, type: 2}
+    diffuseTexture: {fileID: 0}
+    minimumPaintWeight: 0.52
+    useWorldDensity: 1
+    density: 0.3
+    maximumSlope: 40
+    minimumTerrainHeight: 4.65
+    clusterSize: 8
+    clusterVariation: 0.15
+    variants:
+    - prefab: {fileID: 7935839474064559396, guid: 868ade66fc79bcb4aa38eb32505b1a28, type: 3}
+      weight: 1
+      widthScale: {x: 0.78, y: 1.08}
+      heightScale: {x: 0.76, y: 1.06}
+    - prefab: {fileID: 3783486173723244148, guid: 3ee31c44149597041b8b9df3352f8e9a, type: 3}
+      weight: 1
+      widthScale: {x: 0.78, y: 1.08}
+      heightScale: {x: 0.76, y: 1.06}
+    - prefab: {fileID: 1932699972229334361, guid: 2e5d2def2fdd8a04486bcb65153ec129, type: 3}
+      weight: 1
+      widthScale: {x: 0.78, y: 1.08}
+      heightScale: {x: 0.76, y: 1.06}
+  - name: Semak hutan
+    enabled: 1
+    terrainLayer: {fileID: 8574412962073106934, guid: 17cd53e2c2c448847b119839fb2b0eea, type: 2}
+    additionalTerrainLayers: []
+    diffuseTexture: {fileID: 0}
+    minimumPaintWeight: 0.66
+    useWorldDensity: 1
+    density: 0.029
+    maximumSlope: 26
+    minimumTerrainHeight: 5.35
+    clusterSize: 10
+    clusterVariation: 0.35
+    variants:
+    - prefab: {fileID: 4549350936886009824, guid: c378370b5375d934ab8cdb7edf59a5fd, type: 3}
+      weight: 1
+      widthScale: {x: 0.78, y: 1.12}
+      heightScale: {x: 0.76, y: 1.05}
+    - prefab: {fileID: 2649406038155457763, guid: 59884901c5710c542bc5086c6aee901a, type: 3}
+      weight: 1
+      widthScale: {x: 0.78, y: 1.12}
+      heightScale: {x: 0.76, y: 1.05}
+  - name: Batu kecil hutan
+    enabled: 1
+    terrainLayer: {fileID: 8574412962073106934, guid: 17cd53e2c2c448847b119839fb2b0eea, type: 2}
+    additionalTerrainLayers: []
+    diffuseTexture: {fileID: 0}
+    minimumPaintWeight: 0.68
+    useWorldDensity: 1
+    density: 0.022
+    maximumSlope: 22
+    minimumTerrainHeight: 5.35
+    clusterSize: 9
+    clusterVariation: 0.23
+    variants:
+    - prefab: {fileID: 1116169101693103535, guid: b5aa2ad228a943a8b4ed646f792b8995, type: 3}
+      weight: 1
+      widthScale: {x: 2.5, y: 3.17}
+      heightScale: {x: 2.35, y: 3.17}
+  trees:
+    terrainLayer: {fileID: 8574412962073106934, guid: 17cd53e2c2c448847b119839fb2b0eea, type: 2}
+    prefabs:
+    - {fileID: 9176196354295710496, guid: 766c09020c8c5a64580073e733bc26f9, type: 3}
+    - {fileID: 3123003154188008992, guid: 16b06d38b02a08a47b4dc73cf2170e36, type: 3}
+    - {fileID: 8947858963990798490, guid: a2a8057a15162e24e83b38d47fd669ca, type: 3}
+    - {fileID: 7390168689261807434, guid: 963fa8b26a8b2d54d8df23a83d918732, type: 3}
+    - {fileID: 872305611457084623, guid: 4ee7a02bcec4dfc43bbbb32e0c700a07, type: 3}
+    modelVariations:
+    - prefab: {fileID: 3123003154188008992, guid: a2b4d450d4574e42904c99486ca9e7ce, type: 3}
+      percentage: 16
+      elevationRange: {x: 4.95, y: 18}
+    - prefab: {fileID: 3123003154188008992, guid: a076677fb85f41cd9609bf02da904adf, type: 3}
+      percentage: 16
+      elevationRange: {x: 18, y: 128}
+    sizeBands:
+    - name: Kecil
+      percentage: 45
+      heightRange: {x: 5, y: 7}
+    - name: Sedang
+      percentage: 40
+      heightRange: {x: 7.8, y: 10.4}
+    - name: Besar
+      percentage: 15
+      heightRange: {x: 11.2, y: 13.8}
+    spacing: 8.35
+    minimumPaintWeight: 0.57
+    maximumSlope: 31
+    minimumTerrainHeight: 4.95
+  additionalTreeLayers:
+  - terrainLayer: {fileID: 8574412962073106934, guid: 17113fc5eaec415e99c27c82afd9e2cb, type: 2}
+    prefabs:
+    - {fileID: 3123003154188008992, guid: a2b4d450d4574e42904c99486ca9e7ce, type: 3}
+    modelVariations: []
+    sizeBands:
+    - name: Bambu
+      percentage: 100
+      heightRange: {x: 7.2, y: 10.8}
+    spacing: 8
+    stemsPerSite: {x: 1, y: 1}
+    clusterRadius: 0
+    minimumPaintWeight: 0.58
+    maximumSlope: 30
+    minimumTerrainHeight: 4.95
+  - terrainLayer: {fileID: 8574412962073106934, guid: 33a8a0b87a0440f6a27347df34e2c29e, type: 2}
+    prefabs:
+    - {fileID: 3123003154188008992, guid: a2b4d450d4574e42904c99486ca9e7ce, type: 3}
+    modelVariations: []
+    sizeBands:
+    - name: Bambu
+      percentage: 100
+      heightRange: {x: 6.7, y: 10.4}
+    spacing: 11
+    stemsPerSite: {x: 3, y: 5}
+    clusterRadius: 1.9
+    minimumPaintWeight: 0.58
+    maximumSlope: 30
+    minimumTerrainHeight: 4.95
