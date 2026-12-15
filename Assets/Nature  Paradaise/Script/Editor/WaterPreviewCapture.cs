@@ -45,6 +45,13 @@ internal static class WaterPreviewCapture
                 EditorApplication.EnterPlaymode();
             }
             else if (state == "done") SessionState.EraseString(PlayStateKey);
+            // Play was stopped before the capture finished (for example by hand): start over cleanly.
+            else if (state != "" && SessionState.GetFloat(PlayStartKey, 0) > 0 && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                SessionState.EraseString(PlayStateKey);
+                SessionState.EraseString(PlayStateKey + ".set");
+                SessionState.EraseString(PlayStateKey + ".shot");
+            }
             return;
         }
         if (state == "" || state == "done") return;
@@ -135,8 +142,64 @@ internal static class WaterPreviewCapture
         if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
         File.Delete(RequestFile);
         refreshed = false;
+        string coasts = Path.Combine(Folder, "request-pantai");
+        if (File.Exists(coasts))
+        {
+            File.Delete(coasts);
+            CaptureCoasts();
+            return;
+        }
+        // "request-bake" next to the request file rebakes the ocean shore map before the photos.
+        string bake = Path.Combine(Folder, "request-bake");
+        if (File.Exists(bake))
+        {
+            File.Delete(bake);
+            EditorApplication.ExecuteMenuItem("Nature Paradise/Map/Bake Ocean Shore Map");
+        }
         Capture("");
+        var list = new System.Text.StringBuilder();
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            foreach (var m in r.sharedMaterials)
+                if (m != null && m.shader != null && (m.shader.name.Contains("Water") || m.shader.name.Contains("River") || m.shader.name.Contains("Ocean") || m.name.ToLowerInvariant().Contains("foam") || m.name.ToLowerInvariant().Contains("buih")))
+                    list.AppendLine($"{GetPath(r.transform)} | {m.name} | {m.shader.name} | {r.bounds.center} {r.bounds.size}");
+        File.WriteAllText(Path.Combine(Folder, "water-renderers.txt"), list.ToString());
     }
+
+    // Photographs many stretches of coast across every island, from the game camera's angle, so the shoreline
+    // can be checked everywhere: pantai_00.png, pantai_01.png ... plus pantai.txt with their positions.
+    static void CaptureCoasts()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        MeshRenderer ocean = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(false)).FirstOrDefault(r => r.name == "Water");
+        if (ocean == null) return;
+        float sea = ocean.transform.position.y;
+        var found = new System.Collections.Generic.List<Vector3>();
+        foreach (Terrain t in Terrain.activeTerrains)
+        {
+            Vector3 o = t.GetPosition(); Vector3 size = t.terrainData.size;
+            for (float x = 8; x < size.x - 8; x += 6)
+            for (float z = 8; z < size.z - 8; z += 6)
+            {
+                var p = new Vector3(o.x + x, 0, o.z + z);
+                if (Mathf.Abs(t.SampleHeight(p) + o.y - sea) > .2f) continue;
+                bool open = false;
+                foreach (Vector3 d in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                    open |= t.SampleHeight(p + d * 12) + o.y < sea - 1.5f;
+                if (!open || found.Any(f => (f - p).sqrMagnitude < 110f * 110f)) continue;
+                found.Add(new Vector3(p.x, sea, p.z));
+            }
+        }
+        Quaternion rotation = Quaternion.Euler(30f, 245.72f, 0f);
+        var report = new System.Text.StringBuilder();
+        for (int i = 0; i < found.Count && i < 30; i++)
+        {
+            Vector3 position = found[i] - rotation * Vector3.forward * 30f;
+            Shot(position, rotation, Path.Combine(Folder, $"pantai_{i:00}.png"), report);
+        }
+        File.WriteAllText(Path.Combine(Folder, "pantai.txt"), $"{found.Count} coasts\n" + string.Join("\n", found) + "\n" + report);
+    }
+
+    static string GetPath(Transform t) => t.parent == null ? t.name : GetPath(t.parent) + "/" + t.name;
 
     [MenuItem(MenuPath)]
     static void CaptureMenu() => Capture("");

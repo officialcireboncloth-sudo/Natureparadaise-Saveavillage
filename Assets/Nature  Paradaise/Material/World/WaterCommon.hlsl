@@ -40,6 +40,40 @@ half NPWaterCaustics(float2 xz, float size, float time)
     return (half)(1.0 - smoothstep(0.015, 0.13, edge));
 }
 
+// Foam froth: bubbles separated by foam walls. fill 0 = no foam, 1 = solid foam; in between the
+// walls thicken until the bubbles close up, like the lacy foam left by a breaking wave.
+half NPWaterFroth(float2 xz, float size, float time, half fill)
+{
+    float2 p = xz / size;
+    float2 cell = floor(p);
+    float2 local = frac(p);
+    float nearest = 8.0;
+    float second = 8.0;
+    float hole = 0.0;
+    [unroll] for (int y = -1; y <= 1; y++)
+    {
+        [unroll] for (int x = -1; x <= 1; x++)
+        {
+            float2 offset = float2(x, y);
+            float2 seed = NPWaterHash2(cell + offset);
+            float2 site = offset + 0.5 + 0.38 * sin(time + 6.2831 * seed);
+            float2 delta = site - local;
+            float d = dot(delta, delta);
+            second = d < nearest ? nearest : min(second, d);
+            if (d < nearest) hole = seed.x;
+            nearest = min(nearest, d);
+        }
+    }
+    float edge = sqrt(second) - sqrt(nearest);
+    // Round holes: the walls stay thick, dense foam closes some holes, and thin foam drops whole
+    // bubbles (by each cell's own random value) instead of thinning the walls into cracks.
+    float wall = 0.10 + fill * 0.20;
+    float foam = (1.0 - smoothstep(wall, wall + 0.08, edge));
+    foam = max(foam, step(hole, fill * 0.4 - 0.12));
+    foam *= smoothstep(hole * 0.7, hole * 0.7 + 0.15, fill);
+    return (half)(foam * step(0.02, fill));
+}
+
 // Two overlapping caustic layers, bent by the wave pattern so the lines wobble.
 half NPWaterCausticsLayered(float2 xz, half2 warp, float size, float time)
 {

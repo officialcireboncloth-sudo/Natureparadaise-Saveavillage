@@ -19,7 +19,7 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties:
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -33,19 +33,35 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AbsorptionStart: 0.2
+    - _CausticDepth: 1.6
+    - _CausticSize: 1.9
+    - _CausticSpeed: 0.9
+    - _CausticStrength: 0.26
+    - _ClearDepth: 1.6
     - _DeepAt: 4.6
     - _FoamStrength: 0.95
     - _FoamWidth: 2.7
-    - _RippleStrength: 0.9
+    - _FogAmount: 0.3
+    - _Glint: 0.9
+    - _Reflection: 0.14
+    - _RingStrength: 0.8
+    - _RippleStrength: 0.6
+    - _ShoreAlpha: 0.6
+    - _Sparkle: 0.55
+    - _WashStrength: 0.85
     - _WaveSize: 31
     - _WaveSpeed: 0.72
     m_Colors:
+    - _Absorption: {r: 1.5, g: 0.32, b: 0.26, a: 0}
+    - _CausticColor: {r: 0.92, g: 1, b: 0.96999997, a: 1}
     - _DeepColor: {r: 0.2, g: 0.35, b: 0.46, a: 1}
     - _FoamColor: {r: 0.96, g: 1, b: 0.99, a: 1}
     - _RippleColor: {r: 0.82, g: 0.96, b: 0.98, a: 1}
     - _ShallowColor: {r: 0.22, g: 0.86, b: 0.8, a: 1}
     - _ShelfColor: {r: 0.16, g: 0.56, b: 0.6, a: 1}
-    - _ShoreMapRange: {r: 12, g: 32, b: 0, a: 0}
-    - _ShoreMapRect: {r: -210.5, g: -28.3932, b: 0.00117591722, a: 0.000704622322}
+    - _ShoreMapRange: {r: 12, g: 36, b: 0, a: 4}
+    - _ShoreMapRect: {r: -210.5, g: -28.393204, b: 0.0011759172, a: 0.0007046223}
+    - _SkyColor: {r: 0.45, g: 0.74, b: 0.92, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -15,14 +15,14 @@ Shader "Nature Paradise/World/Stylized Ocean Mobile"
         _FoamStrength ("Kekuatan Buih", Range(0, 1)) = 0.72
         _DeepAt ("Peralihan Laut Dalam (m)", Range(4, 10)) = 8.2
         [Header(Air Bening)]
-        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.6
-        _ClearDepth ("Dasar Terlihat Sampai (m)", Range(0.5, 6)) = 1.6
+        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.06
+        _ClearDepth ("Dasar Terlihat Sampai (m)", Range(0.5, 6)) = 3.4
         [Header(Pola Cahaya di Dasar)]
         _CausticColor ("Warna Pola Cahaya", Color) = (0.92, 1, 0.97, 1)
-        _CausticStrength ("Kekuatan Pola Cahaya", Range(0, 1)) = 0.26
-        _CausticSize ("Ukuran Pola Cahaya (m)", Range(0.5, 6)) = 1.9
+        _CausticStrength ("Kekuatan Pola Cahaya", Range(0, 1)) = 0.28
+        _CausticSize ("Ukuran Pola Cahaya (m)", Range(0.5, 6)) = 1.3
         _CausticSpeed ("Laju Pola Cahaya", Range(0, 3)) = 0.9
-        _CausticDepth ("Pola Cahaya Sampai Kedalaman (m)", Range(0.5, 8)) = 1.6
+        _CausticDepth ("Pola Cahaya Sampai Kedalaman (m)", Range(0.5, 8)) = 2.2
         [Header(Ombak dan Kilau)]
         _WashStrength ("Kekuatan Ombak ke Pantai", Range(0, 1)) = 0.85
         _SkyColor ("Pantulan Langit", Color) = (0.45, 0.74, 0.92, 1)
@@ -31,9 +31,12 @@ Shader "Nature Paradise/World/Stylized Ocean Mobile"
         _Sparkle ("Kerlip", Range(0, 1)) = 0.55
         _RingStrength ("Riak Pemain", Range(0, 1)) = 0.8
         _FogAmount ("Pengaruh Kabut Cuaca", Range(0, 1)) = 0.3
+        [Header(Warna Dasar di Bawah Air)]
+        _Absorption ("Serapan Warna per Meter (RGB)", Vector) = (1.5, 0.32, 0.26, 0)
+        _AbsorptionStart ("Serapan di Garis Air (m)", Range(0, 1)) = 0.2
         [HideInInspector] _ShoreMap ("Kedalaman (R) dan Jarak Pantai (G)", 2D) = "white" {}
         [HideInInspector] _ShoreMapRect ("Asal XZ dan Skala Peta Pantai", Vector) = (0, 0, 1, 1)
-        [HideInInspector] _ShoreMapRange ("Rentang Kedalaman dan Jarak", Vector) = (12, 32, 0, 0)
+        [HideInInspector] _ShoreMapRange ("Rentang Kedalaman, Jarak, -, Geser Jarak", Vector) = (12, 32, 0, 0)
     }
 
     SubShader
@@ -76,16 +79,71 @@ Shader "Nature Paradise/World/Stylized Ocean Mobile"
             half _Sparkle;
             half _RingStrength;
             half _FogAmount;
+            half4 _Absorption;
+            half _AbsorptionStart;
         CBUFFER_END
+
+        TEXTURE2D(_ShoreMap);
+        SAMPLER(sampler_ShoreMap);
+
+        // x = water depth (m), y = distance to the waterline (m, negative on land).
+        float2 OceanShore(float2 uv)
+        {
+            float2 raw = SAMPLE_TEXTURE2D(_ShoreMap, sampler_ShoreMap, saturate(uv)).rg;
+            return raw * _ShoreMapRange.xy - float2(0.0, _ShoreMapRange.w);
+        }
+
+        float OceanDepth(float2 shore)
+        {
+            // Offshore distance smooths the depth at the edge of each rectangular Terrain tile.
+            float away = max(shore.y, 0.0);
+            return clamp(shore.x, away * 0.30, 0.38 + away * 0.57);
+        }
         ENDHLSL
+
+        Pass
+        {
+            // Drawn first: tints the seabed seen through the water. Water soaks up red quickly, so sand in the
+            // shallows turns aqua-green, as in the reference, instead of grey under a thin blue layer.
+            Name "OceanSeabedTint"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Back
+            Blend DstColor Zero
+            ZWrite Off
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex TintVertex
+            #pragma fragment TintFragment
+
+            struct TintAttributes { float3 positionOS : POSITION; };
+            struct TintVaryings { float4 positionCS : SV_POSITION; float2 shoreUV : TEXCOORD0; };
+
+            TintVaryings TintVertex(TintAttributes input)
+            {
+                TintVaryings output;
+                float3 positionWS = TransformObjectToWorld(input.positionOS);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.shoreUV = (positionWS.xz - _ShoreMapRect.xy) * _ShoreMapRect.zw;
+                return output;
+            }
+
+            half4 TintFragment(TintVaryings input) : SV_Target
+            {
+                float depth = OceanDepth(OceanShore(input.shoreUV));
+                half3 keep = exp(-_Absorption.rgb * (half)(depth + _AbsorptionStart));
+                return half4(keep, 1.0h);
+            }
+            ENDHLSL
+        }
 
         Pass
         {
             Name "OceanForward"
             Tags { "LightMode" = "UniversalForwardOnly" }
             Cull Back
-            // Shallow water lets the seabed show through; deep water is fully opaque.
-            Blend SrcAlpha OneMinusSrcAlpha
+            // Shallow water lets the seabed show through; deep water is fully opaque. Premultiplied alpha.
+            Blend One OneMinusSrcAlpha
             ZWrite On
 
             HLSLPROGRAM
@@ -98,9 +156,6 @@ Shader "Nature Paradise/World/Stylized Ocean Mobile"
 
             TEXTURE2D(_WavePattern);
             SAMPLER(sampler_WavePattern);
-            TEXTURE2D(_ShoreMap);
-            SAMPLER(sampler_ShoreMap);
-
             struct Attributes
             {
                 float3 positionOS : POSITION;
@@ -135,13 +190,11 @@ Shader "Nature Paradise/World/Stylized Ocean Mobile"
 
             half4 OceanFragment(Varyings input) : SV_Target
             {
-                float2 shore = SAMPLE_TEXTURE2D(_ShoreMap, sampler_ShoreMap, saturate(input.shoreUV)).rg
-                    * _ShoreMapRange.xy;
+                float2 shore = OceanShore(input.shoreUV);
                 half2 broad = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, input.waveUV.xy).rg;
                 half2 detail = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, input.waveUV.zw).rg;
 
-                // Offshore distance smooths the depth at the edge of each rectangular Terrain tile.
-                float depth = clamp(shore.x, shore.y * 0.30, 0.38 + shore.y * 0.57);
+                float depth = OceanDepth(shore);
                 // A narrow turquoise band at the beach, then quickly deep blue, as in a cartoon sea.
                 half3 water = lerp(_ShallowColor.rgb, _ShelfColor.rgb, smoothstep(0.05, 1.7, depth));
                 water = lerp(water, _DeepColor.rgb, smoothstep(1.2, _DeepAt, depth));
@@ -154,57 +207,112 @@ Shader "Nature Paradise/World/Stylized Ocean Mobile"
                 half steep = smoothstep(0.25h, 0.75h, view.y);
                 half ripple = (broad.r * 0.48h + detail.r * 0.52h) * lerp(0.31h, 0.96h, broad.g);
                 // Thin bright lines along the ridge of the pattern rather than filled patches.
-                half rippleLines = (1.0h - smoothstep(0.035h, 0.11h, abs(ripple - 0.5h))) * smoothstep(0.3h, 0.45h, ripple);
-                rippleLines = max(rippleLines, (1.0h - smoothstep(0.05h, 0.15h, abs(ripple - 0.5h))) * 0.55h);
+                // Small white curls like the reference: the pattern's thin squiggles (red channel) at about a quarter
+                // of the wave size, two drifting layers, shown in patches so they don't tile evenly.
+                float2 fineXZ = input.positionWS.xz / (_WaveSize * 0.24);
+                float finePhase = _Time.y * _WaveSpeed / (_WaveSize * 0.24);
+                half fineA = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, fineXZ + float2(0.13, -0.31) * finePhase).r;
+                half fineB = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, fineXZ.yx * 0.83 + float2(-0.27, 0.19) * finePhase + 0.41).r;
+                half rippleLines = smoothstep(0.5h, 0.8h, max(fineA, fineB * 0.9h))
+                    * smoothstep(0.35h, 0.7h, broad.g)
+                    * smoothstep(0.8h, 2.2h, (half)depth);
                 // Darker troughs between the lines give the deep water its cartoon texture.
                 water *= lerp(0.82h, 1.0h, smoothstep(0.15h, 0.45h, ripple));
                 water = lerp(water, _RippleColor.rgb, rippleLines * _RippleStrength * detailFade * lerp(0.5h, 1.0h, steep));
 
-                // Sunlight patterns on the sandy bottom of the shallows.
+                // Sunlight patterns on the sandy bottom of the shallows, added as light on the seabed.
                 half shallow = (1.0h - smoothstep(0.2h, _CausticDepth, (half)depth)) * detailFade;
                 half caustic = 0.0h;
                 [branch] if (shallow > 0.01h)
                     caustic = NPWaterCausticsLayered(input.positionWS.xz, broad.gr, _CausticSize, _Time.y * _CausticSpeed) * shallow;
-                water = lerp(water, _CausticColor.rgb, caustic * _CausticStrength);
 
                 // Sky colour at grazing angles.
                 half3 normal = NPWaterNormal(broad, detail, 0.55h);
                 half4 light = NPWaterLight(normal, input.positionWS);
                 water = lerp(water, _SkyColor.rgb, saturate(light.a * _Reflection + 0.06h * _Reflection));
 
-                // Foam: a steady lip at the shore, crests rolling in, and a wash line that runs up and back.
-                float surf = shore.y / _FoamWidth;
-                float uneven = surf + (broad.g - 0.5) * 0.33 + (detail.g - 0.5) * 0.16;
-                // A thick lacy foam band: solid at the waterline, breaking into holes further out.
-                half lace = smoothstep(0.40h, 0.58h, detail.g * 0.55h + broad.r * 0.45h);
-                half edgeLine = 1.0h - smoothstep(0.06, 0.16, uneven);
-                half band = 1.0h - smoothstep(0.18, 0.55, uneven);
-                half lip = max(edgeLine, band * lace);
-                float phase = frac(uneven * 1.12 + broad.g * 0.47 + _Time.y * _WaveSpeed * 0.21);
-                half crest = (1.0h - smoothstep(0.035, 0.17, abs(phase - 0.52)))
-                    * (1.0h - smoothstep(0.3, 0.85, surf))
-                    * smoothstep(0.37h, 0.70h, detail.g) * 0.45h;
-                float swash = 0.5 + 0.5 * sin(_Time.y * (0.9 + _WaveSpeed) + uneven * 2.1 + broad.g * 1.3);
-                float washAt = 0.08 + 0.34 * swash;
-                half washLine = (1.0h - smoothstep(0.03, 0.09, abs(uneven - washAt)))
-                    * (1.0h - smoothstep(0.6, 1.0, surf));
-                half washSheet = (1.0h - smoothstep(washAt - 0.06, washAt, uneven)) * 0.32h
-                    * smoothstep(0.30h, 0.62h, detail.g);
-                half wash = max(washLine, washSheet) * _WashStrength;
+                // Shore foam, as in a breaking wave: a bright line at the waterline, lacy froth behind it
+                // that thins into bubbles, a second foam line that runs up the beach and back, and swells that
+                // roll in from the sea and break into foam. Slow noise along the coast keeps all of them uneven:
+                // waves arrive in sets and break in pieces, never as one straight line.
+                float2 coastUV = input.positionWS.xz / (_WaveSize * 2.6);
+                half coastA = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, coastUV + _Time.y * 0.004).g;
+                half coastB = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, coastUV.yx * 1.7 + 0.37 - _Time.y * 0.006).g;
+                half coast = coastA * 0.6h + coastB * 0.4h;
+                float metres = shore.y;
+                float surf = metres / _FoamWidth;
+                float uneven = surf + (coast - 0.5) * 0.9 + (broad.g - 0.5) * 0.3 + (detail.g - 0.5) * 0.14;
+                float2 frothXZ = input.positionWS.xz + (float2(broad.g, detail.g) - 0.5) * 0.6;
+                // Foam only in really shallow water: deeper spots far from land are not surf.
+                half surfZone = 1.0h - smoothstep(0.5h, 1.2h, (half)depth);
+                half patch = smoothstep(0.30h, 0.70h, detail.g * 0.6h + broad.r * 0.4h);
+
+                // Waterline: a thin wet edge whose width changes along the coast.
+                half edgeWidth = lerp(0.03h, 0.10h, coast);
+                half edgeLine = (1.0h - smoothstep(edgeWidth, edgeWidth + 0.05h, (half)uneven))
+                    * smoothstep(-0.22h, -0.08h, (half)uneven);
+                half frothFill = (1.0h - smoothstep(0.02, lerp(0.25, 0.6, coast), uneven)) * lerp(0.55h, 1.0h, patch);
+                half froth = NPWaterFroth(frothXZ, 0.42, _Time.y * 0.6, frothFill)
+                    * smoothstep(0.0h, 0.12h, frothFill) * surfZone;
+
+                // Swash: runs up and back, each stretch of coast in its own rhythm.
+                float rhythm = _Time.y * (0.55 + _WaveSpeed * 0.6) + coast * 9.0;
+                float swash = 0.5 + 0.5 * sin(rhythm);
+                float washAt = 0.08 + 0.5 * swash * swash;
+                float behind = uneven - washAt;
+                half washFill = (1.0h - smoothstep(0.0, 0.25, behind)) * smoothstep(-0.03, 0.0, behind)
+                    * (1.0h - smoothstep(0.55, 1.0, surf)) * (0.5h + 0.5h * swash);
+                half wash = NPWaterFroth(frothXZ * 1.07 + 3.1, 0.38, _Time.y * 0.8, washFill * lerp(0.6h, 1.0h, patch))
+                    * smoothstep(0.0h, 0.15h, washFill) * _WashStrength * surfZone;
+
+                // Rolling swells: fronts that travel toward the shore, bent by the coast noise, sharp on their
+                // shoreward face with foam trailing out to sea. They grow as they near the beach and break into
+                // froth in the last metres. Each set breaks only where the slow noise allows.
+                float swellPhase = metres / 6.5 - _Time.y * (0.18 + _WaveSpeed * 0.12) + coast * 0.7 + broad.g * 0.18;
+                float swellF = frac(swellPhase);
+                half swellSet = smoothstep(0.40h, 0.66h, SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern,
+                    coastUV * 0.8 + float2(0.21, -0.13) * floor(swellPhase) + _Time.y * 0.01).g);
+                half swellZone = smoothstep(14.0h, 7.0h, (half)metres) * smoothstep(0.6h, 2.2h, (half)metres);
+                // A solid crest on the shoreward side, then a foam trail that thins out to sea.
+                half crestLine = (1.0h - smoothstep(0.03h, lerp(0.14h, 0.30h, 1.0h - swellZone), (half)swellF))
+                    * smoothstep(1.0h, 0.975h, (half)swellF);
+                half swellFill = crestLine * swellSet * swellZone;
+                half swellFoam = NPWaterFroth(frothXZ * 0.93 + 11.7, 0.5, _Time.y * 0.9, saturate(swellFill * 1.05h))
+                    * smoothstep(0.03h, 0.2h, swellFill);
+                // The wave face is lighter water just ahead of the crest, the trough behind it a little darker.
+                half face = (1.0h - smoothstep(0.0h, 0.25h, (half)(1.0 - swellF))) * swellZone * swellSet;
+                half trough = smoothstep(0.15h, 0.45h, (half)swellF) * (1.0h - smoothstep(0.45h, 0.8h, (half)swellF)) * swellZone * swellSet;
+                water = water * (1.0h + face * 0.22h - trough * 0.08h);
+
+                half lip = max(max(edgeLine * surfZone, froth), swellFoam * surfZone + swellFoam * (1.0h - surfZone) * 0.8h);
                 half rings = NPWaterRings(input.positionWS.xz, _Time.y) * _RingStrength;
-                half foam = saturate(max(max(lip, crest) * _FoamStrength, wash) + rings) * detailFade;
-                water = lerp(water, _FoamColor.rgb, foam);
+                half foam = saturate(max(lip * _FoamStrength, wash) + rings) * detailFade;
 
                 half3 daylight = NPWaterDaylight(0.42h);
-                water = NPWaterSaturate(water, 1.0h);
+                water = NPWaterSaturate(water, 1.0h) * daylight;
                 half sunUp = saturate(_MainLightPosition.y * 4.0h);
                 half twinkle = NPWaterSparkle(broad, detail) * _Sparkle * detailFade * sunUp;
                 half3 shine = light.rgb * _Glint + _MainLightColor.rgb * twinkle;
-                water = water * daylight + shine;
 
-                half alpha = lerp(_ShoreAlpha, 1.0h, smoothstep(0.0h, _ClearDepth, (half)depth));
-                alpha = saturate(max(alpha, foam) + caustic * _CausticStrength * 0.35h + light.a * 0.3h + dot(shine, half3(0.33h, 0.33h, 0.33h)));
-                return half4(NPWaterFog(water, input.fog, _FogAmount), alpha);
+                // Premultiplied: the water body covers the seabed by alpha, while caustics and glints add
+                // light on top, so very shallow water stays clear instead of turning milky.
+                half clear = smoothstep(0.0h, _ClearDepth, (half)depth);
+                half alpha = lerp(_ShoreAlpha, 1.0h, clear * clear * (3.0h - 2.0h * clear));
+                alpha = saturate(alpha + light.a * 0.12h);
+                half3 color = water * alpha + shine
+                    + _CausticColor.rgb * daylight * (caustic * _CausticStrength * (1.0h - alpha * 0.6h));
+                half3 foamColor = _FoamColor.rgb * daylight;
+                color = lerp(color, foamColor, foam);
+                alpha = lerp(alpha, 1.0h, foam);
+
+#if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                if (IsFogEnabled())
+                {
+                    half fogKeep = lerp(1.0h, ComputeFogIntensity(input.fog), _FogAmount);
+                    color = color * fogKeep + unity_FogColor.rgb * alpha * (1.0h - fogKeep);
+                }
+#endif
+                return half4(color, alpha);
             }
             ENDHLSL
         }

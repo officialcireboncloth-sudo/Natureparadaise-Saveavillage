@@ -15,6 +15,9 @@ internal static class OceanShoreMapBaker
 
     private const float MaxDepth = 12f;
     private const float MaxShoreDistance = 32f;
+    // Shore distance is stored signed (negative on land) and shifted by this much, so the waterline lies
+    // between texels and bilinear filtering draws it as a smooth curve instead of 0.8 m stair steps.
+    private const float ShoreOffset = 4f;
     private const float TerrainBorderFade = 16f;
     private const float PreferredMetresPerTexel = 0.8f;
     private const int MaxSize = 2048;
@@ -73,23 +76,23 @@ internal static class OceanShoreMapBaker
             return;
         }
 
-        float[] distance = ShoreDistance(depth, width, height, cellSize);
+        float[] distance = SignedShoreDistance(depth, width, height, cellSize);
         var pixels = new Color32[depth.Length];
         for (int index = 0; index < pixels.Length; index++)
         {
-            float shoreline = Mathf.Max(0f, distance[index] - cellSize * 0.5f);
+            float shoreline = Mathf.Max(0f, distance[index]);
             // Fade raw height data into a continuous shore profile across Terrain tile edges.
             float shoreDepth = 0.08f + shoreline * 0.42f;
             float colorDepth = Mathf.Lerp(shoreDepth, Mathf.Max(0f, depth[index]), terrainInfluence[index]);
-            pixels[index] = new Color32(Encode(colorDepth, MaxDepth), Encode(shoreline, MaxShoreDistance),
-                0, 255);
+            pixels[index] = new Color32(Encode(colorDepth, MaxDepth),
+                Encode(distance[index] + ShoreOffset, MaxShoreDistance + ShoreOffset), 0, 255);
         }
 
         Texture2D map = SaveMap(pixels, width, height);
         material.SetTexture("_ShoreMap", map);
         material.SetVector("_ShoreMapRect", new Vector4(minimum.x, minimum.y,
             1f / (width * cellSize), 1f / (height * cellSize)));
-        material.SetVector("_ShoreMapRange", new Vector4(MaxDepth, MaxShoreDistance, 0f, 0f));
+        material.SetVector("_ShoreMapRange", new Vector4(MaxDepth, MaxShoreDistance + ShoreOffset, 0f, ShoreOffset));
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssetIfDirty(material);
         Debug.Log($"Ocean shore map baked from {terrains.Length} terrains at {width} × {height} ({map.format}).", material);
@@ -148,11 +151,77 @@ internal static class OceanShoreMapBaker
         }
     }
 
-    private static float[] ShoreDistance(float[] depth, int width, int height, float step)
+    // Metres to the waterline: positive in the water, negative on land. The waterline is placed between a
+    // land and a water texel where the terrain height crosses the sea level, then the field is smoothed so
+    // the chamfer distance does not show its 45° facets.
+    private static float[] SignedShoreDistance(float[] depth, int width, int height, float step)
+    {
+        float[] toLand = ShoreDistance(depth, width, height, step, water: true);
+        float[] toWater = ShoreDistance(depth, width, height, step, water: false);
+        var signed = new float[depth.Length];
+        for (int index = 0; index < depth.Length; index++)
+        {
+            bool wet = depth[index] > 0f;
+            // Sub-texel crossing: how far this texel's height is from sea level, compared with a neighbour across the line.
+            float across = wet ? toLand[index] : toWater[index];
+            float fraction = 0.5f;
+            if (across <= step * 1.01f)
+            {
+                float other = OppositeNeighbourDepth(depth, width, height, index, wet);
+                float total = Mathf.Abs(depth[index]) + Mathf.Abs(other);
+                if (total > 1e-4f)
+                    fraction = Mathf.Clamp(Mathf.Abs(depth[index]) / total, 0.05f, 0.95f);
+            }
+            float metres = across - step + fraction * step;
+            signed[index] = wet ? metres : -metres;
+        }
+        return Blur(Blur(signed, width, height), width, height);
+    }
+
+    private static float OppositeNeighbourDepth(float[] depth, int width, int height, int index, bool wet)
+    {
+        int x = index % width, z = index / width;
+        float best = 0f;
+        bool found = false;
+        for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            if ((dx == 0 && dz == 0) || (dx != 0 && dz != 0)) continue;
+            int nx = x + dx, nz = z + dz;
+            if (nx < 0 || nz < 0 || nx >= width || nz >= height) continue;
+            float d = depth[nz * width + nx];
+            if ((d > 0f) == wet) continue;
+            if (!found || Mathf.Abs(d) < Mathf.Abs(best)) { best = d; found = true; }
+        }
+        return best;
+    }
+
+    private static float[] Blur(float[] field, int width, int height)
+    {
+        var result = new float[field.Length];
+        for (int z = 0; z < height; z++)
+        for (int x = 0; x < width; x++)
+        {
+            float sum = 0f, weight = 0f;
+            for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int nx = Mathf.Clamp(x + dx, 0, width - 1), nz = Mathf.Clamp(z + dz, 0, height - 1);
+                float w = (dx == 0 ? 2f : 1f) * (dz == 0 ? 2f : 1f);
+                sum += field[nz * width + nx] * w;
+                weight += w;
+            }
+            result[z * width + x] = sum / weight;
+        }
+        return result;
+    }
+
+    // Distance from each texel to the nearest texel of the other kind (land for water, water for land).
+    private static float[] ShoreDistance(float[] depth, int width, int height, float step, bool water)
     {
         var distance = new float[depth.Length];
         for (int index = 0; index < depth.Length; index++)
-            distance[index] = depth[index] <= 0f ? 0f : MaxShoreDistance + step;
+            distance[index] = (depth[index] > 0f) != water ? 0f : MaxShoreDistance + step;
 
         // Propagate distance across orthogonal and diagonal neighbors in opposite passes.
         Sweep(0, 0, 1);
