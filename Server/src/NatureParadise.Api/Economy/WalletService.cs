@@ -107,6 +107,8 @@ public sealed class WalletService(GameDbContext db, EconomyService economy, Time
             long paid = -tx.Amount;
             if (reason == Reasons.ShopBuy && item != null && quantity > 0)
             {
+                if (await CatalogEditing.CheckShopRulesAsync(db, accountId, item, quantity, Now, ct) is { } broken)
+                    return (broken.Code, broken.Message, null);
                 long cheapest = await CheapestShopPriceAsync(item, ct);
                 if (cheapest > 0 && paid < cheapest * quantity)
                     return ("price_mismatch", $"Harga {item.DisplayName} tidak sesuai katalog server.", null);

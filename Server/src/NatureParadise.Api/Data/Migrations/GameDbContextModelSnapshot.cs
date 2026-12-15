@@ -256,6 +256,27 @@ namespace NatureParadise.Api.Data.Migrations
                     b.ToTable("CafeOffers");
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.CatalogIcon", b =>
+                {
+                    b.Property<string>("ItemId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<byte[]>("Png")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ItemId");
+
+                    b.ToTable("CatalogIcons");
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.CatalogItem", b =>
                 {
                     b.Property<string>("ItemId")
@@ -270,10 +291,17 @@ namespace NatureParadise.Api.Data.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<string>("DescriptionOverride")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<int>("IconVersion")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("IsKeyItem")
                         .HasColumnType("boolean");
@@ -291,6 +319,10 @@ namespace NatureParadise.Api.Data.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<string>("NameOverride")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<int>("SellPrice")
                         .HasColumnType("integer");
 
@@ -299,12 +331,74 @@ namespace NatureParadise.Api.Data.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<int>("ShopDailyLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ShopHidden")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("ItemId");
 
                     b.ToTable("CatalogItems");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.ChatGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("LastMessageAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("LastMessageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("ChatGroups");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.ChatGroupMember", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("LastReadId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("GroupId", "AccountId");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("ChatGroupMembers");
                 });
 
             modelBuilder.Entity("NatureParadise.Api.Data.CloudSave", b =>
@@ -336,6 +430,78 @@ namespace NatureParadise.Api.Data.Migrations
                     b.HasKey("AccountId", "Slot");
 
                     b.ToTable("CloudSaves");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HighId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastMessageAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("LastMessageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("LowId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HighId", "LastMessageAtUtc");
+
+                    b.HasIndex("LowId", "HighId")
+                        .IsUnique();
+
+                    b.HasIndex("LowId", "LastMessageAtUtc");
+
+                    b.ToTable("Conversations");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.DirectMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "Id");
+
+                    b.HasIndex("RecipientId", "ReadAtUtc");
+
+                    b.HasIndex("SenderId", "CreatedAtUtc");
+
+                    b.ToTable("DirectMessages");
                 });
 
             modelBuilder.Entity("NatureParadise.Api.Data.EconomyFlag", b =>
@@ -741,6 +907,45 @@ namespace NatureParadise.Api.Data.Migrations
                     b.ToTable("Releases");
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.GroupMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId", "Id");
+
+                    b.HasIndex("SenderId", "CreatedAtUtc");
+
+                    b.ToTable("GroupMessages");
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.LedgerEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -992,6 +1197,81 @@ namespace NatureParadise.Api.Data.Migrations
                     b.ToTable("Media");
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.PlayerBlock", b =>
+                {
+                    b.Property<Guid>("BlockerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BlockerId", "BlockedId");
+
+                    b.HasIndex("BlockedId");
+
+                    b.ToTable("PlayerBlocks");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.PlayerFollow", b =>
+                {
+                    b.Property<Guid>("FollowerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FolloweeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("FollowerId", "FolloweeId");
+
+                    b.HasIndex("FolloweeId");
+
+                    b.ToTable("PlayerFollows");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.PlayerProfile", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowMessages")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Avatar")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<bool>("ShowAnimals")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowGold")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowInventory")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowProgress")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Visibility")
+                        .HasColumnType("integer");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("PlayerProfiles");
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.PortalSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -1098,6 +1378,62 @@ namespace NatureParadise.Api.Data.Migrations
                     b.ToTable("ShopPriceOverrides");
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.SocialReport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResolvedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetAuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResolvedAtUtc", "CreatedAtUtc");
+
+                    b.HasIndex("TargetType", "TargetId", "ReporterId")
+                        .IsUnique();
+
+                    b.ToTable("SocialReports");
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.StaffRecoveryCode", b =>
                 {
                     b.Property<long>("Id")
@@ -1125,6 +1461,121 @@ namespace NatureParadise.Api.Data.Migrations
                     b.HasIndex("AccountId");
 
                     b.ToTable("RecoveryCodes");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusBookmark", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AccountId", "StatusId");
+
+                    b.HasIndex("StatusId");
+
+                    b.HasIndex("AccountId", "CreatedAtUtc");
+
+                    b.ToTable("StatusBookmarks");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId", "CreatedAtUtc");
+
+                    b.HasIndex("StatusId", "CreatedAtUtc");
+
+                    b.ToTable("StatusComments");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusLike", b =>
+                {
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("StatusId", "AccountId");
+
+                    b.ToTable("StatusLikes");
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("CommentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ImageMediaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int>("LikeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Mood")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("AuthorId", "CreatedAtUtc");
+
+                    b.ToTable("StatusPosts");
                 });
 
             modelBuilder.Entity("NatureParadise.Api.Data.VillageTreasury", b =>
@@ -1165,11 +1616,35 @@ namespace NatureParadise.Api.Data.Migrations
                     b.ToTable("Wallets");
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.ChatGroupMember", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NatureParadise.Api.Data.ChatGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.CloudSave", b =>
                 {
                     b.HasOne("NatureParadise.Api.Data.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.DirectMessage", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1240,6 +1715,15 @@ namespace NatureParadise.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.GroupMessage", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.ChatGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.MailboxItem", b =>
                 {
                     b.HasOne("NatureParadise.Api.Data.Account", null)
@@ -1254,6 +1738,30 @@ namespace NatureParadise.Api.Data.Migrations
                     b.HasOne("NatureParadise.Api.Data.Account", null)
                         .WithMany()
                         .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.PlayerFollow", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("FolloweeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("FollowerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.PlayerProfile", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithOne()
+                        .HasForeignKey("NatureParadise.Api.Data.PlayerProfile", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1274,6 +1782,48 @@ namespace NatureParadise.Api.Data.Migrations
                     b.HasOne("NatureParadise.Api.Data.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusBookmark", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.StatusPost", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusComment", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NatureParadise.Api.Data.StatusPost", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusLike", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.StatusPost", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.StatusPost", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -134,7 +134,7 @@ public sealed class ForumService(GameDbContext db, TimeProvider clock)
     // ---------- Writing ----------
 
     /// <summary>Null when the account may write; otherwise the Indonesian reason.</summary>
-    async Task<string?> WriteBlockAsync(Guid accountId, ClaimsPrincipal user, CancellationToken ct)
+    public async Task<string?> WriteBlockAsync(Guid accountId, ClaimsPrincipal user, CancellationToken ct)
     {
         var account = await db.Accounts.AsNoTracking().Where(a => a.Id == accountId)
             .Select(a => new { a.IsBanned, a.CreatedAtUtc, a.ForumMutedUntilUtc, a.ForumMuteReason }).SingleOrDefaultAsync(ct);

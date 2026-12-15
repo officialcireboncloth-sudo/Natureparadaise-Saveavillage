@@ -16,6 +16,29 @@ public sealed class CatalogItem
     public bool IsMutatedCrop { get; set; }
     public string? MutationSourceItemId { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
+
+    // ---- Set by admins in the panel; a CSV import keeps them. Null/0/false = use the game's own value. ----
+    /// <summary>Name shown in the game instead of the item asset's name.</summary>
+    public string? NameOverride { get; set; }
+    /// <summary>Description shown in the game instead of the item asset's description.</summary>
+    public string? DescriptionOverride { get; set; }
+    /// <summary>Taken out of every shop in the game (players keep what they own and can still sell it).</summary>
+    public bool ShopHidden { get; set; }
+    /// <summary>How many one player may buy from the shops per day (WIB); 0 = no limit.</summary>
+    public int ShopDailyLimit { get; set; }
+    /// <summary>Version of the uploaded icon in <see cref="CatalogIcon"/>; 0 = the game's own icon.</summary>
+    public int IconVersion { get; set; }
+
+    public static readonly string[] AdminFields = [nameof(NameOverride), nameof(DescriptionOverride), nameof(ShopHidden), nameof(ShopDailyLimit), nameof(IconVersion)];
+}
+
+/// <summary>Icon uploaded by an admin, replacing the item's picture in the game and on the website.</summary>
+public sealed class CatalogIcon
+{
+    public string ItemId { get; set; } = "";
+    public byte[] Png { get; set; } = [];
+    public int Version { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
 }
 
 /// <summary>Shop-specific price from Shops.csv ("priceOverrides"); -1 in the sheet means "use the item price" and is not stored.</summary>

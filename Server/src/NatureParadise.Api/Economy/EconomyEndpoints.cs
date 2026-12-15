@@ -6,8 +6,10 @@ using NatureParadise.Api.Infrastructure;
 
 namespace NatureParadise.Api.Economy;
 
+/// <summary>DisplayName is the name players see (the admin's name when set); GameName is the name from the data sheet.</summary>
 public sealed record CatalogItemDto(string ItemId, string DisplayName, string Category, int BuyPrice, int SellPrice, int[] SellPricesByStars,
-    int MaxStack, bool Tradeable, long ReferencePrice, long MinPrice, long MaxPrice);
+    int MaxStack, bool Tradeable, long ReferencePrice, long MinPrice, long MaxPrice,
+    string GameName, string? NameOverride, string? DescriptionOverride, bool ShopHidden, int ShopDailyLimit, int IconVersion);
 public sealed record CatalogResponse(int Version, List<CatalogItemDto> Items);
 public sealed record PublicSettingsDto(int SalesTaxPercent, int ListingFeePercent, int MinPricePercent, int MaxPricePercent,
     int ListingHours, int MaxActiveListings, long StartingGold, int CatalogVersion);
@@ -20,6 +22,11 @@ public static class EconomyEndpoints
     public static bool IsGameClient(this ClaimsPrincipal user) => user.FindFirstValue(GameClaims.Client) == ClientKinds.Game;
     public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(nameof(AccountRole.Admin));
     static Guid? OptionalAccountId(this ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true ? user.AccountId() : null;
+
+    /// <summary>Minutes after the game's last request during which the portal may not take items out of the save.</summary>
+    public const int GameIdleMinutes = 10;
+    static bool GameRunning(ClaimsPrincipal user, NatureParadise.Api.Social.PresenceTracker presence) =>
+        presence.InGameWithin(user.AccountId(), GameIdleMinutes);
 
     static IResult GameOnly() => ApiErrors.Problem(403, "game_client_required", "Aksi ini hanya bisa dilakukan dari dalam game.");
 
@@ -103,9 +110,18 @@ public static class EconomyEndpoints
         marketAuth.MapGet("/listings/mine", async (ClaimsPrincipal user, MarketService service, CancellationToken ct) =>
             Results.Ok(await service.MineAsync(user.AccountId(), ct)));
 
-        marketAuth.MapPost("/listings", async (CreateListingRequest request, ClaimsPrincipal user, MarketService service, CancellationToken ct) =>
-            // Selling takes items out of the farm save, so it must come from the game that owns that save.
-            user.IsGameClient() ? (await service.CreateAsync(user.AccountId(), request, ct)).ToHttp(201) : GameOnly());
+        marketAuth.MapGet("/sellable", async (ClaimsPrincipal user, MarketService service, NatureParadise.Api.Social.PresenceTracker presence, CancellationToken ct) =>
+            Results.Ok(await service.SellableAsync(user.AccountId(), GameRunning(user, presence), ct)));
+
+        marketAuth.MapPost("/listings", async (CreateListingRequest request, ClaimsPrincipal user, MarketService service, NatureParadise.Api.Social.PresenceTracker presence, CancellationToken ct) =>
+        {
+            // Selling takes items out of the farm save. From the portal that is only safe while the game is closed:
+            // an open game still holds the old bag, and its next save would be refused (the player is sent to login).
+            if (!user.IsGameClient() && GameRunning(user, presence))
+                return ApiErrors.Problem(409, "game_running",
+                    $"Game sedang dimainkan dengan akun ini. Jual dari menu Pasar di dalam game, atau keluar dari game dan tunggu {GameIdleMinutes} menit lalu jual dari sini.");
+            return (await service.CreateAsync(user.AccountId(), request, ct)).ToHttp(201);
+        });
 
         marketAuth.MapPost("/listings/{id:guid}/buy", async (Guid id, BuyRequest request, ClaimsPrincipal user, MarketService service, CancellationToken ct) =>
             (await service.BuyAsync(user.AccountId(), id, request.Quantity, ct)).ToHttp());
@@ -127,6 +143,7 @@ public static class EconomyEndpoints
             user.IsGameClient() ? (await service.ResetFarmAsync(user.AccountId(), ct)).ToHttp() : GameOnly())
             .RequireAuthorization().WithTags("Farm");
 
+        app.MapCatalogEditing();
         return app;
     }
 
@@ -134,7 +151,8 @@ public static class EconomyEndpoints
     {
         bool tradeable = CatalogPricing.IsTradeable(i);
         var (min, max) = tradeable ? CatalogPricing.PriceRange(i, s) : (0, 0);
-        return new CatalogItemDto(i.ItemId, i.DisplayName, i.Category, i.BuyPrice, i.SellPrice, CatalogPricing.StarPrices(i),
-            i.MaxStack, tradeable, CatalogPricing.ReferencePrice(i), min, max);
+        return new CatalogItemDto(i.ItemId, i.NameOverride ?? i.DisplayName, i.Category, i.BuyPrice, i.SellPrice, CatalogPricing.StarPrices(i),
+            i.MaxStack, tradeable, CatalogPricing.ReferencePrice(i), min, max,
+            i.DisplayName, i.NameOverride, i.DescriptionOverride, i.ShopHidden, i.ShopDailyLimit, i.IconVersion);
     }
 }

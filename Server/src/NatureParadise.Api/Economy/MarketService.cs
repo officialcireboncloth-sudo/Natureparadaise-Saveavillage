@@ -6,14 +6,30 @@ namespace NatureParadise.Api.Economy;
 
 public sealed record CreateListingRequest(string? ItemId, int Quality, int Quantity, long UnitPrice);
 public sealed record BuyRequest(int Quantity);
+/// <summary>One stack in the bag that could be put on the market, with the allowed price range.</summary>
+public sealed record SellableItemDto(string ItemId, string ItemName, string Category, int Quality, int Count, bool Tradeable,
+    long MinPrice, long MaxPrice, long SuggestedPrice, long? LowestListed, int IconVersion);
+public sealed record SellableDto(bool HasSave, DateTime? SaveUpdatedAtUtc, bool GameOnline, long Balance, int ListingFeePercent, int SalesTaxPercent,
+    int ListingHours, int ActiveListings, int MaxActiveListings, List<SellableItemDto> Items);
 
 public sealed record ListingDto(Guid Id, string SellerName, bool Mine, string ItemId, string ItemName, string Category, int Quality,
-    int Quantity, int Remaining, long UnitPrice, string Status, DateTime CreatedAtUtc, DateTime ExpiresAtUtc);
+    int Quantity, int Remaining, long UnitPrice, string Status, DateTime CreatedAtUtc, DateTime ExpiresAtUtc)
+{
+    // Seller-only (zero for other viewers): units sold, gold already credited to the wallet (after tax), and costs.
+    public int Sold { get; init; }
+    public long Earned { get; init; }
+    public long TaxPaid { get; init; }
+    public long FeePaid { get; init; }
+    public DateTime? LastSoldAtUtc { get; init; }
+    public DateTime? ClosedAtUtc { get; init; }
+    public List<string> Buyers { get; init; } = [];
+}
 
 public sealed record CreateListingResponse(ListingDto Listing, long FeePaid, long Balance, int SaveVersion);
 public sealed record BuyResponse(Guid ListingId, int Quantity, long Total, long Balance, Guid MailboxItemId);
 public sealed record MailboxDto(Guid Id, string ItemId, string ItemName, int Quality, int Quantity, string Source, DateTime CreatedAtUtc);
-public sealed record TradeDto(long Id, string ItemId, string ItemName, int Quality, int Quantity, long UnitPrice, long Total, long Tax, bool Bought, DateTime CreatedAtUtc);
+public sealed record TradeDto(long Id, string ItemId, string ItemName, int Quality, int Quantity, long UnitPrice, long Total, long Tax, bool Bought, DateTime CreatedAtUtc,
+    string? Counterparty = null);
 
 /// <summary>
 /// Player-to-player market. Selling takes the items out of the stored save (escrow), charges a
@@ -65,6 +81,41 @@ public sealed class MarketService(GameDbContext db, EconomyService economy, Time
             .Where(l => l.SellerId == accountId && (l.Status == ListingStatus.Active || l.ClosedAtUtc > since))
             .OrderByDescending(l => l.CreatedAtUtc).Take(100).ToListAsync(ct);
         return await ToDtosAsync(rows, accountId, ct);
+    }
+
+    /// <summary>What the player can sell from the portal: the bag of their stored farm save.</summary>
+    public async Task<SellableDto> SellableAsync(Guid sellerId, bool gameOnline, CancellationToken ct)
+    {
+        var settings = await economy.SettingsAsync(ct);
+        await ExpireDueAsync(ct);
+        int active = await db.Listings.CountAsync(l => l.SellerId == sellerId && l.Status == ListingStatus.Active, ct);
+        long balance = await db.Wallets.Where(w => w.AccountId == sellerId).Select(w => (long?)w.Balance).FirstOrDefaultAsync(ct) ?? 0;
+        var save = await db.CloudSaves.AsNoTracking().Where(s => s.AccountId == sellerId && s.Slot == FarmSlot)
+            .Select(s => new { s.Data, s.UpdatedAtUtc }).SingleOrDefaultAsync(ct);
+        if (save == null)
+            return new SellableDto(false, null, gameOnline, balance, settings.ListingFeePercent, settings.SalesTaxPercent, settings.ListingHours, active, settings.MaxActiveListings, []);
+
+        var stacks = SaveInventory.Stacks(save.Data);
+        var ids = stacks.Select(s => s.ItemId).Distinct().ToList();
+        var catalog = await db.CatalogItems.AsNoTracking().Where(i => ids.Contains(i.ItemId)).ToDictionaryAsync(i => i.ItemId, ct);
+        var now = Now;
+        var lowest = await db.Listings.AsNoTracking().Where(l => ids.Contains(l.ItemId) && l.Status == ListingStatus.Active && l.ExpiresAtUtc > now)
+            .GroupBy(l => new { l.ItemId, l.Quality }).Select(g => new { g.Key.ItemId, g.Key.Quality, Min = g.Min(l => l.UnitPrice) }).ToListAsync(ct);
+
+        var items = stacks.Select(s =>
+        {
+            if (!catalog.TryGetValue(s.ItemId, out var item))
+                return new SellableItemDto(s.ItemId, s.ItemId, "", s.Quality, s.Count, false, 0, 0, 0, null, 0);
+            var (min, max) = CatalogPricing.PriceRange(item, settings);
+            long? low = lowest.FirstOrDefault(l => l.ItemId == s.ItemId && l.Quality == s.Quality)?.Min;
+            // Suggest the cheapest current offer (so it sells), else the reference price, always inside the allowed range.
+            long suggested = Math.Clamp(low ?? CatalogPricing.ReferencePrice(item), min, max);
+            return new SellableItemDto(item.ItemId, item.NameOverride ?? item.DisplayName, item.Category, s.Quality, s.Count,
+                CatalogPricing.IsTradeable(item), min, max, suggested, low, item.IconVersion);
+        })
+        .OrderByDescending(i => i.Tradeable).ThenBy(i => i.ItemName).ThenBy(i => i.Quality).ToList();
+        return new SellableDto(true, save.UpdatedAtUtc, gameOnline, balance, settings.ListingFeePercent, settings.SalesTaxPercent, settings.ListingHours,
+            active, settings.MaxActiveListings, items);
     }
 
     public async Task<ServiceResult<CreateListingResponse>> CreateAsync(Guid sellerId, CreateListingRequest request, CancellationToken ct)
@@ -250,8 +301,11 @@ public sealed class MarketService(GameDbContext db, EconomyService economy, Time
         var rows = await db.Trades.AsNoTracking().Where(t => t.BuyerId == accountId || t.SellerId == accountId)
             .OrderByDescending(t => t.CreatedAtUtc).Take(100).ToListAsync(ct);
         var names = await NamesAsync(rows.Select(r => r.ItemId), ct);
+        var otherIds = rows.Select(t => t.BuyerId == accountId ? t.SellerId : t.BuyerId).Distinct().ToList();
+        var others = await db.Accounts.AsNoTracking().Where(a => otherIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Username, ct);
         return rows.Select(t => new TradeDto(t.Id, t.ItemId, names.GetValueOrDefault(t.ItemId, t.ItemId), t.Quality, t.Quantity,
-            t.UnitPrice, t.Total, t.Tax, t.BuyerId == accountId, t.CreatedAtUtc)).ToList();
+            t.UnitPrice, t.Total, t.Tax, t.BuyerId == accountId, t.CreatedAtUtc,
+            others.GetValueOrDefault(t.BuyerId == accountId ? t.SellerId : t.BuyerId))).ToList();
     }
 
     // ---------- Farm reset (new game) ----------
@@ -301,12 +355,26 @@ public sealed class MarketService(GameDbContext db, EconomyService economy, Time
         var items = await db.CatalogItems.AsNoTracking().Where(i => itemIds.Contains(i.ItemId)).ToDictionaryAsync(i => i.ItemId, ct);
         var sellerIds = rows.Select(r => r.SellerId).Distinct().ToList();
         var sellers = await db.Accounts.AsNoTracking().Where(a => sellerIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Username, ct);
+        // Sales figures only for the viewer's own listings.
+        var ownIds = rows.Where(l => viewer == l.SellerId).Select(l => l.Id).ToList();
+        var trades = ownIds.Count == 0 ? [] : await db.Trades.AsNoTracking().Where(t => ownIds.Contains(t.ListingId))
+            .Join(db.Accounts, t => t.BuyerId, a => a.Id, (t, a) => new { t.ListingId, t.Quantity, t.Total, t.Tax, t.CreatedAtUtc, Buyer = a.Username })
+            .ToListAsync(ct);
+        var byListing = trades.GroupBy(t => t.ListingId).ToDictionary(g => g.Key);
         return rows.Select(l =>
         {
             items.TryGetValue(l.ItemId, out var item);
-            return new ListingDto(l.Id, sellers.GetValueOrDefault(l.SellerId, "?"), viewer == l.SellerId, l.ItemId,
+            var dto = new ListingDto(l.Id, sellers.GetValueOrDefault(l.SellerId, "?"), viewer == l.SellerId, l.ItemId,
                 item?.DisplayName ?? l.ItemId, item?.Category ?? "", l.Quality, l.Quantity, l.Remaining, l.UnitPrice,
                 l.Status.ToString(), l.CreatedAtUtc, l.ExpiresAtUtc);
+            if (viewer != l.SellerId) return dto;
+            var sales = byListing.TryGetValue(l.Id, out var g) ? g.ToList() : [];
+            return dto with
+            {
+                Sold = sales.Sum(t => t.Quantity), Earned = sales.Sum(t => t.Total - t.Tax), TaxPaid = sales.Sum(t => t.Tax), FeePaid = l.FeePaid,
+                LastSoldAtUtc = sales.Count > 0 ? sales.Max(t => t.CreatedAtUtc) : null, ClosedAtUtc = l.ClosedAtUtc,
+                Buyers = sales.Select(t => t.Buyer).Distinct().ToList(),
+            };
         }).ToList();
     }
 

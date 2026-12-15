@@ -28,6 +28,7 @@ const ROUTES = {
   '/audit': { page: audit, title: 'Log Audit', auth: 'admin' },
   '/keamanan': { page: security, title: 'Keamanan Akun', auth: 'login' },
   '/pengurus/laporan': { page: staff.reports, title: 'Laporan Forum', auth: 'staff' },
+  '/pengurus/laporan-stream': { page: staff.socialReports, title: 'Laporan Stream & Pesan', auth: 'staff' },
   '/pengurus/artikel': { page: staff.articles, title: 'Artikel', auth: 'staff' },
   '/pengurus/artikel/edit': { page: staff.articleEditor, title: 'Sunting Artikel', auth: 'staff' },
   '/pengurus/media': { page: staff.media, title: 'Media', auth: 'staff' },
@@ -109,13 +110,33 @@ function renderChrome(path, route) {
   const isAdmin = api.isAdmin(), isOwner = api.isOwner();
   const allowed = (who) => who === 'staff' || (who === 'admin' && isAdmin) || (who === 'owner' && isOwner);
   const active = (p) => p === path || (p !== '/' && p !== '/admin' && path.startsWith(p + '/'));
-  mount(sideNav, admin.SECTIONS.map(([label, items]) => {
+  // Each group folds open and closed; the choice is remembered, and the group of the open page always shows.
+  const closed = readClosedGroups();
+  mount(sideNav, admin.SECTIONS.map(([label, items], index) => {
     const visible = items.filter(([, , who]) => allowed(who));
     if (!visible.length) return null;
-    return h('div', { class: 'pnl-group' },
-      h('div', { class: 'pnl-group-label' }, label),
-      visible.map(([p, text, , ico]) => h('a', { href: '#' + p, class: `pnl-link${active(p) ? ' active' : ''}`, 'aria-current': active(p) ? 'page' : null },
-        icon(ico, { size: 19 }), h('span', null, text))));
+    const hasActive = visible.some(([p]) => active(p));
+    const open = hasActive || !closed.has(label);
+    const listId = `pnl-group-${index}`;
+    const list = h('div', { class: 'pnl-group-items', id: listId },
+      h('div', { class: 'pnl-group-inner' },
+        visible.map(([p, text, , ico]) => h('a', { href: '#' + p, class: `pnl-link${active(p) ? ' active' : ''}`, 'aria-current': active(p) ? 'page' : null, tabindex: open ? null : '-1' },
+          icon(ico, { size: 19 }), h('span', null, text)))));
+    const toggle = h('button', { type: 'button', class: 'pnl-group-toggle', 'aria-expanded': String(open), 'aria-controls': listId },
+      h('span', { class: 'pnl-group-name' }, label),
+      h('span', { class: 'pnl-group-count', 'aria-hidden': 'true' }, String(visible.length)),
+      icon('chevron', { size: 16, cls: 'ico-svg pnl-chevron' }));
+    const group = h('div', { class: `pnl-group${open ? ' open' : ''}${hasActive ? ' has-active' : ''}` }, toggle, list);
+    toggle.addEventListener('click', () => {
+      const nowOpen = !group.classList.contains('open');
+      group.classList.toggle('open', nowOpen);
+      toggle.setAttribute('aria-expanded', String(nowOpen));
+      list.querySelectorAll('a').forEach(a => nowOpen ? a.removeAttribute('tabindex') : a.setAttribute('tabindex', '-1'));
+      const set = readClosedGroups();
+      if (nowOpen) set.delete(label); else set.add(label);
+      localStorage.setItem(CLOSED_KEY, JSON.stringify([...set]));
+    });
+    return group;
   }));
 
   const acc = api.getAccount();
@@ -123,6 +144,11 @@ function renderChrome(path, route) {
     h('div', { class: 'pnl-avatar', 'aria-hidden': 'true' }, acc.username.slice(0, 1).toUpperCase()),
     h('div', { class: 'pnl-user-text' }, h('strong', null, acc.username), roleBadge(acc.role)),
     h('button', { class: 'pnl-logout', type: 'button', title: 'Keluar', 'aria-label': 'Keluar', onclick: logout }, icon('logout', { size: 20 })));
+}
+
+const CLOSED_KEY = 'np.panel.closedGroups';
+function readClosedGroups() {
+  try { return new Set(JSON.parse(localStorage.getItem(CLOSED_KEY) || '[]')); } catch { return new Set(); }
 }
 
 function openSide() { side.classList.add('open'); scrim.hidden = false; burger.setAttribute('aria-expanded', 'true'); }
@@ -364,11 +390,12 @@ const ACTIONS = {
   staff_login: 'Login pengurus', staff_login_failed: 'Login pengurus gagal', reauth_failed: 'Konfirmasi sandi gagal',
   owner_created: 'Pemilik dibuat', role_change: 'Ubah peran', '2fa_enable': '2 langkah dipasang', '2fa_disable': '2 langkah dilepas',
   '2fa_reset': '2 langkah direset', '2fa_recovery_codes': 'Kode cadangan baru',
-  economy_settings: 'Pengaturan ekonomi', catalog_price: 'Ubah harga', catalog_import: 'Impor CSV',
+  economy_settings: 'Pengaturan ekonomi', catalog_price: 'Ubah harga', catalog_details: 'Atur barang', catalog_icon: 'Ganti ikon', catalog_add_new: 'Tambah barang baru', catalog_import: 'Impor CSV',
   ban: 'Blokir akun', unban: 'Buka blokir', gold_adjust: 'Ubah gold pemain', treasury_spend: 'Belanja Kas Desa', flag_resolve: 'Tanda curang selesai',
   release_create: 'Rilis dibuat', release_update: 'Rilis diubah', release_delete: 'Rilis dihapus', portal_settings: 'Pengaturan portal',
   thread_moderate: 'Moderasi thread', post_hide: 'Sembunyikan post', post_unhide: 'Tampilkan post', post_edit: 'Sunting post', post_delete: 'Hapus post',
   report_resolve: 'Laporan selesai', mute: 'Bisukan', unmute: 'Buka bisu',
+  status_delete: 'Hapus status', comment_delete: 'Hapus komentar', social_report_resolve: 'Laporan stream selesai', social_hide: 'Sembunyikan (stream/pesan)', social_unhide: 'Tampilkan (stream/pesan)',
   article_create: 'Artikel dibuat', article_update: 'Artikel diubah', article_delete: 'Artikel dihapus',
   gallery_add: 'Galeri ditambah', gallery_delete: 'Galeri dihapus', media_delete: 'Media dihapus',
   category_create: 'Kategori dibuat', category_update: 'Kategori diubah', category_delete: 'Kategori dihapus',

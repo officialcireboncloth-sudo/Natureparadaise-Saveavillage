@@ -74,7 +74,11 @@ Di VPS: `docker compose exec api dotnet NatureParadise.Api.dll create-admin --us
 
 - **Satu akun = satu kebun online.** Gold disimpan di server per akun, jadi save lama tidak boleh dimuat ulang (itu celah menggandakan barang). Online hanya ada satu slot ("Kebun Online"); manual save dan autosave menulis ke kebun yang sama.
 - **Game baru** (`POST /api/farm/reset`): gold kembali ke modal awal (10.000 G), kebun dihapus, barang di pasar ditarik, kotak surat dikosongkan. Hanya sekali per 24 jam.
-- **Harga** diambil dari CSV data sheet (`Items.csv`, `Settings/Shops.csv`, `Schedules/CafeMenu.csv`). Admin bisa mengubah harga dari website atau mengimpor ulang CSV. Build game memakai harga dari server; di Editor perbedaan hanya dicatat di Console.
+- **Harga** diambil dari CSV data sheet (`Items.csv`, `Settings/Shops.csv`, `Schedules/CafeMenu.csv`). Admin bisa mengubah harga dari panel (`/admin/#/admin/katalog`) atau mengimpor ulang CSV.
+- **Atur barang dari panel** (klik nama barang di Katalog Harga): nama dan deskripsi di game, ikon (upload gambar, disimpan 128×128 PNG), dijual/tidak di toko, dan batas beli per pemain per hari (reset tengah malam WIB). Impor CSV menimpa harga tetapi tidak menyentuh pengaturan ini. Server ikut menolak pembelian barang yang tidak dijual atau melewati batas harian.
+- **Sampai ke game tanpa build ulang:** game mengunduh katalog saat login, lalu mengecek versinya tiap menit dan saat toko dibuka; kalau berubah, katalog diunduh lagi. Ikon yang diupload disimpan di folder data game per versi. Di Editor nilai asli aset dikembalikan saat Play mode berhenti.
+- **Ikon bawaan di website** adalah salinan ikon game di `wwwroot/img/items/`. Setelah ikon di Unity berubah, jalankan `powershell -ExecutionPolicy Bypass -File Server/tools/Export-ItemIcons.ps1`.
+- **Harga khusus toko** di `Settings/Shops.csv` (mis. Minimarket) tetap dipakai toko itu; ubah di data sheet lalu impor ulang.
 - **Setiap perubahan gold** dikirim game dengan alasan (`shop_buy`, `sell_shop`, `shipping`, `quest_reward`, `building`, …), item dan jumlahnya, dengan id unik supaya tidak terhitung dua kali. Server menolak:
   - belanja kalau gold tidak cukup atau harga di bawah harga katalog;
   - penjualan di atas harga katalog tertinggi (bintang tertinggi);
@@ -86,7 +90,11 @@ Di VPS: `docker compose exec api dotnet NatureParadise.Api.dll create-admin --us
 
 ## Pasar Online dan Kas Desa
 
-- **Pasang barang** hanya dari game. Server mengambil barang langsung dari save kebun di server (escrow), jadi barang tidak bisa dijual sambil tetap disimpan.
+- **Pasang barang** dari game, atau dari portal (**Barang Saya** → "Jual barang dari tas", tombol **+ Jual barangku** di Pasar). Server mengambil barang langsung dari save kebun di server (escrow), jadi barang tidak bisa dijual sambil tetap disimpan.
+  - `GET /api/market/sellable` memberi isi tas di save server beserta rentang harga, harga saran (termurah di pasar, atau harga acuan) dan biaya.
+  - Dari portal, menjual ditolak (`409 game_running`) selama game memakai akun itu (permintaan dari game dalam 10 menit terakhir). Game yang terbuka masih memegang isi tas lama, dan save berikutnya akan ditolak lalu pemain dikembalikan ke login.
+  - Barang Saya menunjukkan untuk tiap jualan: jumlah terjual, uang yang **sudah masuk ke dompet** (setelah pajak), pajak, biaya pasang, nama pembeli, dan sisa yang dikirim ke Kotak Surat. Di atasnya ada "Penjualan terbaru" dan jumlah uang masuk 7 hari. Angka ini hanya terlihat oleh penjualnya. Riwayat → Transaksi Pasar punya kolom "Dengan" (pembeli/penjual).
+  - Data uji: `py Server/tools/seed-pasar-uji.py [url]` membuat `petani_uji` (tas penuh, plus riwayat jual: terjual habis, sebagian, dibatalkan dengan sisa, dibatalkan tanpa terjual, masih tayang), `peternak_uji` (memasang telur) dan `pembeli_uji` (yang membeli). Bisa dijalankan ulang. Hanya untuk server lokal.
 - **Harga per item:** 50–300% dari harga acuan katalog.
 - **Biaya pasang:** 1% (minimal 1 G).
 - **Pajak penjualan:** 5%, dipotong dari hasil penjual.
@@ -99,6 +107,22 @@ Di VPS: `docker compose exec api dotnet NatureParadise.Api.dll create-admin --us
 
 ## Portal Desa
 
+- **Tampilan:** tema hijau lembut dengan menu di samping kiri (`wwwroot/css/desa.css`), hanya untuk portal pemain; panel pengurus tetap memakai `app.css`. Avatar warga digambar sebagai SVG (12 pilihan). Animasi dimatikan untuk pengguna yang memilih "kurangi gerakan" di sistemnya.
+- **Beranda (setelah masuk):** tab **Untukmu** (semua kabar), **Mengikuti** (kabar sendiri dan pemain yang diikuti) dan **Disimpan**.
+  - Status sampai 500 karakter, bisa dengan **Foto Gameplay** (PNG/JPG/WebP maks. 2 MB, dicek dari isi file, 10 foto per hari) dan tanda **Ajak Main** (pemain lain bisa langsung menekan "Ikut main" untuk mengirim pesan).
+  - Suka, komentar, **Bagikan** (tautan `#/status/{id}`) dan **Simpan**.
+  - Kolom kanan: cari pemain, **Teman Online** (pemain yang diikuti; online = aktif di portal/game 5 menit terakhir, atau baru menyimpan save game), **Koleksi Pemain** (peliharaan, rekor ikan di Buku Ikan, jenis ikan, jenis hasil panen, alat, hasil panen mutasi), **Tantangan Mingguan** (satu tantangan per minggu, mulai Senin 00:00 WIB, dihitung dari riwayat jual di dompet atau status di Stream) dan Kabar Desa.
+  - Menulis status/komentar mengikuti aturan forum (ban, bisu, akun baru), jeda 30 detik antar status dan 5 detik antar komentar.
+  - Pemilik status boleh menghapus komentar di statusnya. Status, komentar, dan pesan bisa dilaporkan; pengurus menanganinya di panel → **Laporan Stream & Pesan**.
+- **Kotak Surat (`#/kotak-surat`):** ada di menu samping. Angkanya menghitung kiriman **baru** yang belum dilihat, dan hilang setelah halaman Kotak Surat dibuka (tersimpan per akun di browser). Barangnya tetap ada di Kotak Surat sampai diambil di game. Di web hanya bisa dilihat. Barang diambil di game: tombol **Pasar Online** (kanan atas) → tab **Kotak Surat** → **Ambil ke tas**. Petunjuk ini sama di semua tempat (`mailHowTo()` di `ui.js`).
+- **Teman (`#/teman`):** daftar yang diikuti dan pengikut. **Notifikasi** masih halaman "segera hadir".
+- **Profil warga (`#/warga/{nama}`):** avatar pixel (12 pilihan), bio, level desa, hari bermain, level memancing, rumah, tas, quest, gold, hewan ternak & peliharaan, level alat, isi tas. Data dibaca dari save cloud terbaru, jadi game tidak perlu diubah.
+  - Pemain mengatur sendiri: profil terlihat semua warga atau tertutup, dan bagian mana yang tampil (progres, gold, hewan, isi tas).
+  - **Pernikahan** baru wadahnya: selalu "Lajang" sampai sistemnya ada di game (field `marriage` di API).
+- **Pesan pribadi (`#/pesan`):** chat antar pemain, muncul langsung lewat long-poll (`/api/chat/updates`, menunggu sampai 25 detik). Ada lencana belum dibaca di menu, blokir pemain, dan pengaturan "boleh dikirimi pesan". Maksimal 20 pesan per menit. Pesan pribadi hanya bisa dilihat pengurus bila dilaporkan penerimanya.
+- **Grup diskusi (`#/pesan/grup/{id}`):** tombol **Grup baru** di halaman Pesan. Grup punya nama, ikon, dan sampai 50 anggota (minimal satu pemain lain saat dibuat). Grup tampil di daftar Pesan bersama chat pribadi, dengan angka belum dibaca. Semua anggota boleh menambah pemain. Hanya pembuat grup (pengelola) yang boleh mengganti nama atau ikon, mengeluarkan anggota, dan menghapus grup. Siapa pun boleh keluar; bila pengelola keluar, anggota terlama menjadi pengelola, dan grup kosong terhapus. Pemain yang diblokir, yang memblokir kamu, yang dilarang, atau yang menutup pesan tidak bisa ditambahkan. Pesan dari pemain yang kamu blokir tersembunyi. Anggota bisa melaporkan pesan grup (jenis laporan `groupmessage`). Batas 20 pesan per menit berlaku untuk pesan pribadi dan grup sekaligus. Satu pemain bisa mengelola paling banyak 10 grup.
+  - Data uji: `py Server/tools/seed-grup-uji.py [url] [namamu…]` (setelah `seed-pasar-uji.py`) membuat grup *Petani Kubis Desa* dan *Jual Beli Hasil Ternak* berisi akun uji, dan menambahkan akunmu bila namanya disebut.
+- **Cache:** file JS/CSS/HTML dikirim dengan `Cache-Control: no-cache`, jadi pemain selalu memakai versi terbaru setelah update; font dan ikon di-cache 1 hari.
 - **Peran:** Player, Moderator, Admin, Pemilik (lihat "Tingkatan dan keamanan pengurus"). Kalau peran diubah, semua sesi orang itu langsung keluar.
 - **Forum:** kategori awal Pengumuman (hanya pengurus yang bisa membuat thread), Umum, Tips & Trik, Laporan Bug (dengan status baru/dicek/diperbaiki/ditolak), Saran, Pasar & Dagang.
   - Postingan bisa disunting 15 menit, dihapus, disukai dan dilaporkan.
@@ -134,7 +158,9 @@ Semua error memakai format problem details dengan field `code` (untuk logika cli
 | GET | `/api/account/me` | ✔ | Data akun |
 | GET | `/api/saves`, `/api/saves/{slot}` | ✔ | Daftar / isi save |
 | PUT, DELETE | `/api/saves/{slot}` | ✔ | `{expectedVersion, data}` / hapus |
-| GET | `/api/catalog` | – | Katalog harga (versi, harga beli/jual/bintang, rentang harga pasar) |
+| GET | `/api/catalog` | – | Katalog harga (versi, harga beli/jual/bintang, rentang harga pasar, nama/deskripsi/ikon/aturan toko dari admin) |
+| GET | `/api/catalog/{itemId}/icon?v=` | – | Ikon yang diupload admin (PNG) |
+| GET | `/api/wallet/shop-today` | Login | Jumlah yang sudah dibeli hari ini untuk barang berbatas harian |
 | GET | `/api/economy/settings` | – | Pajak, biaya, rentang harga, masa tayang |
 | GET | `/api/treasury` | – | Saldo dan riwayat Kas Desa |
 | GET | `/api/wallet`, `/api/wallet/history` | ✔ | Saldo (+ Kas Desa) / riwayat |
@@ -152,11 +178,16 @@ Semua error memakai format problem details dengan field `code` (untuk logika cli
 | GET | `/api/forum/categories`, `/api/forum/categories/{slug}/threads`, `/api/forum/threads/{id}`, `/api/forum/recent` | – | Baca forum |
 | POST, PUT, DELETE | `/api/forum/categories/{slug}/threads`, `/api/forum/threads/{id}/posts`, `/api/forum/posts/{id}` (+ `/like`, `/report`) | ✔ | Tulis forum |
 | GET | `/api/profiles/{username}` | – | Profil publik (tanpa email) |
+| GET, POST, DELETE | `/api/stream` (`?feed=all\|following\|saved&before=&author=`; POST JSON `{body, mood, kind}` atau form dengan `image`), `/api/stream/{id}`, `/api/stream/{id}/like` (PUT), `/api/stream/{id}/save` (PUT), `/api/stream/{id}/comments`, `/api/stream/comments/{id}` | ✔ | Stream Desa |
+| POST | `/api/social/reports` | ✔ | `{targetType: status\|comment\|message, targetId, reason, note}` |
+| GET, PUT | `/api/players?q=`, `/api/players/{username}`, `/api/players/me/settings`, `/api/players/{username}/follow` (PUT), `/api/players/me/friends`, `/api/players/me/home` | ✔ | Cari warga, profil dari save, privasi, ikuti, teman, kolom kanan Beranda |
+| GET, POST, PUT | `/api/chat/conversations`, `/api/chat/with/{username}` (+ `/read`), `/api/chat/updates?after=&unread=&wait=&groupAfter=`, `/api/chat/blocks/{username}` | ✔ | Pesan pribadi dan blokir. `unread` di updates termasuk pesan grup; `groupLatestId` berubah bila ada yang baru di grup |
+| GET, POST, PUT, DELETE | `/api/chat/groups`, `/api/chat/groups/{id}` (`?before=`), `/{id}/messages`, `/{id}/read`, `/{id}/members`, `/{id}/members/{username}` | ✔ | Grup diskusi: buat, baca, kirim, tambah/keluarkan anggota (keluar = hapus diri sendiri), ganti nama, hapus |
 | GET | `/api/fish`, `/api/fish/records`, `/api/fish/mine` | –/✔ | Buku Ikan |
 | GET | `/api/releases`, `/api/releases/latest`, `/api/game/version-check?version=` | – | Download dan cek versi |
-| * | `/api/staff/...` | Moderator/Admin | `articles`, `media`, `gallery`, `forum/threads/{id}`, `forum/posts/{id}/hide`, `forum/reports`, `forum/mute/{accountId}`, `moderation-log` |
+| * | `/api/staff/...` | Moderator/Admin | `articles`, `media`, `gallery`, `forum/threads/{id}`, `forum/posts/{id}/hide`, `forum/reports`, `forum/mute/{accountId}`, `moderation-log`, `social/reports`, `social/reports/{id}/resolve`, `social/{status\|comment\|message}/{id}/hidden` |
 | * | `/api/auth/login/2fa`, `/api/auth/reauth`, `/api/account/2fa/...`, `/api/admin-setup` | lihat keamanan pengurus | login 2 langkah, konfirmasi ulang, pasang/lepas 2 langkah, setup Pemilik |
-| * | `/api/admin/...` | Admin/Pemilik | `dashboard`, `team`, `audit`, `audit/actions`, `accounts/{id}/reset-2fa` (Pemilik),  `releases`, `portal-settings`, `accounts/{id}/role`, `forum/categories`, `stats`, `settings`, `catalog`, `catalog/import`, `accounts`, `accounts/{id}/ban`, `accounts/{id}/adjust`, `flags`, `flags/{id}/resolve`, `ledger`, `treasury/spend` |
+| * | `/api/admin/...` | Admin/Pemilik | `dashboard`, `team`, `audit`, `audit/actions`, `accounts/{id}/reset-2fa` (Pemilik),  `releases`, `portal-settings`, `accounts/{id}/role`, `forum/categories`, `stats`, `settings`, `catalog`, `catalog/{id}/details`, `catalog/{id}/icon` (PUT/DELETE), `catalog/import`, `accounts`, `accounts/{id}/ban`, `accounts/{id}/adjust`, `flags`, `flags/{id}/resolve`, `ledger`, `treasury/spend` |
 
 ## Aturan keamanan
 

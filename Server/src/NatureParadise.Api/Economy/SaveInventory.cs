@@ -10,6 +10,23 @@ namespace NatureParadise.Api.Economy;
 /// </summary>
 public static class SaveInventory
 {
+    /// <summary>Every item stack in the bag, merged per item and quality.</summary>
+    public static List<(string ItemId, int Quality, int Count)> Stacks(string saveJson)
+    {
+        JsonArray? slots;
+        try { slots = Slots(JsonNode.Parse(saveJson)); }
+        catch (JsonException) { return []; }
+        if (slots == null) return [];
+        return slots.OfType<JsonObject>()
+            .Select(s => (Id: s["itemId"] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null,
+                Quality: s["qualityStars"] is JsonValue q && q.GetValueKind() == JsonValueKind.Number ? q.GetValue<int>() : 0,
+                Count: s["count"] is JsonValue c && c.GetValueKind() == JsonValueKind.Number ? c.GetValue<int>() : 0))
+            .Where(s => !string.IsNullOrEmpty(s.Id) && s.Count > 0)
+            .GroupBy(s => (s.Id!, s.Quality))
+            .Select(g => (g.Key.Item1, g.Key.Quality, g.Sum(s => s.Count)))
+            .ToList();
+    }
+
     public static int Count(string saveJson, string itemId, int quality)
     {
         var slots = Slots(JsonNode.Parse(saveJson));

@@ -46,7 +46,13 @@ public static class FishEndpoints
 
         // Biggest catch per species across all farms. Reading every save is not free, so cache it.
         app.MapGet("/api/fish/records", async (GameDbContext db, IMemoryCache cache, CancellationToken ct) =>
-            Results.Ok(await cache.GetOrCreateAsync(RecordsCacheKey, async entry =>
+            Results.Ok(await RecordsAsync(db, cache, ct)));
+
+        return app;
+    }
+
+    public static async Task<List<FishRecordDto>> RecordsAsync(GameDbContext db, IMemoryCache cache, CancellationToken ct) =>
+            (await cache.GetOrCreateAsync(RecordsCacheKey, async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
                 var records = new Dictionary<string, FishRecordDto>();
@@ -58,10 +64,7 @@ public static class FishEndpoints
                         if (caught.LargestSizeCm > 0 && (!records.TryGetValue(caught.FishId, out var best) || caught.LargestSizeCm > best.SizeCm))
                             records[caught.FishId] = new FishRecordDto(caught.FishId, save.Username, caught.LargestSizeCm);
                 return records.Values.OrderBy(r => r.FishId).ToList();
-            })));
-
-        return app;
-    }
+            }))!;
 
     public static async Task<List<FishCaughtDto>> CollectionAsync(GameDbContext db, Guid accountId, CancellationToken ct)
     {

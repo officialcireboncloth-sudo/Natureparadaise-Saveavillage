@@ -10,6 +10,7 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<CloudSave> CloudSaves => Set<CloudSave>();
     public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
+    public DbSet<CatalogIcon> CatalogIcons => Set<CatalogIcon>();
     public DbSet<ShopPriceOverride> ShopPriceOverrides => Set<ShopPriceOverride>();
     public DbSet<CafeOffer> CafeOffers => Set<CafeOffer>();
     public DbSet<EconomySettings> EconomySettings => Set<EconomySettings>();
@@ -28,6 +29,19 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     public DbSet<ForumPost> ForumPosts => Set<ForumPost>();
     public DbSet<ForumLike> ForumLikes => Set<ForumLike>();
     public DbSet<ForumReport> ForumReports => Set<ForumReport>();
+    public DbSet<StatusPost> StatusPosts => Set<StatusPost>();
+    public DbSet<StatusComment> StatusComments => Set<StatusComment>();
+    public DbSet<StatusLike> StatusLikes => Set<StatusLike>();
+    public DbSet<StatusBookmark> StatusBookmarks => Set<StatusBookmark>();
+    public DbSet<PlayerFollow> PlayerFollows => Set<PlayerFollow>();
+    public DbSet<PlayerProfile> PlayerProfiles => Set<PlayerProfile>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
+    public DbSet<ChatGroup> ChatGroups => Set<ChatGroup>();
+    public DbSet<ChatGroupMember> ChatGroupMembers => Set<ChatGroupMember>();
+    public DbSet<GroupMessage> GroupMessages => Set<GroupMessage>();
+    public DbSet<PlayerBlock> PlayerBlocks => Set<PlayerBlock>();
+    public DbSet<SocialReport> SocialReports => Set<SocialReport>();
     public DbSet<AuditLog> AuditLog => Set<AuditLog>();
     public DbSet<StaffRecoveryCode> RecoveryCodes => Set<StaffRecoveryCode>();
     /// <summary>Data Protection keys (encrypt two-step secrets); kept in the database so they survive redeploys.</summary>
@@ -88,6 +102,13 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
             e.Property(i => i.Category).HasMaxLength(40);
             e.Property(i => i.SellPricesByStars).HasMaxLength(80);
             e.Property(i => i.MutationSourceItemId).HasMaxLength(80);
+            e.Property(i => i.NameOverride).HasMaxLength(Economy.CatalogLimits.NameLength);
+            e.Property(i => i.DescriptionOverride).HasMaxLength(Economy.CatalogLimits.DescriptionLength);
+        });
+        model.Entity<CatalogIcon>(e =>
+        {
+            e.HasKey(i => i.ItemId);
+            e.Property(i => i.ItemId).HasMaxLength(80);
         });
         model.Entity<ShopPriceOverride>(e =>
         {
@@ -240,6 +261,117 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
             e.HasIndex(r => new { r.ResolvedAtUtc, r.CreatedAtUtc });
             e.HasIndex(r => new { r.PostId, r.ReporterId }).IsUnique();
             e.HasOne<ForumPost>().WithMany().HasForeignKey(r => r.PostId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<StatusPost>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.Body).HasMaxLength(Social.SocialLimits.StatusLength).IsRequired();
+            e.Property(p => p.Mood).HasMaxLength(20);
+            e.Property(p => p.Kind).HasMaxLength(10).IsRequired();
+            e.HasIndex(p => p.CreatedAtUtc);
+            e.HasIndex(p => new { p.AuthorId, p.CreatedAtUtc });
+            e.HasOne<Account>().WithMany().HasForeignKey(p => p.AuthorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<StatusComment>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Body).HasMaxLength(Social.SocialLimits.CommentLength).IsRequired();
+            e.HasIndex(c => new { c.StatusId, c.CreatedAtUtc });
+            e.HasIndex(c => new { c.AuthorId, c.CreatedAtUtc });
+            e.HasOne<StatusPost>().WithMany().HasForeignKey(c => c.StatusId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(c => c.AuthorId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        model.Entity<StatusLike>(e =>
+        {
+            e.HasKey(l => new { l.StatusId, l.AccountId });
+            e.HasOne<StatusPost>().WithMany().HasForeignKey(l => l.StatusId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<StatusBookmark>(e =>
+        {
+            e.HasKey(b => new { b.AccountId, b.StatusId });
+            e.HasIndex(b => new { b.AccountId, b.CreatedAtUtc });
+            e.HasOne<StatusPost>().WithMany().HasForeignKey(b => b.StatusId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<PlayerFollow>(e =>
+        {
+            e.HasKey(f => new { f.FollowerId, f.FolloweeId });
+            e.HasIndex(f => f.FolloweeId);
+            e.HasOne<Account>().WithMany().HasForeignKey(f => f.FollowerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(f => f.FolloweeId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        model.Entity<PlayerProfile>(e =>
+        {
+            e.HasKey(p => p.AccountId);
+            e.Property(p => p.Bio).HasMaxLength(Social.SocialLimits.BioLength);
+            e.HasOne<Account>().WithOne().HasForeignKey<PlayerProfile>(p => p.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<Conversation>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.HasIndex(c => new { c.LowId, c.HighId }).IsUnique();
+            e.HasIndex(c => new { c.HighId, c.LastMessageAtUtc });
+            e.HasIndex(c => new { c.LowId, c.LastMessageAtUtc });
+        });
+
+        model.Entity<DirectMessage>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.Property(m => m.Body).HasMaxLength(Social.SocialLimits.MessageLength).IsRequired();
+            e.HasIndex(m => new { m.ConversationId, m.Id });
+            e.HasIndex(m => new { m.RecipientId, m.ReadAtUtc });
+            e.HasIndex(m => new { m.SenderId, m.CreatedAtUtc });
+            e.HasOne<Conversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<ChatGroup>(e =>
+        {
+            e.HasKey(g => g.Id);
+            e.Property(g => g.Name).HasMaxLength(Social.GroupLimits.NameLength).IsRequired();
+            e.Property(g => g.Icon).HasMaxLength(16).IsRequired();
+            e.HasIndex(g => g.OwnerId);
+        });
+
+        model.Entity<ChatGroupMember>(e =>
+        {
+            e.HasKey(m => new { m.GroupId, m.AccountId });
+            e.HasIndex(m => m.AccountId);
+            e.HasOne<ChatGroup>().WithMany().HasForeignKey(m => m.GroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(m => m.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<GroupMessage>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.Property(m => m.Body).HasMaxLength(Social.SocialLimits.MessageLength).IsRequired();
+            e.Property(m => m.Kind).HasMaxLength(10).IsRequired();
+            e.HasIndex(m => new { m.GroupId, m.Id });
+            e.HasIndex(m => new { m.SenderId, m.CreatedAtUtc });
+            e.HasOne<ChatGroup>().WithMany().HasForeignKey(m => m.GroupId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<PlayerBlock>(e =>
+        {
+            e.HasKey(b => new { b.BlockerId, b.BlockedId });
+            e.HasIndex(b => b.BlockedId);
+        });
+
+        model.Entity<SocialReport>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.TargetType).HasMaxLength(10).IsRequired();
+            e.Property(r => r.TargetId).HasMaxLength(40).IsRequired();
+            e.Property(r => r.Reason).HasMaxLength(20).IsRequired();
+            e.Property(r => r.Note).HasMaxLength(300);
+            e.Property(r => r.Resolution).HasMaxLength(200);
+            e.HasIndex(r => new { r.ResolvedAtUtc, r.CreatedAtUtc });
+            e.HasIndex(r => new { r.TargetType, r.TargetId, r.ReporterId }).IsUnique();
         });
 
         model.Entity<AuditLog>(e =>

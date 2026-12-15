@@ -74,7 +74,7 @@ public sealed class EconomyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var spend = Tx(-50, "shop_buy", "item.seed", 10);
         var result = await Send(http,
             Tx(800, "sell_shop", "item.milk", 2),
-            Tx(900, "sell_shop", "item.milk", 2),
+            Tx(1_700, "sell_shop", "item.milk", 2),   // above 5★ (2 × 800)
             Tx(121, "sell_shop", "item.apple_fruit", 1),
             spend,
             Tx(50, "refund", refId: spend.ClientTxId),
@@ -84,6 +84,26 @@ public sealed class EconomyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("refund_duplicate", result.Results[5].Code);
         Assert.Equal("reason_not_allowed", result.Results[6].Code);
         Assert.Equal(10_000 + 800 + 121, result.Balance);
+    }
+
+    [Fact]
+    public async Task Sale_ceiling_follows_the_game_quality_star_rules_per_category()
+    {
+        var http = await Player("bintang_lima");
+        var result = await Send(http,
+            Tx(24, "sell_shop", "item.spinach", 1),              // crop 12 G, 5★ = 2×
+            Tx(25, "sell_shop", "item.spinach", 1),
+            Tx(180, "sell_market_stand", "item.egg", 1),         // animal product 100 G, 5★ = 1.8×
+            Tx(181, "sell_market_stand", "item.egg", 1),
+            Tx(121, "shipping", "item.apple_fruit", 1),          // star prices from the sheet: 5★ = 121
+            Tx(122, "shipping", "item.apple_fruit", 1),
+            Tx(363, "sell_shop", "item.apple_fruit_mutation", 1), // mutation = 3× the source's best
+            Tx(364, "sell_shop", "item.apple_fruit_mutation", 1),
+            Tx(432, "sell_shop", "item.lake_bass", 1),           // fish 120 G × 4★ (1.8) × jumbo (2)
+            Tx(433, "sell_shop", "item.lake_bass", 1));
+        Assert.Equal([true, false, true, false, true, false, true, false, true, false], result.Results.Select(r => r.Accepted));
+        Assert.All(result.Results.Where(r => !r.Accepted), r => Assert.Equal("price_mismatch", r.Code));
+        Assert.Equal(10_000 + 24 + 180 + 121 + 363 + 432, result.Balance);
     }
 
     [Fact]
@@ -119,6 +139,35 @@ public sealed class EconomyTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Player_can_sell_own_bag_items_from_the_portal_while_the_game_is_closed()
+    {
+        var web = await Player("jual_web", "web");
+        await web.PutAsJsonAsync("/api/saves/1", new SaveWriteRequest(0, FarmSave(("item.milk", 7, 0, 4), ("item.milk", 2, 3, 5), ("item.egg", 3, 0, 6))));
+
+        var sellable = (await web.GetFromJsonAsync<SellableDto>("/api/market/sellable"))!;
+        Assert.True(sellable.HasSave);
+        Assert.False(sellable.GameOnline);
+        var milk = sellable.Items.Single(i => i.ItemId == "item.milk" && i.Quality == 0);
+        Assert.Equal(7, milk.Count);
+        Assert.True(milk.Tradeable);
+        Assert.InRange(milk.SuggestedPrice, milk.MinPrice, milk.MaxPrice);
+        Assert.Equal(2, sellable.Items.Single(i => i.ItemId == "item.milk" && i.Quality == 3).Count);
+
+        var created = await web.PostAsJsonAsync("/api/market/listings", new CreateListingRequest("item.milk", 0, 5, 500));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(2, (await web.GetFromJsonAsync<SellableDto>("/api/market/sellable"))!.Items.Single(i => i.ItemId == "item.milk" && i.Quality == 0).Count);
+
+        // Once the game is in use with this account, the portal stops taking items out of the save.
+        var game = factory.Authorized((await (await factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+            new { login = "jual_web", password = "Rahasia123", client = "game" })).Content.ReadFromJsonAsync<NatureParadise.Api.Auth.AuthResponse>())!.AccessToken);
+        (await game.GetAsync("/api/wallet")).EnsureSuccessStatusCode();
+        Assert.True((await web.GetFromJsonAsync<SellableDto>("/api/market/sellable"))!.GameOnline);
+        Assert.Equal("game_running", await Code(await web.PostAsJsonAsync("/api/market/listings", new CreateListingRequest("item.egg", 0, 1, 500))));
+        // The game itself may still sell.
+        Assert.Equal(HttpStatusCode.Created, (await game.PostAsJsonAsync("/api/market/listings", new CreateListingRequest("item.milk", 0, 2, 500))).StatusCode);
+    }
+
+    [Fact]
     public async Task Market_listing_escrows_save_items_and_purchase_pays_seller_minus_tax()
     {
         var seller = await Player("penjual_susu");
@@ -148,6 +197,14 @@ public sealed class EconomyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(10_000 - 1_500, (await bought.Content.ReadFromJsonAsync<BuyResponse>())!.Balance);
 
         Assert.Equal(10_000 - 25 + 1_500 - 75, (await seller.GetFromJsonAsync<BalanceDto>("/api/wallet"))!.Balance); // 5% tax
+
+        // The seller sees what was sold and how much gold already reached the wallet; buyers do not.
+        var mine = (await seller.GetFromJsonAsync<List<ListingDto>>("/api/market/listings/mine"))!.Single(l => l.Id == listing.Listing.Id);
+        Assert.Equal((3, 1_425L, 75L, 25L), (mine.Sold, mine.Earned, mine.TaxPaid, mine.FeePaid));
+        Assert.Equal(["pembeli_web"], mine.Buyers);
+        Assert.Equal(0, (await buyer.GetFromJsonAsync<List<ListingDto>>("/api/market/listings?itemId=item.milk"))!.Single(l => l.Id == listing.Listing.Id).Earned);
+        var sale = (await seller.GetFromJsonAsync<List<TradeDto>>("/api/market/trades/mine"))!.Single();
+        Assert.Equal(("pembeli_web", false), (sale.Counterparty, sale.Bought));
         var treasury = await buyer.GetFromJsonAsync<BalanceDto>("/api/wallet");
         Assert.True(treasury!.Treasury >= 100);
 

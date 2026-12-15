@@ -3,9 +3,10 @@ import * as api from './api.js';
 import {
   h, mount, clear, loading, note, errorNote, empty, pageHead, stat, table, toast, openDialog, confirmDialog, alertDialog,
   fmtGold, fmtNum, goldSpan, signedGold, fmtDateTime, fmtRemaining, stars, reasonLabel, listingStatusBadge, mailSourceBadge,
-  busy, hashFor, go, ROLE_LABELS,
+  busy, hashFor, go, ROLE_LABELS, fmtRelative, toDate, mailHowTo,
 } from './ui.js';
 import { twoFactorCard } from './portal.js';
+import { loadItemIcons, itemIconUrl } from './catalog-groups.js';
 
 const PAGE_SIZE = 30;
 
@@ -62,10 +63,9 @@ export async function home(view, ctx) {
     h('div', { class: 'grid stats' },
       stat('Saldo Gold', fmtGold(wallet.balance), { cls: 'gold', hint: 'Dompet akun Anda', href: '#/riwayat' }),
       stat('Kas Desa', fmtGold(wallet.treasury), { hint: 'Dari pajak pasar, untuk proyek desa', href: '#/kas-desa' }),
-      stat('Barang dijual', fmtNum(active), { hint: active ? 'Sedang tayang di pasar' : 'Pasang barang dari dalam game', href: '#/barang-saya' }),
+      stat('Barang dijual', fmtNum(active), { hint: active ? 'Sedang tayang di pasar' : 'Jual dari tas di halaman Barang Saya', href: '#/barang-saya' }),
       stat('Kotak Surat', fmtNum(mailCount), { hint: mailCount ? `${fmtNum(mailQty)} barang menunggu diambil di game` : 'Kosong', href: '#/kotak-surat', cls: mailCount ? 'gold' : '' })),
-    mailCount ? note('game', h('p', null, h('strong', null, `Ada ${fmtNum(mailCount)} kiriman di Kotak Surat. `),
-      'Ambil di dalam game (menu Pasar Online → Kotak Surat).')) : null,
+    mailCount ? note('game', h('div', null, h('p', null, h('strong', null, `Ada ${fmtNum(mailCount)} kiriman di Kotak Surat.`)), mailHowTo())) : null,
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', null, 'Riwayat dompet terbaru'), h('a', { href: '#/riwayat' }, 'Lihat semua')),
       (history && history.length) ? walletTable(history, { compact: true }) : empty('Belum ada transaksi', 'Mainkan game untuk mulai mengumpulkan Gold.')),
@@ -115,7 +115,7 @@ export async function market(view, ctx) {
   const body = h('div', null, loading());
   mount(view, head,
     api.isLoggedIn() ? null : note('info', h('p', null, 'Anda bisa melihat-lihat tanpa akun. ', h('a', { href: '#/masuk?next=' + encodeURIComponent(location.hash.slice(1)) }, 'Masuk'), ' untuk membeli.')),
-    tabs, body);
+    h('div', { class: 'market-bar' }, tabs, api.isLoggedIn() ? h('a', { class: 'btn', href: '#/barang-saya' }, '+ Jual barangku') : null), body);
 
   if (tab === 'harga') return marketPrices(body, ctx);
   return marketListings(body, ctx, filters);
@@ -264,7 +264,7 @@ function buyDialog(l, wallet, ctx) {
           h('dt', null, 'Harga satuan'), h('dd', null, fmtGold(l.unitPrice)),
           h('dt', null, 'Total'), totalEl,
           wallet ? [h('dt', null, 'Saldo Anda'), h('dd', null, fmtGold(wallet.balance)), h('dt', null, 'Saldo setelah beli'), afterEl] : null),
-        note('game', h('p', null, 'Barang akan dikirim ke ', h('strong', null, 'Kotak Surat'), '. Ambil di dalam game (menu Pasar Online → Kotak Surat).')),
+        note('game', h('div', null, h('p', null, 'Setelah dibeli, barang masuk ke ', h('strong', null, 'Kotak Surat'), ', bukan langsung ke tas.'), mailHowTo({ link: false }))),
         errEl,
       ],
       actions: [h('button', { class: 'btn secondary', type: 'button', onclick: () => close() }, 'Batal'), confirmBtn],
@@ -272,10 +272,11 @@ function buyDialog(l, wallet, ctx) {
   }).then(async (res) => {
     if (!res) return;
     toast(`Berhasil membeli ${res.quantity} × ${l.itemName}.`);
+    window.dispatchEvent(new Event('np:mail'));
     await alertDialog('Pembelian berhasil', [
       h('p', null, `Anda membeli ${fmtNum(res.quantity)} × ${l.itemName} seharga `, goldSpan(res.total), '.'),
       h('p', null, 'Saldo sekarang: ', goldSpan(res.balance)),
-      note('game', h('p', null, 'Barang sudah ada di ', h('strong', null, 'Kotak Surat'), '. Buka game, lalu ambil lewat menu Pasar Online → Kotak Surat.')),
+      note('game', h('div', null, h('p', null, 'Barang sudah ada di ', h('strong', null, 'Kotak Surat'), '.'), mailHowTo())),
     ]);
     ctx.rerender();
   });
@@ -322,11 +323,12 @@ async function marketPrices(body, ctx) {
 // Barang Saya
 // ======================================================================
 export async function myListings(view, ctx) {
-  let mine, settings;
+  let mine, settings, trades;
   try {
-    [mine, settings] = await Promise.all([
+    [mine, settings, trades] = await Promise.all([
       api.get('/api/market/listings/mine'),
       api.get('/api/economy/settings', { auth: false }).catch(() => null),
+      api.get('/api/market/trades/mine').catch(() => []),
     ]);
   } catch (err) {
     mount(view, pageHead('Barang Saya'), errorNote(err, ctx.rerender));
@@ -338,12 +340,13 @@ export async function myListings(view, ctx) {
   const cancel = async (l, btn) => {
     const ok = await confirmDialog('Batalkan jualan?',
       [h('p', null, `Jualan ${l.itemName} (sisa ${fmtNum(l.remaining)}) akan ditarik dari pasar.`),
-        h('p', null, 'Barang yang belum terjual dikirim ke Kotak Surat dan bisa diambil di dalam game. Biaya pasang tidak dikembalikan.')],
+        h('p', null, 'Barang yang belum terjual dikirim ke Kotak Surat, lalu diambil di game (Pasar Online → Kotak Surat → Ambil ke tas). Biaya pasang tidak dikembalikan.')],
       { confirmText: 'Ya, batalkan', danger: true });
     if (!ok) return;
     try {
       await busy(btn, () => api.post(`/api/market/listings/${l.id}/cancel`, {}), 'Membatalkan…');
       toast('Jualan dibatalkan. Sisa barang dikirim ke Kotak Surat.');
+      window.dispatchEvent(new Event('np:mail'));
       ctx.rerender();
     } catch (err) {
       toast(err.message, 'error');
@@ -351,13 +354,32 @@ export async function myListings(view, ctx) {
     }
   };
 
+  // What happened to the gold and the unsold items of one listing.
+  const outcome = (l) => {
+    const unsold = l.quantity - l.sold;
+    const costs = h('small', { class: 'muted' }, `Pajak ${fmtGold(l.taxPaid)} · biaya pasang ${fmtGold(l.feePaid)}`,
+      l.buyers?.length ? ` · pembeli: ${l.buyers.join(', ')}` : '');
+    const money = l.sold > 0
+      ? h('div', { class: 'money-in' }, h('span', { class: 'money-check', 'aria-hidden': 'true' }, '✓'),
+        h('span', null, h('strong', null, `+${fmtGold(l.earned)}`), ' sudah masuk ke dompet'))
+      : null;
+    if (l.status === 'Active') {
+      return h('div', { class: 'outcome' }, money || h('span', { class: 'muted' }, 'Belum ada yang membeli'), l.sold > 0 ? costs : null);
+    }
+    const back = unsold > 0 ? h('div', { class: 'mail-back' }, `📦 Sisa ${fmtNum(unsold)} dikirim ke Kotak Surat`) : null;
+    return h('div', { class: 'outcome' },
+      money || h('span', { class: 'muted' }, 'Tidak ada yang terjual'),
+      back, l.sold > 0 ? costs : null);
+  };
+
   const cols = (withAction) => [
     { label: 'Barang', render: l => h('span', null, h('strong', null, l.itemName || l.itemId)) },
     { label: 'Kualitas', render: l => stars(l.quality) },
-    { label: 'Terjual', cls: 'num', render: l => `${fmtNum(l.quantity - l.remaining)} / ${fmtNum(l.quantity)}` },
+    { label: 'Terjual', cls: 'num', render: l => `${fmtNum(l.sold)} / ${fmtNum(l.quantity)}` },
     { label: 'Harga satuan', cls: 'num', render: l => goldSpan(l.unitPrice) },
     { label: 'Status', render: l => listingStatusBadge(l.status) },
-    { label: withAction ? 'Berakhir' : 'Dipasang', render: l => withAction ? h('span', { title: fmtDateTime(l.expiresAtUtc) }, fmtRemaining(l.expiresAtUtc)) : fmtDateTime(l.createdAtUtc) },
+    { label: 'Uang masuk', render: outcome },
+    { label: withAction ? 'Berakhir' : 'Selesai', render: l => withAction ? h('span', { title: fmtDateTime(l.expiresAtUtc) }, fmtRemaining(l.expiresAtUtc)) : fmtDateTime(l.closedAtUtc || l.createdAtUtc) },
     withAction ? { label: '', cls: 'actions', render: l => {
       const b = h('button', { class: 'btn small danger', type: 'button' }, 'Batalkan');
       b.addEventListener('click', () => cancel(l, b));
@@ -365,18 +387,124 @@ export async function myListings(view, ctx) {
     } } : null,
   ].filter(Boolean);
 
+  const sellHolder = h('div', { class: 'card sell-card', id: 'jual' }, loading('Membaca isi tas…'));
+  const sales = trades.filter(t => !t.bought);
+  const weekAgo = Date.now() - 7 * 864e5;
+  const week = sales.filter(t => toDate(t.createdAtUtc) > weekAgo);
+  const weekGold = week.reduce((n, t) => n + t.total - t.tax, 0);
+  const salesCard = sales.length ? h('div', { class: 'card sales-card' },
+    h('div', { class: 'card-head' }, h('h2', null, 'Penjualan terbaru'),
+      h('div', { class: 'sales-total' }, h('small', null, 'Uang masuk 7 hari'), h('strong', null, `+${fmtGold(weekGold)}`))),
+    h('ul', { class: 'sales-list' }, sales.slice(0, 6).map(t => h('li', null,
+      h('span', { class: 'money-check', 'aria-hidden': 'true' }, '✓'),
+      h('div', { class: 'sale-text' },
+        h('div', null, h('strong', null, t.counterparty || 'Pemain'), ` membeli ${fmtNum(t.quantity)} ${t.itemName || t.itemId}`, t.quality ? ' ' : '', t.quality ? stars(t.quality) : null),
+        h('small', { class: 'muted' }, `${fmtRelative(t.createdAtUtc)} · harga ${fmtGold(t.total)} − pajak ${fmtGold(t.tax)}`)),
+      h('strong', { class: 'sale-gold' }, `+${fmtGold(t.total - t.tax)}`)))),
+    h('p', { class: 'muted small-text' }, 'Uang langsung masuk ke dompet saat barang dibeli, tidak perlu diambil. ', h('a', { href: '#/riwayat?tab=pasar' }, 'Lihat semua transaksi'))) : null;
   mount(view,
-    pageHead('Barang Saya', 'Jualan Anda di Pasar Online.'),
-    note('game', h('div', null,
-      h('p', null, h('strong', null, 'Memasang barang baru hanya bisa dari dalam game. '),
-        'Server mengambil barang langsung dari simpanan (save) game Anda, jadi buka game lalu pilih menu Pasar Online → Jual.'),
-      settings ? h('p', null, `Biaya pasang ${settings.listingFeePercent}% · pajak penjualan ${settings.salesTaxPercent}% · tayang ${settings.listingHours} jam · maksimal ${settings.maxActiveListings} jualan aktif.`) : null)),
+    pageHead('Barang Saya', 'Jual hasil kebunmu ke pemain lain di Pasar Online.'),
+    salesCard,
+    sellHolder,
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', null, `Sedang dijual (${active.length}${settings ? ' / ' + settings.maxActiveListings : ''})`)),
-      active.length ? table(cols(true), active) : empty('Belum ada barang yang dijual', 'Pasang barang dari dalam game agar tampil di sini.')),
+      active.length ? table(cols(true), active) : empty('Belum ada barang yang dijual', 'Pilih barang dari tasmu di atas, atau pasang dari menu Pasar di dalam game.')),
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', null, 'Selesai (7 hari terakhir)')),
       closed.length ? table(cols(false), closed) : empty('Belum ada jualan yang selesai')));
+  sellSection(sellHolder, ctx);
+}
+
+// ---------- Jual dari tas (portal) ----------
+async function sellSection(holder, ctx) {
+  let d, icons;
+  try { [d, icons] = await Promise.all([api.get('/api/market/sellable'), loadItemIcons().catch(() => new Set())]); }
+  catch (err) { mount(holder, errorNote(err, ctx.rerender)); return; }
+
+  const rules = h('p', { class: 'muted small-text' },
+    `Biaya pasang ${d.listingFeePercent}% (dibayar saat memasang) · pajak penjualan ${d.salesTaxPercent}% · tayang ${d.listingHours} jam · `,
+    `${fmtNum(d.activeListings)}/${fmtNum(d.maxActiveListings)} jualan aktif · saldo `, goldSpan(d.balance));
+  const head = h('div', { class: 'card-head' }, h('h2', null, 'Jual barang dari tas'),
+    h('button', { class: 'btn small secondary', type: 'button', onclick: ctx.rerender }, 'Muat ulang'));
+
+  if (!d.hasSave) {
+    mount(holder, head, empty('Belum ada save di server', 'Main game dengan akun ini sampai tersimpan otomatis, lalu isi tasmu muncul di sini.'));
+    return;
+  }
+  const blocked = d.gameOnline ? note('warn', h('p', null, h('strong', null, 'Game sedang dimainkan dengan akunmu. '),
+    'Jual dari menu Pasar di dalam game, atau keluar dari game, tunggu sekitar 10 menit, lalu muat ulang halaman ini. ',
+    'Ini supaya isi tas di game dan di server tidak berbeda.')) : null;
+  const full = d.activeListings >= d.maxActiveListings;
+  const tradeable = d.items.filter(i => i.tradeable);
+  const others = d.items.length - tradeable.length;
+
+  const slot = (it) => {
+    const url = itemIconUrl(icons, { itemId: it.itemId, iconVersion: it.iconVersion });
+    const disabled = d.gameOnline || full;
+    return h('button', { type: 'button', class: 'sell-slot', disabled, title: `${it.itemName}${it.quality ? ` (${it.quality}★)` : ''} × ${it.count}`,
+      onclick: () => sellDialog(it, d, url, ctx) },
+    h('span', { class: 'sell-pic' }, url ? h('img', { src: url, alt: '', loading: 'lazy', width: 48, height: 48 }) : h('span', { class: 'q' }, '?'),
+      h('span', { class: 'sell-count' }, `×${fmtNum(it.count)}`)),
+    h('strong', null, it.itemName),
+    it.quality ? h('span', { class: 'sell-stars' }, stars(it.quality)) : null,
+    h('small', { class: 'muted' }, 'mulai ', fmtGold(it.minPrice)));
+  };
+
+  mount(holder, head, rules, blocked,
+    full ? note('info', h('p', null, `Kamu sudah punya ${fmtNum(d.maxActiveListings)} jualan aktif. Tunggu terjual atau batalkan salah satu dulu.`)) : null,
+    tradeable.length ? h('div', { class: 'sell-grid' }, tradeable.map(slot))
+      : empty('Tidak ada barang yang bisa dijual', 'Tasmu di server kosong, atau isinya barang yang tidak boleh dijual (alat, barang kunci).'),
+    others ? h('p', { class: 'muted small-text' }, `${fmtNum(others)} jenis barang lain di tas tidak bisa dijual di pasar (alat atau barang kunci).`) : null,
+    h('p', { class: 'muted small-text' }, 'Barang diambil dari save di server (terakhir disimpan ', d.saveUpdatedAtUtc ? fmtDateTime(d.saveUpdatedAtUtc) : '—',
+      '). Saat kamu membuka game lagi, barang yang dijual sudah tidak ada di tas.'));
+}
+
+function sellDialog(it, d, iconUrl, ctx) {
+  openDialog(`Jual ${it.itemName}`, (close) => {
+    const qty = h('input', { type: 'number', min: 1, max: it.count, value: Math.min(it.count, 1), required: true, 'aria-label': 'Jumlah' });
+    const price = h('input', { type: 'number', min: it.minPrice, max: it.maxPrice, value: it.suggestedPrice, required: true, 'aria-label': 'Harga satuan' });
+    const summary = h('div', { class: 'sell-summary' });
+    const err = h('p', { class: 'note error', hidden: true, role: 'alert' });
+    const all = h('button', { type: 'button', class: 'btn small ghost', onclick: () => { qty.value = it.count; update(); } }, `Semua (${fmtNum(it.count)})`);
+    const update = () => {
+      const q = Math.max(0, Math.floor(Number(qty.value) || 0)), p = Math.max(0, Math.floor(Number(price.value) || 0));
+      const total = q * p;
+      const fee = total > 0 ? Math.max(1, Math.ceil(total * d.listingFeePercent / 100)) : 0;
+      const tax = Math.floor(total * d.salesTaxPercent / 100);
+      const row = (label, value, cls = '') => h('div', { class: `row ${cls}` }, h('span', null, label), h('strong', null, value));
+      mount(summary,
+        row('Total harga', fmtGold(total)),
+        row(`Biaya pasang (${d.listingFeePercent}%, bayar sekarang)`, `− ${fmtGold(fee)}`),
+        row(`Pajak (${d.salesTaxPercent}%, saat terjual)`, `− ${fmtGold(tax)}`),
+        row('Kamu terima bila habis terjual', fmtGold(Math.max(0, total - tax - fee)), 'net'));
+      const bad = q < 1 || q > it.count ? `Jumlah 1–${fmtNum(it.count)}.`
+        : p < it.minPrice || p > it.maxPrice ? `Harga ${fmtNum(it.minPrice)}–${fmtNum(it.maxPrice)} G per buah.`
+          : fee > d.balance ? `Gold tidak cukup untuk biaya pasang ${fmtNum(fee)} G.` : null;
+      err.hidden = !bad; err.textContent = bad || '';
+      sell.disabled = !!bad;
+    };
+    const sell = h('button', { class: 'btn', type: 'button' }, 'Pasang di pasar');
+    sell.addEventListener('click', async () => {
+      try {
+        const res = await busy(sell, () => api.post('/api/market/listings', { itemId: it.itemId, quality: it.quality, quantity: Math.floor(Number(qty.value)), unitPrice: Math.floor(Number(price.value)) }), 'Memasang…');
+        toast(`${it.itemName} × ${fmtNum(res.listing.quantity)} tayang di pasar. Biaya pasang ${fmtGold(res.feePaid)}.`);
+        close(); ctx.rerender();
+      } catch (ex) { err.hidden = false; err.textContent = ex.message; }
+    });
+    qty.addEventListener('input', update); price.addEventListener('input', update);
+    const body = h('div', { class: 'sell-dialog' },
+      h('div', { class: 'sell-item' },
+        iconUrl ? h('img', { src: iconUrl, alt: '', width: 56, height: 56 }) : null,
+        h('div', null, h('strong', null, it.itemName), it.quality ? h('div', null, stars(it.quality)) : null,
+          h('small', { class: 'muted' }, `Di tas: ${fmtNum(it.count)}`))),
+      h('label', { class: 'field' }, h('span', null, 'Jumlah'), h('div', { class: 'inline' }, qty, all)),
+      h('label', { class: 'field' }, h('span', null, 'Harga satuan (G)'), price,
+        h('small', { class: 'muted' }, `Boleh ${fmtNum(it.minPrice)}–${fmtNum(it.maxPrice)} G.`,
+          it.lowestListed ? ` Termurah di pasar sekarang: ${fmtNum(it.lowestListed)} G.` : ' Belum ada yang menjual barang ini.')),
+      summary, err);
+    update();
+    return { body, actions: [h('button', { class: 'btn secondary', type: 'button', onclick: () => close() }, 'Batal'), sell] };
+  });
 }
 
 // ======================================================================
@@ -389,8 +517,9 @@ export async function mailbox(view, ctx) {
     return;
   }
   mount(view,
-    pageHead('Kotak Surat', 'Barang yang menunggu untuk diambil.'),
-    note('game', h('p', null, h('strong', null, 'Ambil di dalam game '), '(menu Pasar Online → Kotak Surat). Di web, Kotak Surat hanya bisa dilihat.')),
+    pageHead('Kotak Surat', 'Barang yang kamu beli, dan sisa jualan yang dibatalkan atau habis waktu, menunggu di sini.'),
+    note('game', h('div', null, h('p', null, 'Halaman ini hanya untuk melihat isi Kotak Surat. Barang belum ada di tasmu sampai diambil lewat game.'),
+      mailHowTo({ link: false }))),
     mail.length ? table([
       { label: 'Barang', render: m => h('strong', null, m.itemName || m.itemId) },
       { label: 'Kualitas', render: m => stars(m.quality) },
@@ -439,6 +568,7 @@ export async function history(view, ctx) {
         { label: 'Waktu', render: t => h('span', { class: 'nowrap' }, fmtDateTime(t.createdAtUtc)) },
         { label: 'Jenis', render: t => t.bought ? h('span', { class: 'badge blue' }, 'Dibeli') : h('span', { class: 'badge gold' }, 'Dijual') },
         { label: 'Barang', render: t => h('strong', null, t.itemName || t.itemId) },
+        { label: 'Dengan', render: t => t.counterparty ? h('a', { href: `#/warga/${encodeURIComponent(t.counterparty)}` }, t.counterparty) : '—' },
         { label: 'Kualitas', render: t => stars(t.quality) },
         { label: 'Jumlah', cls: 'num', render: t => fmtNum(t.quantity) },
         { label: 'Harga satuan', cls: 'num', render: t => fmtGold(t.unitPrice) },

@@ -3,34 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#3f6b35">
+  <meta name="theme-color" content="#f4f8f2">
   <title>Nature Paradise — Portal Desa</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/desa.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Lewati ke konten</a>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#/">
-        <img src="favicon.svg" alt="" width="34" height="34">
-        <span class="brand-text"><strong>Nature Paradise</strong><small>Portal Desa</small></span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Buka menu">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="mainnav" id="mainNav" aria-label="Navigasi utama"></nav>
-      <div class="account" id="accountArea"></div>
-    </div>
+
+  <header class="mobilebar">
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="sidenav" aria-label="Buka menu">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="brand" href="#/">
+      <svg class="brand-leaf" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 29V15" stroke="#3f7d4f" stroke-width="2.6" stroke-linecap="round"/><path d="M16 16C16 9 11 5 4 5c0 7 5 11 12 11z" fill="#6aa56b"/><path d="M16 15c0-6 4.5-9.5 12-9.5 0 6.5-4.5 9.5-12 9.5z" fill="#4f8f58"/></svg>
+      <strong>Nature Paradise</strong>
+    </a>
   </header>
 
-  <main id="main" class="container" tabindex="-1">
-    <p class="loading">Memuat…</p>
-  </main>
+  <aside class="sidenav" id="sidenav">
+    <a class="brand" href="#/">
+      <svg class="brand-leaf" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="M16 29V15" stroke="#3f7d4f" stroke-width="2.6" stroke-linecap="round"/><path d="M16 16C16 9 11 5 4 5c0 7 5 11 12 11z" fill="#6aa56b"/><path d="M16 15c0-6 4.5-9.5 12-9.5 0 6.5-4.5 9.5-12 9.5z" fill="#4f8f58"/></svg>
+      <strong>Nature Paradise</strong>
+    </a>
+    <nav class="mainnav" id="mainNav" aria-label="Navigasi utama"></nav>
+    <div class="account" id="accountArea"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
 
-  <footer class="footer">
-    <p>Nature Paradise — Selamatkan Desa. Barang dipasang di pasar lewat game; web ini untuk belanja, memantau, dan mengelola.</p>
-  </footer>
+  <div class="page">
+    <main id="main" class="container" tabindex="-1">
+      <p class="loading">Memuat…</p>
+    </main>
+    <footer class="footer">
+      <p>Nature Paradise — Selamatkan Desa. Berbagi kabar, jual-beli hasil kebun, dan kelola akunmu di sini.</p>
+    </footer>
+  </div>
 
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 

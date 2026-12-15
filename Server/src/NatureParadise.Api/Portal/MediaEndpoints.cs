@@ -30,7 +30,9 @@ public static class MediaEndpoints
         var staff = app.MapGroup("/api/staff/media").RequireAuthorization(Portal.StaffPolicy);
 
         staff.MapGet("/", async (GameDbContext db, CancellationToken ct) =>
-            Results.Ok(await db.Media.AsNoTracking().OrderByDescending(m => m.CreatedAtUtc).Take(100)
+            // Players' stream photos live with their statuses and are not staff media.
+            Results.Ok(await db.Media.AsNoTracking().Where(m => !db.StatusPosts.Any(s => s.ImageMediaId == m.Id))
+                .OrderByDescending(m => m.CreatedAtUtc).Take(100)
                 .Select(m => new MediaDto(m.Id, Portal.MediaUrl(m.Id), m.ContentType, m.SizeBytes, m.OriginalName, m.CreatedAtUtc))
                 .ToListAsync(ct)));
 

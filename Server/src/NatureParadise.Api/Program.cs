@@ -53,6 +53,13 @@ services.AddScoped<WalletService>();
 services.AddScoped<MarketService>();
 services.AddHostedService<ListingExpiryService>();
 services.AddScoped<ForumService>();
+services.AddScoped<NatureParadise.Api.Social.StreamService>();
+services.AddScoped<NatureParadise.Api.Social.ProfileService>();
+services.AddScoped<NatureParadise.Api.Social.ChatService>();
+services.AddSingleton<NatureParadise.Api.Social.ChatNotifier>();
+services.AddSingleton<NatureParadise.Api.Social.PresenceTracker>();
+services.AddScoped<NatureParadise.Api.Social.HomeService>();
+services.AddScoped<NatureParadise.Api.Social.GroupChatService>();
 services.AddMemoryCache();
 
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -123,11 +130,28 @@ app.UseForwardedHeaders();
 app.UseExceptionHandler();
 // The web portal (wwwroot) is served from the same origin as the API, so it needs no CORS.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Scripts, styles and pages are re-checked on every load (cheap with ETag), so players never run a mix of an
+// old and a new version after an update. Fonts and item icons rarely change and may be cached for a day.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        string ext = Path.GetExtension(context.File.Name).ToLowerInvariant();
+        context.Context.Response.Headers.CacheControl = ext is ".js" or ".css" or ".html" or ".json" ? "no-cache" : "public, max-age=86400";
+    },
+});
 app.UseStatusCodePages();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Remember who is active (for "Teman Online"); the chat long poll counts too, so an open portal tab stays online.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true && Guid.TryParse(context.User.FindFirst(NatureParadise.Api.Auth.GameClaims.Subject)?.Value, out var accountId))
+        context.RequestServices.GetRequiredService<NatureParadise.Api.Social.PresenceTracker>()
+            .Touch(accountId, NatureParadise.Api.Economy.EconomyEndpoints.IsGameClient(context.User));
+    await next();
+});
 
 // The console message points to /admin/setup; the panel page lives at /admin/ with hash routes.
 app.MapGet("/admin/setup", () => Results.Redirect("/admin/#/setup"));
@@ -142,6 +166,7 @@ app.MapMediaEndpoints();
 app.MapArticleEndpoints();
 app.MapForumEndpoints();
 app.MapFishEndpoints();
+NatureParadise.Api.Social.SocialEndpoints.MapSocialEndpoints(app);
 app.MapSiteEndpoints();
 
 app.Run();
@@ -172,7 +197,8 @@ static async Task EnsureDatabaseAsync(WebApplication app)
     // PostgreSQL (the VPS) is upgraded with migrations so player data survives schema changes.
     // SQLite is only for local testing and tests: it is created from the model in one go.
     if (database.IsNpgsql()) await database.MigrateAsync();
-    else await database.EnsureCreatedAsync();
+    else if (!await database.EnsureCreatedAsync())
+        await SqliteSchemaUpgrade.RunAsync(scope.ServiceProvider.GetRequiredService<GameDbContext>(), app.Logger);
     await EconomyStartup.SeedAsync(app.Services);
     await PortalStartup.SeedAsync(app.Services);
 }

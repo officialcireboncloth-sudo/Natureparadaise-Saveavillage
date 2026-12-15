@@ -1,19 +1,27 @@
 // App shell: hash router, navigation, account menu and login/register pages.
 import * as api from './api.js';
-import { h, mount, clear, loading, toast, confirmDialog, go, field, formError, showFieldErrors, clearFieldErrors, setFieldError, busy, note, roleBadge } from './ui.js';
+import { h, mount, clear, loading, toast, confirmDialog, go, field, formError, showFieldErrors, clearFieldErrors, setFieldError, busy, note, roleBadge, icon } from './ui.js';
 import * as player from './player.js';
 import * as portal from './portal.js';
 import * as forum from './forum.js';
 import * as staff from './staff.js';
+import * as social from './social.js';
 
 const main = document.getElementById('main');
 const navEl = document.getElementById('mainNav');
 const accountEl = document.getElementById('accountArea');
 const navToggle = document.getElementById('navToggle');
+const scrim = document.getElementById('scrim');
 
 // path → {page, title, auth: false|true|'staff'|'admin'}. Segments starting with ':' are parameters.
 const ROUTES = {
-  '/': { page: portal.landing, title: 'Beranda' },
+  '/': { page: social.home, title: 'Beranda' },
+  '/pesan': { page: social.chatPage, title: 'Pesan', auth: true },
+  '/pesan/:username': { page: social.chatPage, title: 'Pesan', auth: true, nav: '/pesan' },
+  '/pesan/grup/:id': { page: social.chatPage, title: 'Grup', auth: true, nav: '/pesan' },
+  '/teman': { page: social.friendsPage, title: 'Teman', auth: true },
+  '/notifikasi': { page: social.notificationsPage, title: 'Notifikasi', auth: true },
+  '/status/:id': { page: social.statusPage, title: 'Status', auth: true, nav: '/' },
   '/akun': { page: player.home, title: 'Ringkasan Saya', auth: true },
   '/pasar': { page: player.market, title: 'Pasar' },
   '/barang-saya': { page: player.myListings, title: 'Barang Saya', auth: true },
@@ -32,21 +40,25 @@ const ROUTES = {
   '/kenali-game/:slug': { page: portal.articlePage('feature'), title: 'Kenali Game', nav: '/kenali-game' },
   '/buku-ikan': { page: portal.fishBook, title: 'Buku Ikan' },
   '/download': { page: portal.download, title: 'Download Game' },
-  '/warga/:username': { page: portal.profile, title: 'Profil Warga' },
+  '/warga/:username': { page: social.profilePage, title: 'Profil Warga' },
   '/masuk': { page: loginPage, title: 'Masuk' },
   '/daftar': { page: registerPage, title: 'Daftar' },
 };
 
+// Side navigation. `sep` starts a new group under a divider.
 const NAV = [
-  { href: '#/', label: 'Beranda', match: '/' },
-  { href: '#/pasar', label: 'Pasar', match: '/pasar' },
-  { href: '#/forum', label: 'Forum', match: '/forum' },
-  { href: '#/kabar', label: 'Kabar Desa', match: '/kabar' },
-  { href: '#/panduan', label: 'Panduan', match: '/panduan' },
-  { href: '#/buku-ikan', label: 'Buku Ikan', match: '/buku-ikan' },
-  { href: '#/download', label: 'Download', match: '/download' },
-  { href: '#/kas-desa', label: 'Kas Desa', match: '/kas-desa' },
-  { href: '/admin/', label: 'Panel Pengurus', match: [], staff: true },
+  { href: '#/', label: 'Beranda', icon: 'home', match: '/' },
+  { href: '#/pasar', label: 'Market Store', icon: 'store', match: ['/pasar', '/barang-saya', '/riwayat', '/kas-desa'] },
+  { href: '#/kotak-surat', label: 'Kotak Surat', icon: 'mail', match: '/kotak-surat', auth: true, badge: 'mail' },
+  { href: '#/teman', label: 'Teman', icon: 'users', match: '/teman', auth: true },
+  { href: '#/pesan', label: 'Pesan', icon: 'bubble', match: '/pesan', auth: true, badge: 'chat' },
+  { href: '#/notifikasi', label: 'Notifikasi', icon: 'bell', match: '/notifikasi', auth: true },
+  { href: '#/forum', label: 'Forum', icon: 'forum', match: '/forum', sep: true },
+  { href: '#/panduan', label: 'Panduan', icon: 'book', match: ['/panduan', '/kenali-game'] },
+  { href: '#/kabar', label: 'Kabar Desa', icon: 'megaphone', match: '/kabar' },
+  { href: '#/buku-ikan', label: 'Buku Ikan', icon: 'fish', match: '/buku-ikan' },
+  { href: '#/download', label: 'Download Game', icon: 'download', match: '/download' },
+  { href: '/admin/', label: 'Panel Pengurus', icon: 'shield', match: [], staff: true, sep: true },
 ];
 
 export function parseHash() {
@@ -85,6 +97,7 @@ async function render() {
   const token = ++renderToken;
   renderNav(route?.nav || path);
   closeMobileNav();
+  refreshMailBadge();
 
   // The staff panel moved to its own page; keep old links working.
   if (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/pengurus/')) {
@@ -109,6 +122,7 @@ async function render() {
   }
 
   document.title = `${route.title} — Nature Paradise`;
+  if (api.isLoggedIn()) paintUnread(social.chatUnread());
   mount(main, loading());
   const ctx = {
     query,
@@ -134,20 +148,77 @@ function renderNav(path) {
   const isStaff = api.isStaff();
   const isActive = (m) => m === '/' ? path === '/' : (path === m || path.startsWith(m + '/'));
   mount(navEl, NAV
-    .filter(n => !n.staff || isStaff)
-    .map(n => {
+    .filter(n => (!n.staff || isStaff) && (!n.auth || api.isLoggedIn()))
+    .flatMap(n => {
       const active = [].concat(n.match).some(isActive);
-      return h('a', { href: n.href, class: `${active ? 'active' : ''} ${n.staff ? 'admin-link' : ''}`, 'aria-current': active ? 'page' : null }, n.label);
+      const link = h('a', { href: n.href, class: `${active ? 'active' : ''} ${n.staff ? 'admin-link' : ''}`, 'aria-current': active ? 'page' : null },
+        icon(n.icon, { size: 24 }), h('span', null, n.label), n.badge ? h('span', { class: 'nav-badge', 'data-badge': n.badge, hidden: true }) : null);
+      return n.sep ? [h('hr', { class: 'nav-sep' }), link] : [link];
     }));
   renderAccount();
+  watchUnread();
+  paintMail();
 }
 
+// New mailbox deliveries not seen yet: a badge on "Kotak Surat". Opening the Kotak Surat page marks them seen
+// (remembered per account in this browser); the items themselves stay there until collected in the game.
+let mailCount = 0, mailFetch = null;
+const mailSeenKey = () => `np.mailSeen.${api.getAccount()?.id || ''}`;
+const mailTime = (m) => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(m.createdAtUtc) ? m.createdAtUtc : m.createdAtUtc + 'Z').getTime();
+function paintMail() {
+  document.querySelectorAll('[data-badge="mail"]').forEach(b => {
+    b.hidden = !mailCount; b.textContent = mailCount > 99 ? '99+' : String(mailCount);
+    b.title = mailCount ? `${mailCount} kiriman baru` : '';
+  });
+}
+function refreshMailBadge() {
+  if (!api.isLoggedIn()) { mailCount = 0; return paintMail(); }
+  const onMailPage = parseHash().path === '/kotak-surat';
+  if (onMailPage) mailCount = 0;
+  paintMail();
+  if (mailFetch) return;
+  mailFetch = api.get('/api/mailbox').then(mail => {
+    const newest = mail.reduce((t, m) => Math.max(t, mailTime(m)), 0);
+    let seen = Number(localStorage.getItem(mailSeenKey()) || 0);
+    if (parseHash().path === '/kotak-surat' && newest > seen) { seen = newest; localStorage.setItem(mailSeenKey(), String(seen)); }
+    mailCount = mail.filter(m => mailTime(m) > seen).length;
+  }).catch(() => {}).finally(() => { mailFetch = null; paintMail(); });
+}
+window.addEventListener('np:mail', refreshMailBadge);
+
+// Unread private messages: a badge on "Pesan", the page title, and a toast when a new one arrives.
+let unreadWatch = null, lastUnread = 0;
+function watchUnread() {
+  if (!api.isLoggedIn()) { unreadWatch?.(); unreadWatch = null; lastUnread = 0; return paintUnread(0); }
+  if (!unreadWatch) unreadWatch = social.watchChat(({ unread }) => {
+    if (unread > lastUnread && lastUnread >= 0 && !location.hash.startsWith('#/pesan')) toast(unread === 1 ? 'Ada 1 pesan baru.' : `Ada ${unread} pesan belum dibaca.`);
+    lastUnread = unread;
+    paintUnread(unread);
+  });
+  paintUnread(social.chatUnread());
+}
+function paintUnread(n) {
+  document.querySelectorAll('[data-badge="chat"]').forEach(b => { b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); });
+  navToggle.classList.toggle('has-unread', n > 0);
+  document.title = document.title.replace(/^\(\d+\+?\) /, '');
+  if (n) document.title = `(${n > 99 ? '99+' : n}) ${document.title}`;
+}
+
+let myAvatar = null;
+window.addEventListener('np:avatar', (e) => { myAvatar = e.detail; renderAccount(); });
 function renderAccount() {
   const acc = api.getAccount();
+  if (acc && myAvatar === null) {
+    myAvatar = -1;
+    api.get('/api/players/me/settings').then(s => { myAvatar = s.avatar; renderAccount(); }).catch(() => { myAvatar = 0; });
+  }
+  if (!acc) myAvatar = null;
   if (!acc) {
     mount(accountEl,
-      h('a', { class: 'btn light small', href: '#/masuk' }, 'Masuk'),
-      h('a', { class: 'btn outline-light small register', href: '#/daftar' }, 'Daftar'));
+      h('p', { class: 'account-guest' }, 'Masuk untuk menulis status, mengikuti teman, dan mengirim pesan.'),
+      h('div', { class: 'account-guest-actions' },
+        h('a', { class: 'btn small', href: '#/masuk' }, 'Masuk'),
+        h('a', { class: 'btn small secondary', href: '#/daftar' }, 'Daftar')));
     return;
   }
   const item = (label, path) => h('button', { role: 'menuitem', onclick: () => { hideMenu(); go(path); } }, label);
@@ -156,25 +227,29 @@ function renderAccount() {
       h('strong', null, acc.username),
       h('small', null, acc.email),
       roleBadge(acc.role) ? h('div', null, roleBadge(acc.role)) : null),
+    item('Profil saya', `/warga/${encodeURIComponent(acc.username)}`),
+    h('button', { role: 'menuitem', onclick: () => { hideMenu(); social.settingsDialog(); } }, 'Atur profil & privasi'),
     item('Ringkasan saya', '/akun'),
     item('Barang Saya', '/barang-saya'),
     item('Kotak Surat', '/kotak-surat'),
     item('Riwayat', '/riwayat'),
-    item('Profil forum', `/warga/${encodeURIComponent(acc.username)}`),
     api.isStaff() || ['Owner', 'Admin', 'Moderator'].includes(acc.accountRole) ? h('button', { role: 'menuitem', onclick: () => { hideMenu(); location.href = '/admin/'; } }, 'Panel pengurus') : null,
     h('hr'),
     h('button', { role: 'menuitem', onclick: doLogout }, 'Keluar'),
     h('button', { role: 'menuitem', class: 'danger', onclick: doLogoutAll }, 'Keluar dari semua perangkat'));
-  const btn = h('button', { class: 'account-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => {
+  const toggle = (e) => {
     e.stopPropagation();
     const open = menu.hidden;
     menu.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
-  } },
-  h('span', { class: 'avatar', 'aria-hidden': 'true' }, acc.username.slice(0, 1)),
-  h('span', { class: 'uname' }, acc.username));
+  };
+  const btn = h('button', { class: 'account-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Menu akun', onclick: toggle },
+    icon('gear', { size: 24 }));
+  const who = h('a', { class: 'account-who', href: `#/warga/${encodeURIComponent(acc.username)}` },
+    h('span', { class: 'avatar-wrap online' }, social.villagerAvatar(myAvatar >= 0 ? myAvatar : 0, 48)),
+    h('strong', { class: 'uname' }, acc.username));
   function hideMenu() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
-  mount(accountEl, btn, menu);
+  mount(accountEl, who, btn, menu);
 }
 
 document.addEventListener('click', (e) => {
@@ -211,12 +286,15 @@ async function doLogoutAll() {
   }
 }
 
-function closeMobileNav() { navEl.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); }
-navToggle.addEventListener('click', () => {
-  const open = !navEl.classList.contains('open');
-  navEl.classList.toggle('open', open);
+// On phones the side navigation slides in over the page.
+function setMobileNav(open) {
+  document.body.classList.toggle('nav-open', open);
   navToggle.setAttribute('aria-expanded', String(open));
-});
+  scrim.hidden = !open;
+}
+function closeMobileNav() { setMobileNav(false); }
+navToggle.addEventListener('click', () => setMobileNav(!document.body.classList.contains('nav-open')));
+scrim.addEventListener('click', closeMobileNav);
 
 // ---------- Auth pages ----------
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;

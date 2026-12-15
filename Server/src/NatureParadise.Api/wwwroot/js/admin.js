@@ -3,10 +3,11 @@ import * as api from './api.js';
 import {
   h, mount, loading, note, errorNote, empty, pageHead, stat, table, toast, openDialog, confirmDialog,
   fmtGold, fmtNum, goldSpan, signedGold, fmtDateTime, reasonLabel, field, formError, showFieldErrors, clearFieldErrors,
-  setFieldError, busy, hashFor, go, roleBadge, ROLE_LABELS,
+  setFieldError, busy, hashFor, go, roleBadge, ROLE_LABELS, icon,
 } from './ui.js';
 import { categoryLabel, getCatalog, rulesBox } from './player.js';
 import { muteDialog } from './forum.js';
+import { GROUPS, groupOf, isMutation, loadItemIcons, itemIconUrl, gameIconUrl } from './catalog-groups.js';
 
 // [path, label, who, icon] — who: 'staff' (Owner, Admin or Moderator), 'admin' (Owner or Admin), 'owner'.
 // The panel at /admin/ (js/panel.js) draws these in its sidebar.
@@ -19,6 +20,7 @@ export const SECTIONS = [
   ]],
   ['Pengurus Desa', [
     ['/pengurus/laporan', 'Laporan Forum', 'staff', 'flag'],
+    ['/pengurus/laporan-stream', 'Laporan Stream & Pesan', 'staff', 'chat'],
     ['/pengurus/artikel', 'Artikel', 'staff', 'news'],
     ['/pengurus/media', 'Media', 'staff', 'image'],
     ['/pengurus/galeri', 'Galeri', 'staff', 'gallery'],
@@ -181,14 +183,14 @@ export async function settings(view, ctx) {
 // Katalog Harga
 // ======================================================================
 export async function catalog(view, ctx) {
-  const q = ctx.query.get('q') || '';
-  const importBtn = h('button', { class: 'btn secondary', type: 'button' }, 'Impor ulang dari CSV');
-  const body = shell(view, ctx, 'Katalog Harga', 'Harga beli/jual toko dan harga jual per bintang.', importBtn);
+  const importBtn = h('button', { class: 'btn secondary', type: 'button', title: 'Membaca ulang semua harga dari data sheet' }, 'Impor ulang semua dari CSV');
+  const body = shell(view, ctx, 'Katalog Harga', 'Harga beli/jual toko dan harga jual per bintang, dikelompokkan per jenis barang.', importBtn);
 
   importBtn.addEventListener('click', async () => {
     const ok = await confirmDialog('Impor ulang katalog dari CSV?',
       [h('p', null, 'Katalog akan dibaca ulang dari file CSV game.'),
-        note('error', h('p', null, h('strong', null, 'Perhatian: '), 'semua perubahan harga manual yang dibuat di sini akan ditimpa.'))],
+        note('error', h('p', null, h('strong', null, 'Perhatian: '), 'semua perubahan harga manual yang dibuat di sini akan ditimpa. ',
+          'Nama, ikon, dan aturan toko tetap. Untuk menambah barang baru saja, pakai tombol "Tambah barang baru".'))],
       { confirmText: 'Ya, impor ulang', danger: true });
     if (!ok) return;
     try {
@@ -196,37 +198,113 @@ export async function catalog(view, ctx) {
       toast(`Impor selesai: ${fmtNum(r.items)} barang, ${fmtNum(r.shopOverrides)} harga toko, ${fmtNum(r.cafeOffers)} menu cafe.`);
       getCatalog(true).catch(() => {});
       ctx.rerender();
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) { if (!err.cancelled) toast(err.message, 'error'); }
   });
 
   let items;
-  try { items = await api.get('/api/admin/catalog' + (q ? '?q=' + encodeURIComponent(q) : '')); } catch (err) { mount(body, errorNote(err, ctx.rerender)); return; }
+  let icons, pending;
+  try {
+    [items, icons, pending] = await Promise.all([api.get('/api/admin/catalog'), loadItemIcons(),
+      api.get('/api/admin/catalog/pending').catch(() => null)]); // a missing CSV must not hide the catalog
+  } catch (err) { mount(body, errorNote(err, ctx.rerender)); return; }
+  const newItemsBox = pendingItemsBox(pending?.items || [], ctx);
+  if (!items.length) { mount(body, empty('Katalog kosong', 'Tekan "Impor ulang dari CSV" untuk membaca data sheet.')); return; }
 
-  const search = h('input', { type: 'search', name: 'q', value: q, placeholder: 'ID atau nama barang…', id: 'cq' });
-  const searchForm = h('form', { class: 'toolbar', role: 'search' },
-    h('div', { class: 'field wide' }, h('label', { for: 'cq' }, 'Cari barang'), search),
-    h('button', { class: 'btn', type: 'submit' }, 'Cari'));
-  searchForm.addEventListener('submit', (e) => { e.preventDefault(); go('/admin/katalog', { q: search.value.trim() }); });
+  // Rows are built once and kept, so unsaved edits survive switching groups.
+  const entries = items.map(item => ({ item, group: groupOf(item), mutation: isMutation(item.itemId), row: null }));
+  const fallbackOf = (e) => GROUPS.find(g => g.key === e.group).icon;
+  const edit = async (e) => {
+    const updated = await itemDialog(e.item, icons.has(e.item.itemId), fallbackOf(e));
+    if (!updated) return;
+    e.item = updated;
+    e.row = null;
+    drawSection();
+  };
+  const rowOf = (e) => (e.row ??= catalogRow(e.item, e.mutation, itemIconUrl(icons, e.item), fallbackOf(e), () => edit(e), e.group));
+  const counts = Object.fromEntries(GROUPS.map(g => [g.key, entries.filter(e => e.group === g.key && !e.mutation).length]));
 
-  const rows = items.map(item => catalogRow(item));
+  const state = {
+    group: GROUPS.some(g => g.key === ctx.query.get('g')) ? ctx.query.get('g') : GROUPS.find(g => counts[g.key])?.key,
+    q: ctx.query.get('q') || '',
+    mutations: ctx.query.get('mutasi') === '1',
+  };
+  const syncUrl = () => {
+    const p = new URLSearchParams();
+    if (state.q) p.set('q', state.q); else p.set('g', state.group);
+    if (state.mutations) p.set('mutasi', '1');
+    history.replaceState(null, '', '#/admin/katalog?' + p);
+  };
+
+  const tiles = h('div', { class: 'cat-groups', role: 'tablist', 'aria-label': 'Kelompok barang' });
+  const search = h('input', { type: 'search', value: state.q, placeholder: 'Cari nama atau ID di semua kelompok…', 'aria-label': 'Cari barang' });
+  const mutToggle = h('input', { type: 'checkbox', checked: state.mutations });
+  const section = h('section', { class: 'cat-section' });
+
+  const drawTiles = () => mount(tiles, GROUPS.filter(g => counts[g.key]).map(g => {
+    const active = !state.q && g.key === state.group;
+    return h('button', { type: 'button', role: 'tab', class: `cat-tile${active ? ' active' : ''}`, 'aria-selected': String(active),
+      onclick: () => { state.group = g.key; state.q = ''; search.value = ''; drawAll(); } },
+      h('span', { class: 'cat-tile-ico' }, icon(g.icon, { size: 22 })),
+      h('span', { class: 'cat-tile-text' }, h('strong', null, g.label), h('small', null, `${fmtNum(counts[g.key])} barang`)));
+  }));
+
+  const drawSection = () => {
+    const term = state.q.trim().toLowerCase();
+    const list = entries.filter(e => (state.mutations || !e.mutation) &&
+      (term ? (e.item.displayName.toLowerCase().includes(term) || (e.item.gameName || '').toLowerCase().includes(term) || e.item.itemId.toLowerCase().includes(term)) : e.group === state.group));
+    const group = GROUPS.find(g => g.key === state.group);
+    // Star prices exist only where the data sheet has them (sell_prices_by_stars); other tables hide the columns.
+    const withStars = list.some(e => hasStarPrices(e.item));
+    const mutationCount = entries.filter(e => e.mutation && (term ? true : e.group === state.group)).length;
+    mount(section,
+      h('div', { class: 'cat-section-head' },
+        term
+          ? h('div', null, h('h2', null, `Hasil pencarian “${state.q.trim()}”`), h('p', null, 'Dari semua kelompok.'))
+          : h('div', { class: 'cat-section-title' }, h('span', { class: 'cat-tile-ico big' }, icon(group.icon, { size: 26 })),
+              h('div', null, h('h2', null, group.label), h('p', null, group.hint))),
+        h('span', { class: 'badge' }, `${fmtNum(list.length)} ditampilkan`)),
+      list.length
+        ? h('div', { class: 'table-wrap' }, h('table', { class: `cat-table${withStars ? '' : ' no-stars'}` },
+            h('thead', null, h('tr', null,
+              h('th', null, 'Barang'), term ? h('th', null, 'Kelompok') : null,
+              h('th', { class: 'num' }, 'Beli'), h('th', { class: 'num' }, 'Jual'),
+              withStars ? h('th', { class: 'num stars-head', colspan: 5 }, 'Harga jual per bintang (1★–5★)') : null,
+              h('th', { class: 'num' }, 'Pasar'), h('th', null, ''))),
+            h('tbody', null, list.map(e => {
+              const tr = rowOf(e);
+              // The group column only exists in search results.
+              tr.querySelector('.cat-group-cell')?.remove();
+              if (term) tr.children[0].after(h('td', { class: 'cat-group-cell' }, GROUPS.find(g => g.key === e.group).label));
+              return tr;
+            }))))
+        : empty('Tidak ada barang', term ? 'Coba kata kunci lain.' : 'Kelompok ini kosong.'),
+      !state.mutations && mutationCount ? h('p', { class: 'muted small-text mt' }, `${fmtNum(mutationCount)} barang mutasi disembunyikan. Centang "Tampilkan mutasi" untuk mengubah harganya.`) : null);
+  };
+
+  const drawAll = () => { drawTiles(); drawSection(); syncUrl(); };
+  let typing;
+  search.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { state.q = search.value; drawAll(); }, 150); });
+  mutToggle.addEventListener('change', () => { state.mutations = mutToggle.checked; drawAll(); });
+
   mount(body,
-    searchForm,
-    note('info', h('p', null, 'Ubah angka lalu tekan ', h('strong', null, 'Simpan'), ' di baris itu. Kosongkan kelima harga bintang untuk memakai harga jual dasar. Harga acuan/min/maks pasar dihitung server.')),
-    items.length ? h('div', { class: 'table-wrap' }, h('table', null,
-      h('thead', null, h('tr', null,
-        h('th', null, 'Barang'), h('th', null, 'Kategori'),
-        h('th', { class: 'num' }, 'Harga beli'), h('th', { class: 'num' }, 'Harga jual'),
-        [1, 2, 3, 4, 5].map(n => h('th', { class: 'num' }, `${n}★`)),
-        h('th', { class: 'num' }, 'Acuan pasar'), h('th', null, ''))),
-      h('tbody', null, rows))) : empty('Tidak ada barang', q ? 'Coba kata kunci lain.' : 'Katalog kosong. Coba impor dari CSV.'),
-    h('p', { class: 'muted small-text mt' }, `${fmtNum(items.length)} barang ditampilkan.`));
+    newItemsBox,
+    tiles,
+    h('div', { class: 'cat-toolbar' },
+      h('label', { class: 'cat-search' }, icon('search', { size: 18 }), search),
+      h('label', { class: 'check' }, mutToggle, 'Tampilkan mutasi'),
+      h('details', { class: 'cat-help' }, h('summary', null, 'Cara mengubah harga'),
+        h('p', null, 'Ubah angka lalu tekan ', h('strong', null, 'Simpan'), ' di baris itu. Kolom harga bintang hanya muncul untuk barang yang punya harga bintang di data sheet (Items.csv); barang lain memakai harga jual. Barang mutasi dijual 3× harga barang asalnya. Harga acuan dan batas min/maks pasar dihitung server.'))),
+    section);
+  drawAll();
 }
 
-function catalogRow(item) {
-  const starsArr = Array.isArray(item.sellPricesByStars) && item.sellPricesByStars.length === 5 ? item.sellPricesByStars : null;
+const hasStarPrices = (item) => Array.isArray(item.sellPricesByStars) && item.sellPricesByStars.length === 5;
+
+function catalogRow(item, mutation = false, picture = null, fallbackIcon = 'folder', onEdit = null, groupKey = '') {
+  const starsArr = hasStarPrices(item) ? item.sellPricesByStars : null;
   const buy = numInput('buyPrice', item.buyPrice, { min: 0, 'aria-label': `Harga beli ${item.displayName}` });
   const sell = numInput('sellPrice', item.sellPrice, { min: 0, 'aria-label': `Harga jual ${item.displayName}` });
-  const starInputs = [0, 1, 2, 3, 4].map(i => numInput(`star${i + 1}`, starsArr ? starsArr[i] : '', { min: 0, class: 'star', 'aria-label': `Harga ${i + 1} bintang ${item.displayName}`, placeholder: '—' }));
+  const starInputs = !starsArr ? [] : [0, 1, 2, 3, 4].map(i => numInput(`star${i + 1}`, starsArr ? starsArr[i] : '', { min: 0, class: 'star', 'aria-label': `Harga ${i + 1} bintang ${item.displayName}`, placeholder: '—' }));
   const saveBtn = h('button', { class: 'btn small', type: 'button', disabled: true }, 'Simpan');
   const refCell = h('td', { class: 'num small-text' });
   const drawRef = (it) => mount(refCell,
@@ -235,10 +313,19 @@ function catalogRow(item) {
 
   const all = [buy, sell, ...starInputs];
   const tr = h('tr', null,
-    h('td', null, h('strong', null, item.displayName), h('br'), h('small', { class: 'muted' }, item.itemId)),
-    h('td', null, categoryLabel(item.category)),
+    h('td', { class: 'cat-name' }, h('button', { type: 'button', class: 'cat-item', title: 'Atur nama, ikon, dan toko', onclick: () => onEdit?.() },
+      h('span', { class: `cat-thumb${picture ? '' : ' none'}${mutation ? ' mut' : ''}`, title: picture ? null : 'Belum ada ikon di game' },
+        picture ? h('img', { src: picture, alt: '', loading: 'lazy', width: 40, height: 40 }) : icon(fallbackIcon, { size: 20 }),
+        h('span', { class: 'cat-edit-dot', 'aria-hidden': 'true' }, icon('gear', { size: 12 }))),
+      h('span', { class: 'cat-item-text' },
+        h('strong', null, item.displayName), mutation ? h('span', { class: 'badge blue' }, 'Mutasi') : null,
+        h('small', { class: 'muted' }, item.itemId),
+        itemFlags(item)))),
     h('td', { class: 'num' }, buy), h('td', { class: 'num' }, sell),
-    starInputs.map(s => h('td', { class: 'num' }, s)),
+    starsArr
+      ? starInputs.map(s => h('td', { class: 'num star-cell' }, s))
+      : h('td', { class: 'star-cell star-none', colspan: 5 },
+          mutation ? `3× harga ${item.displayName.replace(/\s*mutasi$/i, '')}` : groupKey === 'hewan' ? 'Tidak pakai bintang' : 'Tanpa harga bintang'),
     refCell,
     h('td', { class: 'actions' }, saveBtn));
   let original = all.map(i => i.value);
@@ -255,10 +342,11 @@ function catalogRow(item) {
     const b = intOf(buy), s = intOf(sell);
     if (Number.isNaN(b)) { buy.classList.add('invalid'); toast('Harga beli harus bilangan bulat ≥ 0.', 'error'); return; }
     if (Number.isNaN(s)) { sell.classList.add('invalid'); toast('Harga jual harus bilangan bulat ≥ 0.', 'error'); return; }
-    const filled = starInputs.filter(i => i.value.trim() !== '');
     let starPrices = null;
-    if (filled.length) {
-      if (filled.length !== 5) { starInputs.filter(i => i.value.trim() === '').forEach(i => i.classList.add('invalid')); toast('Isi kelima harga bintang, atau kosongkan semuanya.', 'error'); return; }
+    if (starInputs.length) {
+      // Items with star prices in the sheet keep all five; there is no field to remove them.
+      const missing = starInputs.filter(i => i.value.trim() === '');
+      if (missing.length) { missing.forEach(i => i.classList.add('invalid')); toast('Isi kelima harga bintang.', 'error'); return; }
       starPrices = starInputs.map(intOf);
       const badIdx = starPrices.findIndex(Number.isNaN);
       if (badIdx >= 0) { starInputs[badIdx].classList.add('invalid'); toast('Harga bintang harus bilangan bulat ≥ 0.', 'error'); return; }
@@ -283,6 +371,147 @@ function catalogRow(item) {
     }
   });
   return tr;
+}
+
+/** Items exported from Unity into the data sheet that the catalog does not have yet. */
+function pendingItemsBox(list, ctx) {
+  if (!list.length) return null;
+  const shown = list.slice(0, 12);
+  const addBtn = h('button', { class: 'btn', type: 'button' }, icon('sprout', { size: 18 }), ` Tambah ${fmtNum(list.length)} barang baru`);
+  addBtn.addEventListener('click', async () => {
+    try {
+      const r = await busy(addBtn, () => api.post('/api/admin/catalog/add-new', {}), 'Menambahkan…');
+      toast(r.added.length ? `${fmtNum(r.added.length)} barang baru masuk katalog. Harga barang lain tidak berubah.` : 'Tidak ada barang baru.');
+      getCatalog(true).catch(() => {});
+      ctx.rerender();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+  return h('section', { class: 'cat-new', role: 'status' },
+    h('span', { class: 'cat-new-ico', 'aria-hidden': 'true' }, icon('sprout', { size: 26 })),
+    h('div', { class: 'cat-new-text' },
+      h('strong', null, `${fmtNum(list.length)} barang baru di data sheet belum masuk katalog`),
+      h('p', null, 'Tim menambahkannya di Unity dan mengekspor Items.csv. Tambahkan supaya harganya bisa diatur di sini dan barangnya bisa dijual di Pasar Online. Harga barang lain tidak berubah.'),
+      h('div', { class: 'cat-new-list' },
+        shown.map(i => h('span', { class: 'cat-new-chip', title: `${i.itemId} · beli ${fmtNum(i.buyPrice)} G · jual ${fmtNum(i.sellPrice)} G` },
+          h('strong', null, i.displayName || i.itemId), ' ', h('small', null, GROUPS.find(g => g.key === groupOf(i))?.label || categoryLabel(i.category)))),
+        list.length > shown.length ? h('span', { class: 'cat-new-chip more' }, `+${fmtNum(list.length - shown.length)} lainnya`) : null)),
+    h('div', { class: 'cat-new-action' }, addBtn));
+}
+
+/** Small badges for what the admin changed, shown under the item name. */
+function itemFlags(item) {
+  const changed = [item.nameOverride && 'nama', item.descriptionOverride && 'deskripsi', item.iconVersion > 0 && 'ikon'].filter(Boolean);
+  const flags = [
+    item.shopHidden ? h('span', { class: 'badge red' }, 'Tidak dijual') : null,
+    item.shopDailyLimit > 0 ? h('span', { class: 'badge gold', title: 'Batas beli per pemain per hari' }, `${fmtNum(item.shopDailyLimit)}/hari`) : null,
+    changed.length ? h('span', { class: 'badge green', title: `Diubah di panel: ${changed.join(', ')}` }, 'Diubah') : null,
+  ].filter(Boolean);
+  return flags.length ? h('span', { class: 'cat-flags' }, flags) : null;
+}
+
+const ICON_SIZE = 128;
+
+/** Draws any picture the browser can open onto a transparent 128×128 PNG, keeping its shape. */
+async function toIconPng(file) {
+  const bitmap = await createImageBitmap(file);
+  const canvas = Object.assign(document.createElement('canvas'), { width: ICON_SIZE, height: ICON_SIZE });
+  const scale = Math.min(ICON_SIZE / bitmap.width, ICON_SIZE / bitmap.height);
+  const w = Math.round(bitmap.width * scale), hgt = Math.round(bitmap.height * scale);
+  const g = canvas.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bitmap, Math.round((ICON_SIZE - w) / 2), Math.round((ICON_SIZE - hgt) / 2), w, hgt);
+  bitmap.close?.();
+  return new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Gambar tidak bisa dibaca.'))), 'image/png'));
+}
+
+/** Name, description, icon and shop rules of one item. Resolves with the saved item, or undefined when cancelled. */
+function itemDialog(item, hasGameIcon, fallbackIcon) {
+  const gameIcon = hasGameIcon ? gameIconUrl(item.itemId) : null;
+  let pendingIcon = null;   // Blob to upload
+  let resetIcon = false;    // go back to the game's icon
+  const currentUrl = () => pendingIcon ? URL.createObjectURL(pendingIcon)
+    : !resetIcon && item.iconVersion > 0 ? `/api/catalog/${encodeURIComponent(item.itemId)}/icon?v=${item.iconVersion}` : gameIcon;
+
+  const preview = h('div', { class: 'item-preview' });
+  const iconNote = h('p', { class: 'hint' });
+  const fileInput = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true });
+  const pickBtn = h('button', { type: 'button', class: 'btn small secondary' }, icon('image', { size: 16 }), ' Ganti ikon…');
+  const resetBtn = h('button', { type: 'button', class: 'btn small secondary' }, 'Pakai ikon game');
+  const drawIcon = () => {
+    const url = currentUrl();
+    mount(preview, url ? h('img', { src: url, alt: `Ikon ${item.displayName}`, width: 96, height: 96 }) : icon(fallbackIcon, { size: 44 }));
+    preview.classList.toggle('none', !url);
+    resetBtn.hidden = !(pendingIcon || (item.iconVersion > 0 && !resetIcon));
+    iconNote.textContent = pendingIcon ? 'Ikon baru disimpan saat kamu menekan Simpan.'
+      : resetIcon ? 'Ikon kembali ke ikon bawaan game saat kamu menekan Simpan.'
+      : item.iconVersion > 0 ? 'Memakai ikon yang diunggah pengurus.'
+      : hasGameIcon ? 'Memakai ikon bawaan game.' : 'Barang ini belum punya ikon di game. Unggah ikon untuk mengisinya.';
+  };
+  pickBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { toast('Gambar maksimal 5 MB.', 'error'); return; }
+    try { pendingIcon = await toIconPng(file); resetIcon = false; drawIcon(); }
+    catch { toast('Gambar tidak bisa dibaca. Pakai PNG, JPG, atau WebP.', 'error'); }
+  });
+  resetBtn.addEventListener('click', () => { pendingIcon = null; resetIcon = item.iconVersion > 0; drawIcon(); });
+  drawIcon();
+
+  const name = h('input', { type: 'text', name: 'name', maxlength: 60, value: item.nameOverride || '', placeholder: item.gameName || item.displayName });
+  const description = h('textarea', { name: 'description', maxlength: 500, rows: 3, placeholder: 'Kosongkan untuk memakai deskripsi dari game.' }, item.descriptionOverride || '');
+  const forSale = h('input', { type: 'checkbox', checked: !item.shopHidden });
+  const limit = h('input', { type: 'number', name: 'shopDailyLimit', min: 0, max: 9999, step: 1, value: item.shopDailyLimit || 0 });
+  const errors = formError();
+  const form = h('div', { class: 'item-form' },
+    h('div', { class: 'item-icon-box' }, preview,
+      h('div', null, h('div', { class: 'btn-row' }, pickBtn, resetBtn), iconNote, fileInput)),
+    field('Nama di game', name, `Kosongkan untuk memakai nama dari game: “${item.gameName || item.displayName}”.`),
+    field('Deskripsi di game', description, 'Muncul di detail barang di toko dan tas.'),
+    h('fieldset', { class: 'item-shop' }, h('legend', null, 'Toko di game'),
+      h('label', { class: 'check' }, forSale, 'Dijual di toko'),
+      field('Batas beli per pemain per hari', limit, '0 = tanpa batas. Hitungan mulai lagi tiap tengah malam WIB.')),
+    note('info', h('p', null, 'Perubahan sampai ke pemain dalam ±1 menit, atau saat mereka membuka toko.')),
+    errors.el);
+
+  return openDialog(`Atur barang — ${item.displayName}`, (close) => {
+    const saveBtn = h('button', { class: 'btn', type: 'button' }, 'Simpan');
+    saveBtn.addEventListener('click', async () => {
+      errors.hide();
+      clearFieldErrors(form);
+      const limitValue = limit.value.trim() === '' ? 0 : Number(limit.value);
+      if (!Number.isInteger(limitValue) || limitValue < 0 || limitValue > 9999) {
+        setFieldError(form, 'shopDailyLimit', 'Isi bilangan bulat 0–9999.');
+        return;
+      }
+      try {
+        const saved = await busy(saveBtn, async () => {
+          let result = await api.put(`/api/admin/catalog/${encodeURIComponent(item.itemId)}/details`, {
+            name: name.value, description: description.value, shopHidden: !forSale.checked, shopDailyLimit: limitValue,
+          });
+          if (pendingIcon) {
+            const data = new FormData();
+            data.append('icon', pendingIcon, `${item.itemId}.png`);
+            result = await api.api('PUT', `/api/admin/catalog/${encodeURIComponent(item.itemId)}/icon`, data);
+          } else if (resetIcon) {
+            result = await api.del(`/api/admin/catalog/${encodeURIComponent(item.itemId)}/icon`);
+          }
+          return result;
+        }, 'Menyimpan…');
+        toast(`${saved.displayName} disimpan.`);
+        getCatalog(true).catch(() => {});
+        close(saved);
+      } catch (err) {
+        const leftover = showFieldErrors(form, err);
+        errors.show(err, leftover || []);
+      }
+    });
+    return {
+      body: form,
+      actions: [h('button', { class: 'btn secondary', type: 'button', onclick: () => close() }, 'Batal'), saveBtn],
+    };
+  });
 }
 
 // ======================================================================

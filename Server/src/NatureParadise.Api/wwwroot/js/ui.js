@@ -184,6 +184,8 @@ export function openDialog(title, build) {
       h('div', { class: 'dlg-foot' }, actions));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(undefined); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(undefined); });
+    // A link inside the dialog leads to another page: the dialog belongs to the old one, so close it.
+    window.addEventListener('hashchange', () => close(undefined), { once: true });
     document.body.appendChild(dlg);
     dlg.showModal();
     const focus = dlg.querySelector('[autofocus]') || dlg.querySelector('input, select, textarea');
@@ -253,6 +255,30 @@ export function field(label, input, hint) {
 }
 
 /** Form-level error box: returns {el, show(err|string), hide()} */
+/** How to collect mailbox items: they only reach the bag through the game. */
+export function mailHowTo({ link = true, title = 'Cara mengambil barang di game' } = {}) {
+  return h('div', { class: 'mail-howto' },
+    h('strong', { class: 'mail-howto-title' }, title),
+    h('ol', null,
+      h('li', null, 'Buka game dan masuk dengan akun ini.'),
+      h('li', null, 'Tekan tombol ', h('b', null, 'Pasar Online'), ' di pojok kanan atas, di bawah tombol Menu.'),
+      h('li', null, 'Buka tab ', h('b', null, 'Kotak Surat'), ', pilih barangnya, lalu tekan ', h('b', null, 'Ambil ke tas'), '.')),
+    h('p', { class: 'muted' }, 'Pastikan tas masih ada tempat. Setelah diambil, barang masuk ke tas dan game otomatis tersimpan.'),
+    link ? h('p', null, h('a', { href: '#/kotak-surat' }, 'Lihat isi Kotak Surat →')) : null);
+}
+
+// True once the visitor moved between pages inside the portal, so "Kembali" can use the browser history.
+let navigatedInApp = false;
+window.addEventListener('hashchange', () => { navigatedInApp = true; });
+
+/** "‹ Kembali" button: back to the previous portal page, or to <fallback> when the page was opened directly. */
+export function backButton(fallback, label = 'Kembali') {
+  return h('button', { type: 'button', class: 'btn secondary back-btn', onclick: () => {
+    if (navigatedInApp && history.length > 1) history.back();
+    else location.hash = fallback;
+  } }, h('span', { 'aria-hidden': 'true' }, '←'), label);
+}
+
 export function formError() {
   const el = h('div', { class: 'note error', hidden: true, role: 'alert' });
   return {
@@ -333,6 +359,28 @@ const ICONS = {
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   external: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v6H4V6h6'],
+  // Catalog groups
+  apple: ['M12 7c-2-1.5-7-1.5-7 4.5S8.5 21 12 19c3.5 2 7-1.5 7-7.5S14 5.5 12 7z', 'M12 7c0-2 1-3.5 3-4', 'M12 7c-1-1.5-2.5-2-4-2'],
+  flower: ['M12 14a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'M12 9c-2-3 0-6 0-6s2 3 0 6', 'M14.4 10.3c2.4-2.6 6-1.8 6-1.8s-1 3.5-4.5 3.7', 'M9.6 10.3C7.2 7.7 3.6 8.5 3.6 8.5s1 3.5 4.5 3.7', 'M12 14v7', 'M12 18c2 0 4-1.5 4-3'],
+  paw: ['M7 9.5a1.7 2.2 0 1 0 0-.1', 'M10.5 6.5a1.7 2.2 0 1 0 0-.1', 'M14.5 6.5a1.7 2.2 0 1 0 0-.1', 'M18 9.5a1.7 2.2 0 1 0 0-.1', 'M12.5 12c-3 0-5.5 3.5-5.5 5.5 0 1.5 1.2 2.5 2.7 2.5 1.2 0 1.8-.7 2.8-.7s1.6.7 2.8.7c1.5 0 2.7-1 2.7-2.5 0-2-2.5-5.5-5.5-5.5z'],
+  bowl: ['M3 11h18a9 9 0 0 1-18 0z', 'M8 20h8', 'M9 7c0-1.5 1-1.5 1-3', 'M13 7c0-1.5 1-1.5 1-3'],
+  sprout: ['M12 21v-9', 'M12 12C12 8 9 6 5 6c0 4 3 6 7 6z', 'M12 14c0-4 3-6 7-6 0 4-3 6-7 6z', 'M7 21h10'],
+  flask: ['M9 3h6', 'M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3', 'M7 15h10'],
+  wrench: ['M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z', 'M17 3.5l-2.5 3 3 3 3-2.5'],
+  search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
+  chevron: ['M6 9l6 6 6-6'],
+  bell: ['M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z', 'M10 21a2.2 2.2 0 0 0 4 0'],
+  bookmark: ['M7 3.5h10v17l-5-3.8-5 3.8z'],
+  share: ['M14 4.5l6.5 6-6.5 6', 'M20 10.5h-8.5A7.5 7.5 0 0 0 4 18v1.5'],
+  forum: ['M4 4.5h16v11.5H9.5L4 20.5z', 'M8 8.5h8', 'M8 12h5'],
+  bubble: ['M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 19.5l1.3-3.6A6.6 6.6 0 0 1 3.5 11c0-3.9 3.8-7 8.5-7z'],
+  trophy: ['M8 4h8v5.5a4 4 0 0 1-8 0z', 'M8 6H5.2a3 3 0 0 0 3 4.3', 'M16 6h2.8a3 3 0 0 1-3 4.3', 'M12 13.5V17', 'M8 20.5h8', 'M9.5 17h5v3.5h-5z'],
+  gem: ['M6.5 4h11l3.5 5-9 11.5L3 9z', 'M3 9h18', 'M9.5 4L12 9l2.5-5', 'M12 20.5L9 9', 'M12 20.5L15 9'],
+  can: ['M4.5 10h10v9.5h-10z', 'M14.5 12.5l5.5-4.5 1 1.5', 'M7 10V8a2.5 2.5 0 0 1 5 0v2', 'M4.5 13.5H2.5'],
+  plant: ['M12 21v-9', 'M12 12C12 7 8.5 4.5 4 4.5 4 9 7 12 12 12z', 'M12 14c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z'],
+  dots: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+  play: ['M8 5.5v13l10.5-6.5z'],
+  mail: ['M4 9l8-5 8 5v10H4z', 'M4 9l8 5.5L20 9', 'M9 18h6'],
 };
 export function icon(name, { size = 24, cls = 'ico-svg', label } = {}) {
   return svg('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7,

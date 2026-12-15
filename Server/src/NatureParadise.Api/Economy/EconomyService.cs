@@ -11,14 +11,38 @@ public static class CatalogPricing
             ? []
             : item.SellPricesByStars.Split('|').Select(p => int.TryParse(p, out int v) ? v : 0).ToArray();
 
-    /// <summary>Best price the game can pay for one unit, with slack for fish size bonuses.</summary>
+    /// <summary>
+    /// Best price the game can pay for one unit, following ItemSO.GetMarketSellPrice:
+    /// <list type="bullet">
+    /// <item>star prices from the sheet when the item has them;</item>
+    /// <item>otherwise the sell price +20% per quality star: 5★ = 2× for crops, 1.8× for animal products
+    /// (their bonus starts at 2★) and fish (caught with at most 4★);</item>
+    /// <item>fish also get a size bonus, up to 2× for a jumbo catch;</item>
+    /// <item>mutated crops sell for 3× their source crop.</item>
+    /// </list>
+    /// Milk is an animal product in the game but "Food" in the sheet, so it gets the 2× crop limit (a little looser).
+    /// </summary>
     public static long MaxUnitSellPrice(CatalogItem item, IReadOnlyDictionary<string, CatalogItem> catalog)
     {
         if (item.IsMutatedCrop && item.MutationSourceItemId != null && catalog.TryGetValue(item.MutationSourceItemId, out var source) && source != item)
             return 3 * MaxUnitSellPrice(source, catalog);
-        long best = Math.Max(item.SellPrice, StarPrices(item).DefaultIfEmpty(0).Max());
-        return item.Category.Equals("Fish", StringComparison.OrdinalIgnoreCase) ? best * 2 : best;
+        var stars = StarPrices(item);
+        bool fish = IsCategory(item, "Fish");
+        double best = stars.Length == 5
+            ? Math.Max(item.SellPrice, stars.Max())
+            : item.SellPrice * (fish || IsCategory(item, "AnimalProduct") ? MaxQualityBonusFromTwoStars : MaxQualityBonus);
+        if (fish) best *= MaxFishSizeBonus;
+        return (long)Math.Ceiling(best - 1e-9);
     }
+
+    /// <summary>Sell price × (1 + 0.2 × 5 stars).</summary>
+    public const double MaxQualityBonus = 2.0;
+    /// <summary>Sell price × (1 + 0.2 × 4): animal products count stars from 2★, fish are caught with at most 4★.</summary>
+    public const double MaxQualityBonusFromTwoStars = 1.8;
+    /// <summary>FishMeasurement.SizePriceMultiplier for a jumbo fish.</summary>
+    public const double MaxFishSizeBonus = 2.0;
+
+    static bool IsCategory(CatalogItem item, string category) => item.Category.Equals(category, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reference for market price limits: the shop price, or the best sell price for produce.</summary>
     public static long ReferencePrice(CatalogItem item) =>

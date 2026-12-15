@@ -18,6 +18,11 @@ public sealed class CatalogOptions
 
 public sealed record CatalogImportResult(int Items, int ShopOverrides, int CafeOffers, string Directory);
 
+/// <summary>An item in the data sheet that the server catalog does not have yet.</summary>
+public sealed record PendingCatalogItem(string ItemId, string DisplayName, string Category, int BuyPrice, int SellPrice);
+public sealed record CatalogPendingResult(List<PendingCatalogItem> Items, string Directory);
+public sealed record CatalogAddNewResult(List<PendingCatalogItem> Added, int ShopOverrides, int CafeOffers, int Fish);
+
 /// <summary>Reads the game's balance CSVs into the catalog tables. Admin price edits are overwritten.</summary>
 public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOptions> options, IWebHostEnvironment env, TimeProvider clock, ILogger<CatalogImporter> log)
 {
@@ -29,7 +34,50 @@ public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOp
 
     public string Directory => Path.GetFullPath(Path.Combine(env.ContentRootPath, options.Value.CsvDirectory));
 
-    public async Task<CatalogImportResult> ImportAsync(CancellationToken ct)
+    /// <summary>Everything the sheet holds, read once for a full import or for adding new items.</summary>
+    sealed record Sheet(Dictionary<string, CatalogItem> Items, List<ShopPriceOverride> Overrides, List<CafeOffer> Cafe, List<FishSpecies> Fish, string Directory);
+
+    /// <summary>Items in Items.csv that are not in the catalog yet (added in Unity and exported, not imported).</summary>
+    public async Task<CatalogPendingResult> PendingAsync(CancellationToken ct)
+    {
+        var sheet = ReadSheet();
+        var known = (await db.CatalogItems.AsNoTracking().Select(i => i.ItemId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        return new CatalogPendingResult(sheet.Items.Values.Where(i => !known.Contains(i.ItemId)).Select(Pending).ToList(), sheet.Directory);
+    }
+
+    /// <summary>
+    /// Adds only the items the catalog does not have yet, with their shop prices, cafe offers and fish entries.
+    /// Prices and settings of items already in the catalog are not touched.
+    /// </summary>
+    public async Task<CatalogAddNewResult> AddNewAsync(CancellationToken ct)
+    {
+        var sheet = ReadSheet();
+        var known = (await db.CatalogItems.AsNoTracking().Select(i => i.ItemId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var added = sheet.Items.Values.Where(i => !known.Contains(i.ItemId)).ToList();
+        if (added.Count == 0) return new CatalogAddNewResult([], 0, 0, 0);
+
+        var newIds = added.Select(i => i.ItemId).ToHashSet(StringComparer.Ordinal);
+        var overrides = sheet.Overrides.Where(o => newIds.Contains(o.ItemId)).ToList();
+        var cafeIds = (await db.CafeOffers.AsNoTracking().Select(o => o.OfferId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var cafe = sheet.Cafe.Where(o => newIds.Contains(o.ItemId) && !cafeIds.Contains(o.OfferId)).ToList();
+        var fishIds = (await db.Fish.AsNoTracking().Select(f => f.FishId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var fish = sheet.Fish.Where(f => newIds.Contains(f.ItemId) && !fishIds.Contains(f.FishId)).ToList();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        db.CatalogItems.AddRange(added);
+        db.ShopPriceOverrides.AddRange(overrides);
+        db.CafeOffers.AddRange(cafe);
+        db.Fish.AddRange(fish);
+        await db.SaveChangesAsync(ct);
+        await db.EconomySettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.CatalogVersion, x => x.CatalogVersion + 1), ct);
+        await transaction.CommitAsync(ct);
+        log.LogInformation("Barang baru dari CSV ditambahkan: {Items}", string.Join(", ", newIds));
+        return new CatalogAddNewResult(added.Select(Pending).ToList(), overrides.Count, cafe.Count, fish.Count);
+    }
+
+    static PendingCatalogItem Pending(CatalogItem i) => new(i.ItemId, i.DisplayName, i.Category, i.BuyPrice, i.SellPrice);
+
+    Sheet ReadSheet()
     {
         string dir = Directory;
         string itemsPath = Path.Combine(dir, "Items.csv");
@@ -102,7 +150,13 @@ public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOp
                         StartHour = row.Int("start_hour"), EndHour = row.Int("end_hour"), RequiredRodLevel = row.Int("required_rod_level"),
                         MinSizeCm = row.Float("minimum_size_cm"), MaxSizeCm = row.Float("maximum_size_cm"),
                     });
+        return new Sheet(items, overrides, cafe, fish, dir);
+    }
 
+    /// <summary>Full import: the sheet's prices replace the catalog's (admin name, icon and shop rules stay).</summary>
+    public async Task<CatalogImportResult> ImportAsync(CancellationToken ct)
+    {
+        var (items, overrides, cafe, fish, dir) = ReadSheet();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Fish.ExecuteDeleteAsync(ct);
         db.Fish.AddRange(fish);
@@ -111,7 +165,14 @@ public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOp
         var existing = await db.CatalogItems.ToDictionaryAsync(i => i.ItemId, ct);
         foreach (var item in items.Values)
         {
-            if (existing.TryGetValue(item.ItemId, out var current)) db.Entry(current).CurrentValues.SetValues(item);
+            if (existing.TryGetValue(item.ItemId, out var current))
+            {
+                // The sheet owns prices and names; what admins set in the panel (name, icon, shop rules) stays.
+                var entry = db.Entry(current);
+                var kept = CatalogItem.AdminFields.ToDictionary(f => f, f => entry.Property(f).CurrentValue);
+                entry.CurrentValues.SetValues(item);
+                foreach (var (field, value) in kept) entry.Property(field).CurrentValue = value;
+            }
             else db.CatalogItems.Add(item);
         }
         db.ShopPriceOverrides.AddRange(overrides);

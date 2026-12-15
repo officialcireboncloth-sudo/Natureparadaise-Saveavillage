@@ -87,7 +87,7 @@ public static class AdminEndpoints
             return Results.Ok(list.Select(i => EconomyEndpoints.ToDto(i, settings)));
         });
 
-        admin.MapPut("/catalog/{itemId}", async (string itemId, CatalogPriceUpdate update, ClaimsPrincipal user, GameDbContext db, TimeProvider clock, CancellationToken ct) =>
+        admin.MapPut("/catalog/{itemId}", async (string itemId, CatalogPriceUpdate update, ClaimsPrincipal user, GameDbContext db, EconomyService economy, TimeProvider clock, CancellationToken ct) =>
         {
             if (update.BuyPrice < 0 || update.SellPrice < 0 || update.SellPricesByStars is { } stars && (stars.Length is not (0 or 5) || stars.Any(p => p < 0)))
                 return ApiErrors.Problem(400, "invalid_price", "Harga tidak boleh negatif; harga per bintang harus 5 angka.");
@@ -102,7 +102,31 @@ public static class AdminEndpoints
                 before, new { item.BuyPrice, item.SellPrice, item.SellPricesByStars });
             await db.SaveChangesAsync(ct);
             await db.EconomySettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.CatalogVersion, x => x.CatalogVersion + 1), ct);
-            return Results.Ok(item);
+            return Results.Ok(EconomyEndpoints.ToDto(item, await economy.SettingsAsync(ct)));
+        });
+
+        // Items exported from Unity into Items.csv but not in the catalog yet.
+        admin.MapGet("/catalog/pending", async (CatalogImporter importer, CancellationToken ct) =>
+        {
+            try { return Results.Ok(await importer.PendingAsync(ct)); }
+            catch (FileNotFoundException error) { return ApiErrors.Problem(400, "csv_missing", error.Message); }
+        });
+
+        // Adds only those new items; prices already in the catalog stay as the admins set them.
+        admin.MapPost("/catalog/add-new", async (ClaimsPrincipal user, CatalogImporter importer, GameDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await importer.AddNewAsync(ct);
+                if (result.Added.Count > 0)
+                {
+                    db.Log(user, "catalog_add_new", "catalog", "csv", $"{result.Added.Count} barang baru", clock.GetUtcNow().UtcDateTime,
+                        null, new { Items = result.Added.Select(i => i.ItemId).ToList(), result.ShopOverrides, result.CafeOffers, result.Fish });
+                    await db.SaveChangesAsync(ct);
+                }
+                return Results.Ok(result);
+            }
+            catch (FileNotFoundException error) { return ApiErrors.Problem(400, "csv_missing", error.Message); }
         });
 
         admin.MapPost("/catalog/import", async (ClaimsPrincipal user, CatalogImporter importer, GameDbContext db, TimeProvider clock, CancellationToken ct) =>

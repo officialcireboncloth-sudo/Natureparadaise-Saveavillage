@@ -18,6 +18,7 @@ public static class ForumEndpoints
         "thread_moderate", "post_hide", "post_unhide", "post_edit", "post_delete", "report_resolve", "mute", "unmute",
         "article_create", "article_update", "article_delete", "gallery_add", "gallery_delete", "media_delete",
         "category_create", "category_update", "category_delete",
+        "status_delete", "comment_delete", "social_report_resolve", "social_hide", "social_unhide",
     ];
 
     public static IEndpointRouteBuilder MapForumEndpoints(this IEndpointRouteBuilder app)

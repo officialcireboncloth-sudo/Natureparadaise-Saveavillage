@@ -484,6 +484,9 @@ public class ShopManager : MonoBehaviour
         if(catalog!=null&&!catalog.Contains(item))return false;
         if (!ToolProgression.IsForSale(item) || amount <= 0)
             return false;
+        // Admins can take an item off sale or set a daily limit per player in the panel.
+        if (!OnlineCatalog.IsForSale(item) || amount > OnlineCatalog.RemainingToday(item))
+            return false;
         if (item.requiredVillageLevel > 1 && (VillageProgressionService.Instance == null ||
             !VillageProgressionService.Instance.MeetsRequirement(item.requiredVillageLevel))) return false;
         if (catalog == null && item.IsFarmPlacement && (!sellsFarmEquipment ||
@@ -523,6 +526,7 @@ public class ShopManager : MonoBehaviour
             Debug.Log("[SHOP] Inventory penuh. Pembelian dibatalkan.");
             return false;
         }
+        OnlineCatalog.RecordPurchase(item, amount);
 
         Debug.Log(
             $"[SHOP] Bought {item.itemName} x{amount} " +

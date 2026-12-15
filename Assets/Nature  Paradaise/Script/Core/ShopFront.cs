@@ -94,7 +94,7 @@ public sealed class ShopFront:MonoBehaviour
   if(Active!=null&&Active!=this)Active.Close();Resolve();Bind();Active=this;
   player?.AcquireMovementLock(this);clock?.AcquirePause(this);WorldInteractionPrompt.AcquireSuppression(this);
   cursorVisible=Cursor.visible;cursorLock=Cursor.lockState;Cursor.visible=true;Cursor.lockState=CursorLockMode.None;
-  uiRoot.SetActive(true);SelectedTab=0;Quantity=1;feedback.text="Silakan pilih barang.";RefreshCatalog();if(products.Count>0){Quantity=products[0].DefaultAmount;RefreshDetails();}GameplayInput.ConsumeCurrentFrame();
+  uiRoot.SetActive(true);SelectedTab=0;Quantity=1;feedback.text="Silakan pilih barang.";RefreshCatalog();_=OnlineCatalog.RefreshIfChanged(true);if(products.Count>0){Quantity=products[0].DefaultAmount;RefreshDetails();}GameplayInput.ConsumeCurrentFrame();
  }
  public void Close()
  {
@@ -106,16 +106,18 @@ public sealed class ShopFront:MonoBehaviour
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void Reset()=>Active=null;
  public void Preview(){if(catalog==null||uiRoot==null)return;Bind();uiRoot.SetActive(true);RefreshCatalog();}
  public void SelectTab(int index){if(catalog==null||index<0||index>=catalog.tabs.Count)return;SelectedTab=index;SelectedIndex=0;Quantity=1;RefreshCatalog();if(products.Count>0){Quantity=products[0].DefaultAmount;RefreshDetails();}}
- public void SelectProduct(int index){if(index<0||index>=products.Count)return;SelectedIndex=index;Quantity=products[index].DefaultAmount;RefreshCatalog();}
+ public void SelectProduct(int index){if(index<0||index>=products.Count)return;SelectedIndex=index;Quantity=Mathf.Min(products[index].DefaultAmount,MaxFor(products[index]));RefreshCatalog();}
+ /// <summary>Largest amount for one purchase: the shop's own cap, or what is left of the admin's daily limit.</summary>
+ int MaxFor(ShopFrontProduct p)=>Mathf.Max(1,p.item!=null&&!p.selling?Mathf.Min(p.MaximumAmount,OnlineCatalog.RemainingToday(p.item)):p.MaximumAmount);
  void Move(int step){if(products.Count==0)return;SelectedIndex=(SelectedIndex+step+products.Count)%products.Count;Quantity=products[SelectedIndex].DefaultAmount;RefreshCatalog();}
- public void SetQuantity(int value){Quantity=Mathf.Clamp(value,1,products.Count>0?products[SelectedIndex].MaximumAmount:99);RefreshDetails();}
+ public void SetQuantity(int value){Quantity=Mathf.Clamp(value,1,products.Count>0?MaxFor(products[SelectedIndex]):99);RefreshDetails();}
  public void RefreshCatalog()
  {
   if(catalog==null||catalog.tabs.Count==0)return;
   Resolve();SelectedTab=Mathf.Clamp(SelectedTab,0,catalog.tabs.Count-1);var tab=catalog.tabs[SelectedTab];products.Clear();
   if(tab.sellInventory&&inventory!=null){foreach(var item in inventory.slots.Where(s=>s?.item!=null&&s.count>0&&s.item.CanSellAtMarket).Select(s=>s.item).Distinct())products.Add(new ShopFrontProduct(item,true));}
-  else {foreach(var item in tab.items.Where(ToolProgression.IsForSale).Distinct())products.Add(new ShopFrontProduct(item,false,catalog.BuyPrice(item),catalog.Settings(item)));foreach(var offer in tab.animals.Where(a=>a!=null))products.Add(new ShopFrontProduct(offer));}
-  SelectedIndex=Mathf.Clamp(SelectedIndex,0,Mathf.Max(0,products.Count-1));if(products.Count>0)Quantity=Mathf.Clamp(Quantity,1,products[SelectedIndex].MaximumAmount);title.text=catalog.displayName;
+  else {foreach(var item in tab.items.Where(ToolProgression.IsForSale).Where(OnlineCatalog.IsForSale).Distinct())products.Add(new ShopFrontProduct(item,false,catalog.BuyPrice(item),catalog.Settings(item)));foreach(var offer in tab.animals.Where(a=>a!=null))products.Add(new ShopFrontProduct(offer));}
+  SelectedIndex=Mathf.Clamp(SelectedIndex,0,Mathf.Max(0,products.Count-1));if(products.Count>0)Quantity=Mathf.Clamp(Quantity,1,MaxFor(products[SelectedIndex]));title.text=catalog.displayName;
   Paint(background,tab.background!=null?tab.background:catalog.theme!=null?catalog.theme.background:null,new Color(.09f,.14f,.12f,.98f),false);Paint(shopIcon,catalog.theme?.shopIcon,Color.clear);Paint(merchantPortrait,catalog.theme?.merchantPortrait,Color.clear);Paint(goldIcon,catalog.theme?.goldIcon,Color.clear);
   var panelColor=catalog.theme!=null?catalog.theme.panelColor:new Color(.20f,.25f,.21f,.72f);
   Paint(headerSurface,catalog.theme?.headerPanel,panelColor,false);Paint(detailSurface,catalog.theme?.detailPanel,panelColor,false);Paint(transactionSurface,catalog.theme?.transactionPanel,panelColor,false);Paint(buyButton.GetComponent<Image>(),catalog.theme?.buyButton,Accent,false);
@@ -144,6 +146,7 @@ public sealed class ShopFront:MonoBehaviour
    if((long)p.Price*Quantity>ScoreManager.Instance.points)return false;
    if(p.animal!=null)return AnimalHome.Active.Where(h=>h!=null&&h.HasRoom(p.animal.animalType)).Sum(h=>h.AvailableSlots)>=Quantity;
    if(p.item.IsFishingBait){var fishing=player.GetComponent<FishingSystem>();if(!ProgressionRequirementSettings.MeetsFishingLevel(fishing!=null?fishing.FishingLevel:1,p.item.requiredFishingLevel))return false;}
+   if(!p.selling&&(!OnlineCatalog.IsForSale(p.item)||Quantity>OnlineCatalog.RemainingToday(p.item)))return false;
    return Quantity<=p.MaximumAmount&&inventory.CanAdd(p.item,Quantity,p.Quality);
   }
  }
@@ -155,13 +158,14 @@ public sealed class ShopFront:MonoBehaviour
   var availability=ShopPresentation.ContentRoot(this).Find("Availability")?.GetComponent<TMP_Text>();
   if(availability!=null)availability.text=!valid?"Belum ada barang di kategori ini.":CanPurchase?"Siap diproses. Pilih jumlah lalu konfirmasi.":"Belum dapat diproses. Periksa saldo, kapasitas, dan syarat level.";
   previousButton.interactable=nextButton.interactable=products.Count>1;
-  minusButton.interactable=Quantity>1;plusButton.interactable=valid&&Quantity<(valid?products[SelectedIndex].MaximumAmount:99);
+  minusButton.interactable=Quantity>1;plusButton.interactable=valid&&Quantity<(valid?MaxFor(products[SelectedIndex]):99);
   if(!valid){productName.text="Belum ada produk";description.text="Kategori ini belum memiliki barang tersedia.";Paint(heroImage,null,Color.clear);unitPrice.text=totalPrice.text=balance.text=capacity.text="";return;}
   var p=products[SelectedIndex];Paint(heroImage,p.Icon??catalog.theme?.productPlaceholder??ShopPresentation.Thumbnail(p),Color.clear);productName.text=p.Name;
   description.text=p.animal!=null?$"Usia: {(p.animal.offerKind==AnimalShopOfferKind.Egg?"Telur / inkubasi":"Anakan")}\nDewasa dalam: {GrowthDays(p.animal)} hari pertumbuhan\nHasil dewasa: {p.animal.productItem?.itemName??AnimalCareCatalog.Load()?.Product(p.animal.animalType)?.itemName??"Produk ternak"}\nPertumbuhan membutuhkan pakan, kondisi sehat, dan kandang.":!string.IsNullOrWhiteSpace(p.item.inventoryDescription)?p.item.inventoryDescription:$"{p.item.itemName}\nDi inventory: {inventory?.GetCount(p.item)??0}";
   if(p.item!=null&&p.item.IsSprinkler)description.text=ToolProgression.DescribeSprinkler(p.item.sprinklerLevel)+". P: pasang di petak.";
   if(p.animal==null&&!p.selling&&p.Quality>0)description.text+=$"\nKualitas: {p.Quality} / 5";
   if(p.RequiredLevel>1)description.text+=$"\nSyarat Village Lv.{p.RequiredLevel}";
+  if(!p.selling&&OnlineCatalog.DailyLimit(p.item) is int limit&&limit>0)description.text+=$"\nBatas beli hari ini: sisa {OnlineCatalog.RemainingToday(p.item)} dari {limit}";
   long total=(long)p.Price*Quantity;unitPrice.text=$"{p.Price:N0} G × {Quantity}";totalPrice.text=$"Total  {total:N0} G";balance.text=!p.selling&&money<total?$"Saldo kurang: {total-money:N0} G":$"Sisa uang: {(p.selling?money+total:money-total):N0} G";
   if(p.animal!=null){var homes=AnimalHome.Active.Where(h=>h!=null&&h.Accepts(p.animal.animalType)).ToList();int free=homes.Sum(h=>h.AvailableSlots);int max=homes.Sum(h=>h.Capacity);capacity.text=max==0?"Belum ada kandang yang sesuai.":$"Kapasitas kandang: {max-free} / {max} → {max-free+Quantity} / {max}";}
   else capacity.text=p.selling?$"Dimiliki: {inventory?.GetCount(p.item)??0}":$"Di inventory: {inventory?.GetCount(p.item)??0}";

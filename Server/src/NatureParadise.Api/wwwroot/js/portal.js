@@ -5,6 +5,7 @@ import {
   fmtGold, fmtNum, fmtDate, goldSpan, busy, hashFor, svg, icon, authorLink, roleBadge, ROLE_LABELS, timeEl, fmtBytes, pager, safeImg, fmtRelative,
 } from './ui.js';
 import { renderMarkdown } from './markdown.js';
+import { backButton } from './ui.js';
 
 const KIND_ROUTE = { news: '/kabar', guide: '/panduan', feature: '/kenali-game' };
 const KIND_LABEL = { news: 'Kabar Desa', guide: 'Panduan', feature: 'Kenali Game' };
@@ -291,7 +292,8 @@ export function articlePage(kind) {
     }
     const cover = safeImg(a.coverUrl, { class: 'article-cover', alt: '' });
     mount(view,
-      h('p', { class: 'crumbs' }, h('a', { href: '#' + base }, KIND_LABEL[kind]), ' › ', a._chapter ? `Bab ${a._chapter}` : a.title),
+      h('div', { class: 'article-top' }, backButton('#' + base),
+        h('p', { class: 'crumbs' }, h('a', { href: '#' + base }, KIND_LABEL[kind]), ' › ', a._chapter ? `Bab ${a._chapter}` : a.title)),
       h('article', { class: 'card article' },
         cover,
         h('header', null,

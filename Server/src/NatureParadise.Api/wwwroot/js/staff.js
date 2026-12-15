@@ -332,12 +332,61 @@ export async function reports(view, ctx) {
 }
 
 // ======================================================================
+// Laporan Stream & Pesan (statuses, comments and private messages)
+// ======================================================================
+const SOCIAL_KIND = { status: 'Status', comment: 'Komentar', message: 'Pesan pribadi', groupmessage: 'Pesan grup' };
+
+export async function socialReports(view, ctx) {
+  const closed = ctx.query.get('status') === 'selesai';
+  const body = shell(view, ctx, 'Laporan Stream & Pesan', 'Status, komentar, dan pesan pribadi yang dilaporkan warga. Pesan pribadi hanya terlihat di sini bila dilaporkan penerimanya.');
+  let rows;
+  try { rows = await api.get(`/api/staff/social/reports?open=${closed ? 'false' : 'true'}`); } catch (err) { mount(body, errorNote(err, ctx.rerender)); return; }
+
+  const resolve = async (r, hide, btn) => {
+    const resolution = await promptText(hide ? 'Sembunyikan' : 'Tidak melanggar', 'Alasan (dicatat di log moderasi)',
+      { value: hide ? `Melanggar aturan: ${reportReasonLabel(r.reason).toLowerCase()}` : 'Tidak melanggar aturan', confirmText: hide ? 'Sembunyikan' : 'Tutup laporan', required: true, danger: hide });
+    if (resolution == null) return;
+    try {
+      await busy(btn, () => api.post(`/api/staff/social/reports/${r.id}/resolve`, { hide, resolution }), '…');
+      toast(hide ? 'Disembunyikan, laporan ditutup.' : 'Laporan ditutup.');
+      ctx.rerender();
+    } catch (ex) { toast(ex.message, 'error'); }
+  };
+
+  const card = (r) => {
+    const hideBtn = h('button', { class: 'btn small danger', type: 'button' }, 'Sembunyikan');
+    const okBtn = h('button', { class: 'btn small secondary', type: 'button' }, 'Tidak melanggar');
+    hideBtn.addEventListener('click', () => resolve(r, true, hideBtn));
+    okBtn.addEventListener('click', () => resolve(r, false, okBtn));
+    return h('article', { class: 'card report' },
+      h('div', { class: 'card-head' },
+        h('h3', null, SOCIAL_KIND[r.targetType] || r.targetType, r.contentHidden ? ' (sudah disembunyikan)' : ''),
+        h('span', { class: 'badge red' }, reportReasonLabel(r.reason))),
+      h('blockquote', { class: 'excerpt' }, r.excerpt || '—'),
+      h('p', { class: 'small-text muted' }, 'Penulis: ', authorLink(r.targetAuthor), ' · dilaporkan oleh ', authorLink(r.reporter, { badge: false }), ' · ', fmtDateTime(r.createdAtUtc)),
+      r.note ? h('p', { class: 'small-text' }, h('strong', null, 'Catatan pelapor: '), r.note) : null,
+      closed
+        ? h('p', { class: 'small-text' }, h('span', { class: 'badge green' }, 'Selesai'), ` ${fmtDateTime(r.resolvedAtUtc)} · ${r.resolution || ''}`)
+        : h('div', { class: 'form-actions' }, hideBtn, okBtn,
+          r.targetAuthor && r.targetAuthor.id !== api.getAccount()?.id ? h('button', { class: 'btn small secondary', type: 'button', onclick: () => muteDialog(r.targetAuthor) }, 'Bisukan penulis') : null,
+          h('a', { class: 'btn small ghost', href: `/#/warga/${encodeURIComponent(r.targetAuthor.username)}`, target: '_blank', rel: 'noopener' }, 'Profil penulis')));
+  };
+
+  mount(body,
+    h('div', { class: 'tabs' },
+      h('a', { href: '#/pengurus/laporan-stream', class: closed ? '' : 'active' }, 'Terbuka'),
+      h('a', { href: '#/pengurus/laporan-stream?status=selesai', class: closed ? 'active' : '' }, 'Selesai')),
+    rows.length ? h('div', { class: 'reports' }, rows.map(card)) : empty(closed ? 'Belum ada laporan yang selesai' : 'Tidak ada laporan terbuka', closed ? null : 'Stream desa sedang damai.'));
+}
+
+// ======================================================================
 // Log Moderasi
 // ======================================================================
 const ACTIONS = {
   thread_moderate: 'Moderasi thread', post_hide: 'Sembunyikan postingan', post_unhide: 'Tampilkan postingan',
   post_edit: 'Sunting postingan', post_delete: 'Hapus postingan', mute: 'Bisukan', unmute: 'Cabut bisukan',
   report_resolve: 'Selesaikan laporan', role_change: 'Ubah peran', ban: 'Blokir akun', unban: 'Buka blokir',
+  status_delete: 'Hapus status', comment_delete: 'Hapus komentar', social_report_resolve: 'Selesaikan laporan stream', social_hide: 'Sembunyikan (stream/pesan)', social_unhide: 'Tampilkan (stream/pesan)',
   article_create: 'Artikel baru', article_update: 'Sunting artikel', article_delete: 'Hapus artikel',
   media_delete: 'Hapus media', gallery_add: 'Tambah galeri', gallery_update: 'Sunting galeri', gallery_delete: 'Hapus dari galeri',
   category_create: 'Kategori baru', category_update: 'Sunting kategori', category_delete: 'Hapus kategori',

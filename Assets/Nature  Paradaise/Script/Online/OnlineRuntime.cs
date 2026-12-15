@@ -47,6 +47,8 @@ public sealed class OnlineRuntime : MonoBehaviour
 
     async void Update()
     {
+        // Admin changes in the panel (prices, names, icons, shop rules) reach a running game within a minute.
+        if (OnlineSession.IsSignedIn) _ = OnlineCatalog.RefreshIfChanged();
         if (Time.realtimeSinceStartup < nextWalletPoll || !OnlineWallet.Active) return;
         nextWalletPoll = Time.realtimeSinceStartup + WalletPollSeconds;
         if (!OnlineWallet.HasPending) await OnlineWallet.Refresh();
