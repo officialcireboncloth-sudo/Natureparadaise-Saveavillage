@@ -8,6 +8,13 @@ public static class AnimalWalkingPath
     static readonly Collider[] Obstacles = new Collider[32];
     static readonly RaycastHit[] GroundHits = new RaycastHit[32];
     static int lastPathFrame = -1;
+
+    /// <summary>
+    /// Editor-only debug switch. Each pathfinding search probes hundreds of cells, so
+    /// logging every blocked cell floods the Console; enable only while tracing a stuck animal.
+    /// </summary>
+    public static bool LogBlockedPoints = false;
+
     public static List<Vector3> Find(Vector3 start, Vector3 goal, Transform animal)
     {
         // Sebar pencarian path berat: maksimal satu hewan per frame.
@@ -126,10 +133,11 @@ public static class AnimalWalkingPath
                 continue;
 
 #if UNITY_EDITOR
-            Debug.LogWarning(
-                $"[AnimalPath BLOCKED] animal={animal.name} " +
-                $"obstacle={obstacle.name} layer={LayerMask.LayerToName(obstacle.gameObject.layer)} " +
-                $"point={ground}");
+            if (LogBlockedPoints)
+                Debug.LogWarning(
+                    $"[AnimalPath BLOCKED] animal={animal.name} " +
+                    $"obstacle={obstacle.name} layer={LayerMask.LayerToName(obstacle.gameObject.layer)} " +
+                    $"point={ground}");
 #endif
             return false;
         }
