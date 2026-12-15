@@ -13,6 +13,21 @@ Shader "Nature Paradise/World/Stylized River Mobile"
         _RippleStrength ("Ripple Strength", Range(0, 1)) = 0.56
         _FoamWidth ("Foam Width (m)", Range(0.06, 0.85)) = 0.23
         _FoamStrength ("Foam Strength", Range(0, 1)) = 0.67
+        [Header(Air Bening)]
+        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.6
+        _ClearDepth ("Bening Sampai Jarak dari Tepi (m)", Range(0.2, 3)) = 1.3
+        [Header(Pola Cahaya di Dasar)]
+        _CausticColor ("Warna Pola Cahaya", Color) = (0.92, 1, 0.97, 1)
+        _CausticStrength ("Kekuatan Pola Cahaya", Range(0, 1)) = 0.2
+        _CausticSize ("Ukuran Pola Cahaya (m)", Range(0.5, 6)) = 1.4
+        _CausticSpeed ("Laju Pola Cahaya", Range(0, 3)) = 1.2
+        [Header(Kilau)]
+        _SkyColor ("Pantulan Langit", Color) = (0.70, 0.88, 0.98, 1)
+        _Reflection ("Kekuatan Pantulan", Range(0, 1)) = 0.25
+        _Glint ("Kilau Matahari", Range(0, 2)) = 0.8
+        _Sparkle ("Kerlip", Range(0, 1)) = 0.5
+        _RingStrength ("Riak Pemain", Range(0, 1)) = 0.7
+        _FogAmount ("Pengaruh Kabut Cuaca", Range(0, 1)) = 0.3
     }
 
     SubShader
@@ -20,8 +35,8 @@ Shader "Nature Paradise/World/Stylized River Mobile"
         Tags
         {
             "RenderPipeline" = "UniversalPipeline"
-            "RenderType" = "Opaque"
-            "Queue" = "Geometry+10"
+            "RenderType" = "Transparent"
+            "Queue" = "Transparent-65"
         }
 
         Pass
@@ -29,15 +44,18 @@ Shader "Nature Paradise/World/Stylized River Mobile"
             Name "RiverForward"
             Tags { "LightMode" = "UniversalForwardOnly" }
             Cull Back
+            // The banks are clear enough to see the riverbed; the channel is opaque.
+            Blend SrcAlpha OneMinusSrcAlpha
             ZWrite On
 
             HLSLPROGRAM
-            #pragma target 2.0
+            #pragma target 3.0
             #pragma vertex RiverVertex
             #pragma fragment RiverFragment
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "WaterCommon.hlsl"
 
             TEXTURE2D(_FlowPattern);
             SAMPLER(sampler_FlowPattern);
@@ -53,6 +71,18 @@ Shader "Nature Paradise/World/Stylized River Mobile"
                 half _RippleStrength;
                 half _FoamWidth;
                 half _FoamStrength;
+                half4 _CausticColor;
+                half4 _SkyColor;
+                half _ShoreAlpha;
+                half _ClearDepth;
+                half _CausticStrength;
+                float _CausticSize;
+                float _CausticSpeed;
+                half _Reflection;
+                half _Glint;
+                half _Sparkle;
+                half _RingStrength;
+                half _FogAmount;
             CBUFFER_END
 
             struct Attributes
@@ -68,12 +98,14 @@ Shader "Nature Paradise/World/Stylized River Mobile"
                 float4 rippleUV : TEXCOORD0;
                 half4 masksAndFog : TEXCOORD1;
                 half3 daylight : TEXCOORD2;
+                float3 positionWS : TEXCOORD3;
             };
 
             Varyings RiverVertex(Attributes input)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS);
+                output.positionWS = TransformObjectToWorld(input.positionOS);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
 
                 // UV1 is in metres across and downstream. Repeating the time
                 // offsets keeps long play sessions within a small phase range.
@@ -85,7 +117,7 @@ Shader "Nature Paradise/World/Stylized River Mobile"
                 // Vertex color stores bank distance (0-2 m), the confluence,
                 // and the outlet fade. Shade once per vertex for the day cycle.
                 output.masksAndFog = half4(input.riverMask.rgb, ComputeFogFactor(output.positionCS.z));
-                output.daylight = 0.23h + 0.77h * saturate(_MainLightColor.rgb);
+                output.daylight = NPWaterDaylight(0.38h);
                 return output;
             }
 
@@ -110,8 +142,32 @@ Shader "Nature Paradise/World/Stylized River Mobile"
                 half foam = (1.0h - smoothstep(crest * 0.38h, crest + 0.12h, bankMetres))
                     * smoothstep(0.21h, 0.68h, breakUp)
                     * _FoamStrength * channelFade;
+
+                // Sunlight patterns near the banks, where the riverbed shows through.
+                half nearBank = 1.0h - smoothstep(0.1h, _ClearDepth + 0.6h, bankMetres);
+                half caustic = 0.0h;
+                [branch] if (nearBank > 0.01h)
+                    caustic = NPWaterCausticsLayered(input.positionWS.xz, half2(detail.g, ripples.g), _CausticSize,
+                        _Time.y * _CausticSpeed) * nearBank * channelFade;
+                water = lerp(water, _CausticColor.rgb, caustic * _CausticStrength);
+
+                half3 normal = NPWaterNormal(ripples, detail, 0.5h);
+                half4 light = NPWaterLight(normal, input.positionWS);
+                water = lerp(water, _SkyColor.rgb, saturate(light.a * _Reflection + 0.05h * _Reflection));
+
+                half rings = NPWaterRings(input.positionWS.xz, _Time.y) * _RingStrength;
+                foam = saturate(foam + rings);
                 water = lerp(water, _FoamColor.rgb, foam);
-                return half4(MixFog(water * input.daylight, input.masksAndFog.w), 1.0h);
+
+                half sunUp = saturate(_MainLightPosition.y * 4.0h);
+                half twinkle = NPWaterSparkle(ripples, detail) * _Sparkle * sunUp;
+                half3 shine = light.rgb * _Glint + _MainLightColor.rgb * twinkle;
+                water = NPWaterSaturate(water, 1.12h) * input.daylight + shine;
+
+                half alpha = lerp(_ShoreAlpha, 1.0h, smoothstep(0.0h, _ClearDepth, bankMetres));
+                alpha = saturate(max(alpha, foam) + caustic * _CausticStrength * 0.35h + light.a * 0.3h
+                    + dot(shine, half3(0.33h, 0.33h, 0.33h)));
+                return half4(NPWaterFog(water, input.masksAndFog.w, _FogAmount), alpha);
             }
             ENDHLSL
         }

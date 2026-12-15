@@ -215,6 +215,8 @@ public sealed class FarmActionEffects : MonoBehaviour
                 bool big=effect==FarmEffect.FishCatch;
                 Particles(Shape.Drop,p+Vector3.up*.04f,new Color(.65f,.86f,.96f,.85f),big?25:12,radius*.4f,.065f,big?.7f:.45f,Vector3.up*(big?1.6f:1),big?.9f:.55f);
                 Particles(Shape.Ripple,p+Vector3.up*.025f,new Color(.72f,.92f,1,.65f),2,.04f,big?1.1f:.6f,.7f,Vector3.zero,0);break;
+            case FarmEffect.Wade:
+                Particles(Shape.Drop,p+Vector3.up*.05f,new Color(.75f,.93f,1,.8f),Mathf.RoundToInt(3+radius*8),radius,.045f,.38f,Vector3.up*.75f+drift*.4f,.7f);break;
             case FarmEffect.Swing:
                 float yaw=Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg;
                 Particles(Shape.Swing,p+Vector3.up*.35f,new Color(.84f,.94f,.7f,.32f),1,0,radius*1.5f,.18f,Vector3.zero,0,yaw);break;

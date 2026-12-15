@@ -13,6 +13,22 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
         _RimWidth ("Lebar Riak Tepian (m)", Range(0.10, 1.5)) = 0.65
         _RimStrength ("Kekuatan Riak Tepian", Range(0, 1)) = 0.24
         _DeepAt ("Peralihan Air Dalam (m)", Range(0.2, 6)) = 3.8
+        [Header(Air Bening)]
+        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.58
+        _ClearDepth ("Dasar Terlihat Sampai (m)", Range(0.3, 6)) = 1.2
+        [Header(Pola Cahaya di Dasar)]
+        _CausticColor ("Warna Pola Cahaya", Color) = (0.92, 1, 0.97, 1)
+        _CausticStrength ("Kekuatan Pola Cahaya", Range(0, 1)) = 0.24
+        _CausticSize ("Ukuran Pola Cahaya (m)", Range(0.5, 6)) = 1.6
+        _CausticSpeed ("Laju Pola Cahaya", Range(0, 3)) = 0.8
+        _CausticDepth ("Pola Cahaya Sampai Kedalaman (m)", Range(0.3, 6)) = 1.4
+        [Header(Kilau)]
+        _SkyColor ("Pantulan Langit", Color) = (0.70, 0.88, 0.98, 1)
+        _Reflection ("Kekuatan Pantulan", Range(0, 1)) = 0.28
+        _Glint ("Kilau Matahari", Range(0, 2)) = 0.8
+        _Sparkle ("Kerlip", Range(0, 1)) = 0.45
+        _RingStrength ("Riak Pemain", Range(0, 1)) = 0.8
+        _FogAmount ("Pengaruh Kabut Cuaca", Range(0, 1)) = 0.3
         [HideInInspector] _RiverDeepColor ("Warna Tengah Sungai", Color) = (0.18, 0.49, 0.60, 1)
         [HideInInspector] _RiverBankColor ("Warna Tepian Sungai", Color) = (0.35, 0.71, 0.72, 1)
         [HideInInspector] _SeaColor ("Warna Laut di Muara", Color) = (0.30, 0.67, 0.66, 1)
@@ -21,7 +37,7 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
 
     SubShader
     {
-        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry+10" }
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent-70" }
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -41,6 +57,19 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
             half _RimStrength;
             half _DeepAt;
             half _SeaInfluence;
+            half4 _CausticColor;
+            half4 _SkyColor;
+            half _ShoreAlpha;
+            half _ClearDepth;
+            half _CausticStrength;
+            float _CausticSize;
+            float _CausticSpeed;
+            half _CausticDepth;
+            half _Reflection;
+            half _Glint;
+            half _Sparkle;
+            half _RingStrength;
+            half _FogAmount;
         CBUFFER_END
         ENDHLSL
 
@@ -49,13 +78,17 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
             Name "StillWaterForward"
             Tags { "LightMode" = "UniversalForwardOnly" }
             Cull Back
+            // Shallow water lets the bottom show through; deep water is fully opaque.
+            Blend SrcAlpha OneMinusSrcAlpha
             ZWrite On
 
             HLSLPROGRAM
-            #pragma target 2.0
+            #pragma target 3.0
             #pragma vertex WaterVertex
             #pragma fragment WaterFragment
             #pragma multi_compile_fog
+
+            #include "WaterCommon.hlsl"
 
             TEXTURE2D(_WavePattern);
             SAMPLER(sampler_WavePattern);
@@ -73,6 +106,7 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
                 half4 waterMask : TEXCOORD1;
                 half4 daylightAndFog : TEXCOORD2;
                 half2 viewEffects : TEXCOORD3;
+                float3 positionWS : TEXCOORD4;
             };
 
             Varyings WaterVertex(Attributes input)
@@ -80,6 +114,7 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
                 Varyings output;
                 float3 positionWS = TransformObjectToWorld(input.positionOS);
                 output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionWS = positionWS;
 
                 float2 xz = positionWS.xz / _WaveSize;
                 float phase = _Time.y * _DriftSpeed / _WaveSize;
@@ -91,7 +126,7 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
                 // The baked vertex mask stores metres to shore (0–2), sea influence,
                 // distance from visible river transitions, and depth (0–6 metres).
                 output.waterMask = input.waterMask;
-                output.daylightAndFog = half4(0.23h + 0.77h * saturate(_MainLightColor.rgb), ComputeFogFactor(output.positionCS.z));
+                output.daylightAndFog = half4(NPWaterDaylight(0.38h), ComputeFogFactor(output.positionCS.z));
                 half grazing = 1.0h - saturate(SafeNormalize(GetWorldSpaceViewDir(positionWS)).y);
                 half clarity = 1.0h - smoothstep(65.0, 185.0, distance(GetCameraPositionWS(), positionWS));
                 output.viewEffects = half2(grazing * grazing * grazing, clarity);
@@ -104,8 +139,9 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
                 half2 detail = SAMPLE_TEXTURE2D(_WavePattern, sampler_WavePattern, input.waveUV.zw).rg;
                 half breakup = broad.g * 0.64h + detail.g * 0.36h;
                 half bank = input.waterMask.r * 2.0h;
+                half depthMetres = input.waterMask.a * 6.0h;
                 half shallowBank = 1.0h - smoothstep(0.08h, 1.65h, bank);
-                half depthFade = smoothstep(0.06h, _DeepAt, input.waterMask.a * 6.0h);
+                half depthFade = smoothstep(0.06h, _DeepAt, depthMetres);
                 half3 water = lerp(_ShallowColor.rgb, _DeepColor.rgb, depthFade * (1.0h - shallowBank * 0.38h));
 
                 half riverMix = 1.0h - input.waterMask.b;
@@ -116,14 +152,37 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
 
                 half curves = broad.r * 0.58h + detail.r * 0.42h;
                 half sparkle = curves * lerp(0.38h, 1.0h, broad.g) * _RippleStrength * input.viewEffects.y;
-                sparkle += input.viewEffects.x * 0.072h;
                 water = lerp(water, _RippleColor.rgb, sparkle * lerp(1.0h, 0.65h, riverMix));
+
+                // Sunlight patterns on the bottom where the water is shallow.
+                half shallow = (1.0h - smoothstep(0.1h, _CausticDepth, depthMetres)) * input.viewEffects.y;
+                half caustic = 0.0h;
+                [branch] if (shallow > 0.01h)
+                    caustic = NPWaterCausticsLayered(input.positionWS.xz, broad.gr, _CausticSize, _Time.y * _CausticSpeed) * shallow;
+                water = lerp(water, _CausticColor.rgb, caustic * _CausticStrength);
+
+                half3 normal = NPWaterNormal(broad, detail, 0.45h);
+                half4 light = NPWaterLight(normal, input.positionWS);
+                water = lerp(water, _SkyColor.rgb, saturate(light.a * _Reflection + 0.05h * _Reflection));
 
                 half width = max(0.04h, _RimWidth + (breakup - 0.50h) * 0.24h);
                 half rim = (1.0h - smoothstep(width * 0.24h, width, bank))
                     * smoothstep(0.33h, 0.69h, breakup) * _RimStrength;
-                water = lerp(water, _RimColor.rgb, rim * (1.0h - riverMix) * input.viewEffects.y);
-                return half4(MixFog(water * input.daylightAndFog.rgb, input.daylightAndFog.a), 1.0h);
+                rim *= (1.0h - riverMix) * input.viewEffects.y;
+                half rings = NPWaterRings(input.positionWS.xz, _Time.y) * _RingStrength * input.viewEffects.y;
+                half foam = saturate(rim + rings);
+                water = lerp(water, _RimColor.rgb, rim);
+                water = lerp(water, half3(0.95h, 1.0h, 1.0h), rings);
+
+                half sunUp = saturate(_MainLightPosition.y * 4.0h);
+                half twinkle = NPWaterSparkle(broad, detail) * _Sparkle * input.viewEffects.y * sunUp;
+                half3 shine = light.rgb * _Glint + _MainLightColor.rgb * twinkle;
+                water = NPWaterSaturate(water, 1.12h) * input.daylightAndFog.rgb + shine;
+
+                half alpha = lerp(_ShoreAlpha, 1.0h, smoothstep(0.0h, _ClearDepth, depthMetres));
+                alpha = saturate(max(alpha, foam) + caustic * _CausticStrength * 0.35h + light.a * 0.3h
+                    + dot(shine, half3(0.33h, 0.33h, 0.33h)));
+                return half4(NPWaterFog(water, input.daylightAndFog.a, _FogAmount), alpha);
             }
             ENDHLSL
         }

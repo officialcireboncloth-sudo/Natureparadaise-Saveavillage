@@ -240,6 +240,7 @@ public sealed class FishingPresentation : MonoBehaviour
     public void Splash(Vector3 position)
     {
         FarmActionEffects.Burst(FarmEffect.FishCast,position);
+        WaterRipples.Emit(position, 1f);
     }
     void OnDestroy() { HideCatch(); ClearRod(); foreach(var material in materials) if(material!=null) Destroy(material); }
 }

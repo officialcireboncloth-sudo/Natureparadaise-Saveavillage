@@ -29,6 +29,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _ShoreAlpha: 0.55
+    - _ClearDepth: 1.2
+    - _CausticStrength: 0.15
+    - _Sparkle: 0.3
     - _DeepAt: 1.35
     - _DriftSpeed: 0.24
     - _RimStrength: 0.19

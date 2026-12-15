@@ -15,6 +15,9 @@ public sealed class PlayerWadingLimit : MonoBehaviour
 
     readonly RaycastHit[] groundHits = new RaycastHit[24];
     CharacterController controller;
+    float nextWaterCheck;
+    float lastRipple;
+    Vector3 lastCheckPosition;
 
     float MaximumDepth => chestHeight * controller.height * Mathf.Abs(transform.lossyScale.y);
 
@@ -23,6 +26,29 @@ public sealed class PlayerWadingLimit : MonoBehaviour
         controller = GetComponent<CharacterController>();
         // The water surface is a depth reference, never a floor for the player capsule.
         controller.excludeLayers |= WaterLayerMask;
+    }
+
+    // Rings and small splashes around the legs while the player stands or walks in water.
+    void LateUpdate()
+    {
+        if (waterSurfaces.Length == 0 || Time.time < nextWaterCheck || InInterior()) return;
+        nextWaterCheck = Time.time + .1f;
+
+        Vector3 position = transform.position;
+        float elapsed = Time.time - lastRipple;
+        float speed = new Vector2(position.x - lastCheckPosition.x, position.z - lastCheckPosition.z).magnitude / .1f;
+        lastCheckPosition = position;
+        float footY = controller.bounds.min.y;
+        if (!TryGetWaterHeight(position, out float waterY)) return;
+        float depth = waterY - footY;
+        if (depth < .04f || depth > MaximumDepth + .4f) return;
+
+        bool moving = speed > .5f;
+        if (elapsed < (moving ? .3f : 1.4f)) return;
+        lastRipple = Time.time;
+        Vector3 surface = new(position.x, waterY + .01f, position.z);
+        WaterRipples.Emit(surface, moving ? Mathf.Clamp01(.6f + speed * .1f) : .45f);
+        if (moving) FarmActionEffects.Burst(FarmEffect.Wade, surface, Vector3.zero, Mathf.Clamp(depth * .4f, .12f, .3f), 1, false);
     }
 
     internal CollisionFlags MoveCharacter(Vector3 displacement)

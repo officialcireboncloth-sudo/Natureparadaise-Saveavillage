@@ -185,7 +185,7 @@ public sealed class FishingSystem : MonoBehaviour
             if(State==FishingState.Catching&&!catchSplashShown&&catchContact)
             {
                 catchSplashShown=true;
-                FarmActionEffects.Burst(FarmEffect.FishCatch,catchSplashPoint,sound:catchSound==null);
+                FarmActionEffects.Burst(FarmEffect.FishCatch,catchSplashPoint,sound:catchSound==null);WaterRipples.Emit(catchSplashPoint,1f);
                 GameAudio.PlayOneShot(audioSource,catchSound,GameAudioBus.Main);
             }
             if (State == FishingState.Catching && stateTimer <= 0f)
