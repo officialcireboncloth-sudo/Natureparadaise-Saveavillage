@@ -1,0 +1,55 @@
+# Production stack for the VPS: PostgreSQL + API + Caddy (automatic HTTPS from Let's Encrypt).
+# Usage on the VPS (from this Server folder):  cp .env.example .env  → fill it in →  docker compose up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: natureparadise
+      POSTGRES_USER: natureparadise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U natureparadise -d natureparadise"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: Server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      Database__Provider: Postgres
+      Database__ConnectionString: Host=db;Database=natureparadise;Username=natureparadise;Password=${POSTGRES_PASSWORD}
+      Database__AutoCreate: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?isi JWT_SIGNING_KEY di .env}
+      ReverseProxy__TrustForwardedHeaders: "true"
+    # No published port: the API is only reachable through Caddy.
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?isi DOMAIN di .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3f6b35">
+  <title>Nature Paradise — Portal Desa</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke konten</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/">
+        <img src="favicon.svg" alt="" width="34" height="34">
+        <span class="brand-text"><strong>Nature Paradise</strong><small>Portal Desa</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Buka menu">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="mainnav" id="mainNav" aria-label="Navigasi utama"></nav>
+      <div class="account" id="accountArea"></div>
+    </div>
+  </header>
+
+  <main id="main" class="container" tabindex="-1">
+    <p class="loading">Memuat…</p>
+  </main>
+
+  <footer class="footer">
+    <p>Nature Paradise — Selamatkan Desa. Barang dipasang di pasar lewat game; web ini untuk belanja, memantau, dan mengelola.</p>
+  </footer>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p class="container">Portal ini membutuhkan JavaScript.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

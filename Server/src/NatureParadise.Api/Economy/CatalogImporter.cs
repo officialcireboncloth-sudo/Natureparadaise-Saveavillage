@@ -1,0 +1,179 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using NatureParadise.Api.Data;
+
+namespace NatureParadise.Api.Economy;
+
+public sealed class CatalogOptions
+{
+    /// <summary>
+    /// Folder holding the balance CSVs exported from the Excel sheet (Items.csv, Settings/Shops.csv,
+    /// Schedules/CafeMenu.csv). Relative paths start at the API's content root.
+    /// </summary>
+    public string CsvDirectory { get; set; } = "../../../Assets/Nature  Paradaise/Data/Balance";
+}
+
+public sealed record CatalogImportResult(int Items, int ShopOverrides, int CafeOffers, string Directory);
+
+/// <summary>Reads the game's balance CSVs into the catalog tables. Admin price edits are overwritten.</summary>
+public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOptions> options, IWebHostEnvironment env, TimeProvider clock, ILogger<CatalogImporter> log)
+{
+    [GeneratedRegex(@"priceOverrides\.Array\.data\[(\d+)\]\.price$")]
+    private static partial Regex OverridePriceSetting();
+
+    [GeneratedRegex(@"Item: (.+?)\.?\s*$")]
+    private static partial Regex OverrideItemName();
+
+    public string Directory => Path.GetFullPath(Path.Combine(env.ContentRootPath, options.Value.CsvDirectory));
+
+    public async Task<CatalogImportResult> ImportAsync(CancellationToken ct)
+    {
+        string dir = Directory;
+        string itemsPath = Path.Combine(dir, "Items.csv");
+        if (!File.Exists(itemsPath)) throw new FileNotFoundException($"Items.csv tidak ditemukan di {dir}. Atur Catalog:CsvDirectory.");
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var items = new Dictionary<string, CatalogItem>(StringComparer.Ordinal);
+        // Shops.csv names items by asset file name or display name; both map back to an item id.
+        var idByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in ReadCsv(itemsPath))
+        {
+            string id = row.Get("item_id");
+            if (string.IsNullOrWhiteSpace(id)) continue;
+            items[id] = new CatalogItem
+            {
+                ItemId = id,
+                DisplayName = row.Get("display_name"),
+                Category = row.Get("category"),
+                BuyPrice = row.Int("buy_price"),
+                SellPrice = row.Int("sell_price"),
+                SellPricesByStars = row.Get("sell_prices_by_stars"),
+                MaxStack = Math.Max(1, row.Int("max_stack")),
+                IsKeyItem = row.Bool("is_key_item"),
+                IsNotSellable = row.Bool("is_not_sellable"),
+                IsMutatedCrop = row.Bool("is_mutated_crop"),
+                MutationSourceItemId = NullIfEmpty(row.Get("mutation_source_item_id")),
+                UpdatedAtUtc = now,
+            };
+            idByName.TryAdd(Path.GetFileNameWithoutExtension(row.Get("asset_path")), id);
+            idByName.TryAdd(row.Get("display_name"), id);
+        }
+
+        var overrides = new List<ShopPriceOverride>();
+        string shopsPath = Path.Combine(dir, "Settings", "Shops.csv");
+        if (File.Exists(shopsPath))
+        {
+            foreach (var row in ReadCsv(shopsPath))
+            {
+                if (!OverridePriceSetting().IsMatch(row.Get("setting"))) continue;
+                int price = row.Int("value");
+                var name = OverrideItemName().Match(row.Get("description"));
+                if (price < 0 || !name.Success) continue;
+                if (!idByName.TryGetValue(name.Groups[1].Value.Trim(), out var itemId))
+                {
+                    log.LogWarning("Shops.csv: item '{Name}' tidak ada di Items.csv, override dilewati", name.Groups[1].Value);
+                    continue;
+                }
+                overrides.Add(new ShopPriceOverride { ShopName = row.Get("asset_name"), ItemId = itemId, Price = price });
+            }
+        }
+
+        var cafe = new List<CafeOffer>();
+        string cafePath = Path.Combine(dir, "Schedules", "CafeMenu.csv");
+        if (File.Exists(cafePath))
+            foreach (var row in ReadCsv(cafePath))
+                if (row.Bool("enabled") && !string.IsNullOrWhiteSpace(row.Get("offer_id")))
+                    cafe.Add(new CafeOffer { OfferId = row.Get("offer_id"), ItemId = row.Get("item_id"), Price = row.Int("price") });
+
+        // Buku Ikan: the fish table lives next to the price sheet and is imported with it.
+        var fish = new List<FishSpecies>();
+        string fishPath = Path.Combine(dir, "Fish.csv");
+        if (File.Exists(fishPath))
+            foreach (var row in ReadCsv(fishPath))
+                if (!string.IsNullOrWhiteSpace(row.Get("fish_id")))
+                    fish.Add(new FishSpecies
+                    {
+                        FishId = row.Get("fish_id"), ItemId = row.Get("item_id"), Rarity = row.Get("rarity"),
+                        WaterTypes = row.Get("water_types"), Seasons = row.Get("seasons"), Weather = row.Get("weather"),
+                        StartHour = row.Int("start_hour"), EndHour = row.Int("end_hour"), RequiredRodLevel = row.Int("required_rod_level"),
+                        MinSizeCm = row.Float("minimum_size_cm"), MaxSizeCm = row.Float("maximum_size_cm"),
+                    });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Fish.ExecuteDeleteAsync(ct);
+        db.Fish.AddRange(fish);
+        await db.ShopPriceOverrides.ExecuteDeleteAsync(ct);
+        await db.CafeOffers.ExecuteDeleteAsync(ct);
+        var existing = await db.CatalogItems.ToDictionaryAsync(i => i.ItemId, ct);
+        foreach (var item in items.Values)
+        {
+            if (existing.TryGetValue(item.ItemId, out var current)) db.Entry(current).CurrentValues.SetValues(item);
+            else db.CatalogItems.Add(item);
+        }
+        db.ShopPriceOverrides.AddRange(overrides);
+        db.CafeOffers.AddRange(cafe);
+        await db.SaveChangesAsync(ct);
+        await db.EconomySettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.CatalogVersion, x => x.CatalogVersion + 1), ct);
+        await transaction.CommitAsync(ct);
+
+        log.LogInformation("Katalog diimpor dari {Dir}: {Items} item, {Overrides} harga toko, {Cafe} menu cafe, {Fish} ikan", dir, items.Count, overrides.Count, cafe.Count, fish.Count);
+        return new CatalogImportResult(items.Count, overrides.Count, cafe.Count, dir);
+    }
+
+    static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // ---------- Minimal RFC 4180 CSV reader (quoted fields, doubled quotes, newlines in quotes) ----------
+
+    public sealed class CsvRow(Dictionary<string, int> header, List<string> cells)
+    {
+        public string Get(string column) => header.TryGetValue(column, out int i) && i < cells.Count ? cells[i].Trim() : "";
+        public int Int(string column) => int.TryParse(Get(column), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : 0;
+        public float Float(string column) => float.TryParse(Get(column), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0f;
+        public bool Bool(string column) => Get(column).Equals("TRUE", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static IEnumerable<CsvRow> ReadCsv(string path)
+    {
+        string text = File.ReadAllText(path, Encoding.UTF8).TrimStart('﻿');
+        var rows = Parse(text);
+        if (rows.Count == 0) yield break;
+        var header = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < rows[0].Count; i++) header.TryAdd(rows[0][i].Trim(), i);
+        for (int r = 1; r < rows.Count; r++)
+            if (rows[r].Count > 1 || rows[r].Count == 1 && rows[r][0].Length > 0)
+                yield return new CsvRow(header, rows[r]);
+    }
+
+    static List<List<string>> Parse(string text)
+    {
+        var rows = new List<List<string>>();
+        var row = new List<string>();
+        var cell = new StringBuilder();
+        bool quoted = false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (quoted)
+            {
+                if (c == '"' && i + 1 < text.Length && text[i + 1] == '"') { cell.Append('"'); i++; }
+                else if (c == '"') quoted = false;
+                else cell.Append(c);
+            }
+            else if (c == '"') quoted = true;
+            else if (c == ',') { row.Add(cell.ToString()); cell.Clear(); }
+            else if (c == '\n' || c == '\r')
+            {
+                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                row.Add(cell.ToString()); cell.Clear();
+                rows.Add(row); row = [];
+            }
+            else cell.Append(c);
+        }
+        if (cell.Length > 0 || row.Count > 0) { row.Add(cell.ToString()); rows.Add(row); }
+        return rows;
+    }
+}
