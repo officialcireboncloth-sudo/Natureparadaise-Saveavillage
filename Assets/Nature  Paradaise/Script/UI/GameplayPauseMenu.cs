@@ -83,7 +83,7 @@ public sealed class GameplayPauseMenu : MonoBehaviour
     }
     void Update()
     {
-        if(!HasInputFocus() || GameplayInput.ConsumedThisFrame) return;
+        if(!HasInputFocus() || GameplayInput.ConsumedThisFrame || MarketplaceUI.IsOpen) return;
         if(!open && AnimalController.CurrentCareAction != null && Input.GetKeyDown(KeyCode.Escape)) return;
 #if UNITY_EDITOR
         bool pressed=Input.GetKeyDown(editorDebugKey) || (allowEscapeInEditor && Input.GetKeyDown(KeyCode.Escape));

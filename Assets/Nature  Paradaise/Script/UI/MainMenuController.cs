@@ -87,6 +87,8 @@ public sealed class MainMenuController : MonoBehaviour
         RefreshFooter();
         ShowMain();
         StartBackgroundMusic();
+        // Online-only: the login gate covers the menu and refreshes it (Load button) once saves are downloaded.
+        LoginScreen.Open(ShowMain);
     }
 
     void OnEnable() => GameAudio.VolumesChanged += RefreshAudio;
@@ -255,11 +257,54 @@ public sealed class MainMenuController : MonoBehaviour
         SaveSlotMenu.Show(SaveSlotMenuMode.NewGame, slot =>
         {
             if (this == null || loading) return;
+            if (SaveStorage.IsCloud) { StartCoroutine(ResetOnlineFarmThenLaunch(slot)); return; }
             SaveManager.DeleteSaveFile(slot);
             SaveSlots.Select(slot);
             StartCoroutine(Launch(false));
         });
     }
+
+    /// <summary>Online new game: the server wipes the farm and resets the wallet before the world loads.</summary>
+    IEnumerator ResetOnlineFarmThenLaunch(int slot)
+    {
+        loading = true;
+        LoadingScreen.Show(this);
+        var reset = CloudSaveStore.Active.ResetFarm();
+        while (!reset.IsCompleted) yield return null;
+        LoadingScreen.Hide(this);
+        loading = false;
+        if (reset.IsFaulted || !reset.Result.Ok)
+        {
+            ShowNotice(reset.IsFaulted ? "Gagal membuat game baru." : reset.Result.Message);
+            yield break;
+        }
+        SaveManager.DeleteSaveFile(slot);
+        SaveSlots.Select(slot);
+        StartCoroutine(Launch(false));
+    }
+
+    TMP_Text notice;
+
+    /// <summary>Short message over the menu (e.g. new-game cooldown); hides itself after a few seconds.</summary>
+    void ShowNotice(string message)
+    {
+        if (notice == null)
+        {
+            Canvas canvas = GetComponentInChildren<Canvas>();
+            if (canvas == null) { Debug.LogWarning(message); return; }
+            var rect = GameplayHUDStyle.Rect("Menu Notice", canvas.transform, new Vector2(.25f, .03f), new Vector2(.75f, .11f));
+            GameplayHUDStyle.Surface(rect, GameplayHUDStyle.Modal, 10);
+            notice = GameplayHUDStyle.Text("Label", rect, "", 22, new Vector2(.04f, .05f), new Vector2(.96f, .95f));
+            notice.alignment = TextAlignmentOptions.Center;
+            notice.textWrappingMode = TextWrappingModes.Normal;
+        }
+        notice.text = message;
+        notice.transform.parent.gameObject.SetActive(true);
+        CancelInvoke(nameof(HideNotice));
+        Invoke(nameof(HideNotice), 5f);
+    }
+
+    void HideNotice() { if (notice != null) notice.transform.parent.gameObject.SetActive(false); }
 
     void ConfirmNewGame()
     {
@@ -278,6 +323,9 @@ public sealed class MainMenuController : MonoBehaviour
     IEnumerator Launch(bool loadSave, int slot = 0)
     {
         if (loading) yield break;
+#if !UNITY_EDITOR
+        if (!LoginScreen.IsReady) yield break;
+#endif
         loading = true;
         LoadingScreen.Show(this);
         try

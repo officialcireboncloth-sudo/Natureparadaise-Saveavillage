@@ -18,7 +18,8 @@ public sealed class SaveSlotMenu : MonoBehaviour
     readonly SaveSlotInfo[] slots = new SaveSlotInfo[SaveSlots.AutoSaveSlot];
     readonly Button[] rows = new Button[SaveSlots.AutoSaveSlot];
     readonly MainMenuRoundedImage[] surfaces = new MainMenuRoundedImage[SaveSlots.AutoSaveSlot];
-    int RowCount => Mode == SaveSlotMenuMode.Load ? SaveSlots.AutoSaveSlot : SaveSlots.Count;
+    // Online there is one farm per account (see CloudSaveStore), so only its row is shown.
+    int RowCount => SaveStorage.IsCloud ? 1 : Mode == SaveSlotMenuMode.Load ? SaveSlots.AutoSaveSlot : SaveSlots.Count;
     Action<int> onSelected;
     PlayerController movement;
     TimeManager clock;
@@ -184,7 +185,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
         GameplayHUDStyle.Surface(panel, GameplayHUDStyle.Modal, 16).raycastTarget = true;
         string title = Mode == SaveSlotMenuMode.Save ? "Simpan Permainan" : Mode == SaveSlotMenuMode.Load ? "Pilih Save Data" : "Game Baru";
         Label("Title", panel, title, 28, 24, 18, 520, 40, true);
-        string choices = Mode == SaveSlotMenuMode.Load ? "Slot 1–4 / Autosave" : "Slot 1–4";
+        string choices = SaveStorage.IsCloud ? "Kebun online · tersimpan di server" : Mode == SaveSlotMenuMode.Load ? "Slot 1–4 / Autosave" : "Slot 1–4";
         Label("Subtitle", panel, Application.isMobilePlatform ? choices + " · Ketuk dua kali untuk konfirmasi" :
             choices + " · Double klik untuk konfirmasi", 16, 24, 60, 572, 26).color = GameplayHUDStyle.Muted;
         MakeButton("Close", panel, "×", 552, 16, 44, 44, Close);
@@ -200,11 +201,11 @@ public sealed class SaveSlotMenu : MonoBehaviour
             var number = Fixed("Number", row.transform, 12, compact ? 10 : 15, 52, compact ? 52 : 58);
             GameplayHUDStyle.Surface(number, new Color(.12f, .19f, .20f, .7f), 9);
             Label("Slot Number", number, automatic ? "A" : slot.ToString(), 28, 0, 0, 52, compact ? 52 : 58, true);
-            Label("Slot Name", row.transform, automatic ? "Autosave" : "Slot " + slot, 19, 78, compact ? 2 : 6, 190, 26, false, true);
+            Label("Slot Name", row.transform, SaveStorage.IsCloud ? "Kebun Online" : automatic ? "Autosave" : "Slot " + slot, 19, 78, compact ? 2 : 6, 190, 26, false, true);
             if (movement != null && slot == SaveSlots.ActiveSlot)
                 Label("Active Tag", row.transform, "Sedang dimainkan", 13, 302, 7, 252, 22).alignment = TextAlignmentOptions.MidlineRight;
             string detail = !info.exists ? "Belum ada save" : !info.canLoad ? info.problem :
-                $"{info.CalendarLabel}   ·   {info.gold.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))} G";
+                $"{info.CalendarLabel}   ·   {(OnlineWallet.Active ? OnlineWallet.DisplayBalance : info.gold).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))} G";
             string location = !info.exists ? "Slot kosong" : !info.canLoad ? "Pilih slot lain untuk Load" : $"{info.location}   ·   {info.savedAt:dd/MM/yyyy HH:mm}";
             Label("Summary", row.transform, detail, 16, 78, compact ? 25 : 32, 474, 24);
             Label("Location", row.transform, location, 13, 78, compact ? 49 : 58, 474, compact ? 20 : 22).color = GameplayHUDStyle.Muted;

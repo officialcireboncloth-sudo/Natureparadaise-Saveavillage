@@ -218,7 +218,7 @@ public sealed class DialogueService : MonoBehaviour
                             playerController?.PlayHandOverAnimation(amount > 1);
                     }
                     break;
-                case DialogueCommandType.AddGold: ScoreManager.Instance?.AddPoints(command.goldAmount); break;
+                case DialogueCommandType.AddGold: ScoreManager.Instance?.AddPoints(command.goldAmount, "dialogue_gold"); break;
                 case DialogueCommandType.HealPlayer:
                     playerController?.GetComponent<PlayerStatusSystem>()?.Heal(Mathf.Max(0, command.amount));
                     break;

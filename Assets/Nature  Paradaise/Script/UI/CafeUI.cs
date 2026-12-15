@@ -51,9 +51,9 @@ public class CafeUI : DataDrivenModal
     {
         Refresh();if(!CanOrder(out var reason)){feedback=reason;Refresh();return;}
         var offer=products[selectedProduct];int price=offer.Price*quantity;
-        if(price>0&&!ScoreManager.Instance.TrySpendPoints(price)){feedback="Gold tidak cukup.";Refresh();return;}
+        if(price>0&&!ScoreManager.Instance.TrySpendPoints(price,"cafe",offer.item!=null?offer.item.Id:null,quantity)){feedback="Gold tidak cukup.";Refresh();return;}
         if(dineIn){status.ApplyFood(offer.item.healthRestore,offer.item.staminaRestore,offer.item.hungerRestore);status.PulseActivity(PlayerMovementState.Eating,.65f);}
-        else if(!inventory.Add(offer.item,quantity,offer.quality)){if(price>0)ScoreManager.Instance.AddPoints(price);feedback="Tas penuh. Gold dikembalikan.";Refresh();return;}
+        else if(!inventory.Add(offer.item,quantity,offer.quality)){if(price>0)ScoreManager.Instance.RefundLastSpend(price);feedback="Tas penuh. Gold dikembalikan.";Refresh();return;}
         feedback=dineIn?"Makanan disajikan. Selamat menikmati!":$"{offer.item.itemName} × {quantity} masuk ke tas.";Refresh();
     }
     protected override void Refresh()

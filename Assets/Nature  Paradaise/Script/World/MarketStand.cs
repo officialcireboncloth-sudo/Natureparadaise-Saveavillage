@@ -304,7 +304,7 @@ public sealed class MarketStand : MonoBehaviour
 
         listing.count -= sold;
         lifetimeRevenue += revenue;
-        ScoreManager.Instance.AddPoints(revenue);
+        ScoreManager.Instance.AddPoints(revenue, "sell_market_stand", listing.item.Id, sold, listing.qualityStars);
         string soldName = listing.DisplayName;
         QuestEventHub.Publish(QuestObjectiveType.MarketSale, listing.item.name, sold, listing.item);
         if (listing.count <= 0)

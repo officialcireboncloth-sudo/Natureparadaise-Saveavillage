@@ -230,7 +230,7 @@ public sealed class TestingDebugMenu : MonoBehaviour
         var status=player.GetComponent<PlayerStatusSystem>();
         Note(status!=null?$"HP {status.Health:0}/{status.MaxHealth:0} · Stamina {status.Stamina:0}/{status.MaxStamina:0} · Tas Lv.{inventory.BackpackLevel}":"Player status tidak tersedia");
         Action("Pulihkan HP, stamina dan lapar",()=>status.ApplyFood(status.MaxHealth,status.MaxStamina,status.MaxHunger),status!=null);
-        Action("Tambah 10.000 G",()=>ScoreManager.Instance.AddPoints(10000),ScoreManager.Instance!=null);
+        Action("Tambah 10.000 G",()=>ScoreManager.Instance.AddPoints(10000,"debug_grant"),ScoreManager.Instance!=null);
         Action("Upgrade tas satu level",()=>{if(!inventory.TryUpgradeBackpack())feedback.text="Tas sudah maksimum";});
         Action("Naikkan tier stamina",()=>status.TryUpgradeStamina(),status!=null);
         Action("Lengkapi semua alat yang belum dimiliki",GrantMissingTools);

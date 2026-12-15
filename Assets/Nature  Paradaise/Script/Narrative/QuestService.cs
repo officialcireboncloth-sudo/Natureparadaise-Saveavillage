@@ -241,7 +241,7 @@ public sealed class QuestService : MonoBehaviour
             granted.Add(reward);
         }
 
-        if (quest.goldReward > 0) ScoreManager.Instance?.AddPoints(quest.goldReward);
+        if (quest.goldReward > 0) ScoreManager.Instance?.AddPoints(quest.goldReward, "quest_reward");
         if (quest.villageConditionReward > 0)
             VillageProgressionService.Instance?.AddConditionPoints(quest.villageConditionReward, $"Quest {quest.title}");
         state.status = QuestStatus.Completed;
