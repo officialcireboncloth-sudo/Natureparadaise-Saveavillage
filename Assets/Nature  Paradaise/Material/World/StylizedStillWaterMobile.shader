@@ -14,8 +14,9 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
         _RimStrength ("Kekuatan Riak Tepian", Range(0, 1)) = 0.24
         _DeepAt ("Peralihan Air Dalam (m)", Range(0.2, 6)) = 3.8
         [Header(Air Bening)]
-        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.58
-        _ClearDepth ("Dasar Terlihat Sampai (m)", Range(0.3, 6)) = 1.2
+        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.1
+        _ClearDepth ("Dasar Terlihat Sampai (m)", Range(0.3, 8)) = 5.0
+        _Absorption ("Serapan Warna per Meter (RGB)", Vector) = (1.3, 0.3, 0.24, 0)
         [Header(Pola Cahaya di Dasar)]
         _CausticColor ("Warna Pola Cahaya", Color) = (0.92, 1, 0.97, 1)
         _CausticStrength ("Kekuatan Pola Cahaya", Range(0, 1)) = 0.24
@@ -70,16 +71,49 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
             half _Sparkle;
             half _RingStrength;
             half _FogAmount;
+            half4 _Absorption;
         CBUFFER_END
         ENDHLSL
+
+        Pass
+        {
+            // Drawn first: tints the lake bed seen through the water, soaking up red with depth.
+            Name "StillWaterBedTint"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Back
+            Blend DstColor Zero
+            ZWrite Off
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex TintVertex
+            #pragma fragment TintFragment
+
+            struct TintAttributes { float3 positionOS : POSITION; half4 waterMask : COLOR; };
+            struct TintVaryings { float4 positionCS : SV_POSITION; half depth : TEXCOORD0; };
+
+            TintVaryings TintVertex(TintAttributes input)
+            {
+                TintVaryings output;
+                output.positionCS = TransformObjectToHClip(input.positionOS);
+                output.depth = input.waterMask.a * 6.0h;
+                return output;
+            }
+
+            half4 TintFragment(TintVaryings input) : SV_Target
+            {
+                return half4(exp(-_Absorption.rgb * (input.depth + 0.15h)), 1.0h);
+            }
+            ENDHLSL
+        }
 
         Pass
         {
             Name "StillWaterForward"
             Tags { "LightMode" = "UniversalForwardOnly" }
             Cull Back
-            // Shallow water lets the bottom show through; deep water is fully opaque.
-            Blend SrcAlpha OneMinusSrcAlpha
+            // Clear water: the bottom shows through, fading out with depth. Premultiplied alpha.
+            Blend One OneMinusSrcAlpha
             ZWrite On
 
             HLSLPROGRAM
@@ -159,7 +193,6 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
                 half caustic = 0.0h;
                 [branch] if (shallow > 0.01h)
                     caustic = NPWaterCausticsLayered(input.positionWS.xz, broad.gr, _CausticSize, _Time.y * _CausticSpeed) * shallow;
-                water = lerp(water, _CausticColor.rgb, caustic * _CausticStrength);
 
                 half3 normal = NPWaterNormal(broad, detail, 0.45h);
                 half4 light = NPWaterLight(normal, input.positionWS);
@@ -171,18 +204,30 @@ Shader "Nature Paradise/World/Stylized Still Water Mobile"
                 rim *= (1.0h - riverMix) * input.viewEffects.y;
                 half rings = NPWaterRings(input.positionWS.xz, _Time.y) * _RingStrength * input.viewEffects.y;
                 half foam = saturate(rim + rings);
-                water = lerp(water, _RimColor.rgb, rim);
-                water = lerp(water, half3(0.95h, 1.0h, 1.0h), rings);
 
                 half sunUp = saturate(_MainLightPosition.y * 4.0h);
                 half twinkle = NPWaterSparkle(broad, detail) * _Sparkle * input.viewEffects.y * sunUp;
                 half3 shine = light.rgb * _Glint + _MainLightColor.rgb * twinkle;
-                water = NPWaterSaturate(water, 1.12h) * input.daylightAndFog.rgb + shine;
+                half3 daylight = input.daylightAndFog.rgb;
+                water = NPWaterSaturate(water, 1.12h) * daylight;
 
-                half alpha = lerp(_ShoreAlpha, 1.0h, smoothstep(0.0h, _ClearDepth, depthMetres));
-                alpha = saturate(max(alpha, foam) + caustic * _CausticStrength * 0.35h + light.a * 0.3h
-                    + dot(shine, half3(0.33h, 0.33h, 0.33h)));
-                return half4(NPWaterFog(water, input.daylightAndFog.a, _FogAmount), alpha);
+                // Premultiplied: the water covers the bottom by alpha; caustics, ripples and glints add light.
+                half clear = smoothstep(0.0h, _ClearDepth, depthMetres);
+                half alpha = lerp(_ShoreAlpha, 1.0h, clear * clear);
+                alpha = saturate(alpha + light.a * 0.12h + sparkle * 0.3h);
+                half3 color = water * alpha + shine
+                    + _CausticColor.rgb * daylight * (caustic * _CausticStrength * (1.0h - alpha * 0.6h));
+                color = lerp(color, _RimColor.rgb * daylight, rim);
+                color = lerp(color, half3(0.95h, 1.0h, 1.0h) * daylight, rings);
+                alpha = lerp(alpha, 1.0h, foam);
+#if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                if (IsFogEnabled())
+                {
+                    half fogKeep = lerp(1.0h, ComputeFogIntensity(input.daylightAndFog.a), _FogAmount);
+                    color = color * fogKeep + unity_FogColor.rgb * alpha * (1.0h - fogKeep);
+                }
+#endif
+                return half4(color, alpha);
             }
             ENDHLSL
         }

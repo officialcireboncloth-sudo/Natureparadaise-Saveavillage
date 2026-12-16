@@ -14,8 +14,10 @@ Shader "Nature Paradise/World/Stylized River Mobile"
         _FoamWidth ("Foam Width (m)", Range(0.06, 0.85)) = 0.23
         _FoamStrength ("Foam Strength", Range(0, 1)) = 0.67
         [Header(Air Bening)]
-        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.6
-        _ClearDepth ("Bening Sampai Jarak dari Tepi (m)", Range(0.2, 3)) = 1.3
+        _ShoreAlpha ("Kebeningan di Tepi (0 = bening)", Range(0, 1)) = 0.15
+        _ChannelAlpha ("Kebeningan di Tengah (1 = pekat)", Range(0, 1)) = 0.5
+        _ClearDepth ("Bening Sampai Jarak dari Tepi (m)", Range(0.2, 3)) = 2.0
+        _Absorption ("Serapan Warna per Meter (RGB)", Vector) = (1.4, 0.35, 0.3, 0)
         [Header(Pola Cahaya di Dasar)]
         _CausticColor ("Warna Pola Cahaya", Color) = (0.92, 1, 0.97, 1)
         _CausticStrength ("Kekuatan Pola Cahaya", Range(0, 1)) = 0.2
@@ -28,6 +30,9 @@ Shader "Nature Paradise/World/Stylized River Mobile"
         _Sparkle ("Kerlip", Range(0, 1)) = 0.5
         _RingStrength ("Riak Pemain", Range(0, 1)) = 0.7
         _FogAmount ("Pengaruh Kabut Cuaca", Range(0, 1)) = 0.3
+        [HideInInspector] _ShoreMap ("Peta Pantai Laut", 2D) = "black" {}
+        [HideInInspector] _ShoreMapRect ("Asal XZ dan Skala Peta Pantai", Vector) = (0, 0, 1, 1)
+        [HideInInspector] _ShoreMapRange ("Rentang Peta Pantai", Vector) = (12, 36, 0, 40)
     }
 
     SubShader
@@ -39,23 +44,8 @@ Shader "Nature Paradise/World/Stylized River Mobile"
             "Queue" = "Transparent-65"
         }
 
-        Pass
-        {
-            Name "RiverForward"
-            Tags { "LightMode" = "UniversalForwardOnly" }
-            Cull Back
-            // The banks are clear enough to see the riverbed; the channel is opaque.
-            Blend SrcAlpha OneMinusSrcAlpha
-            ZWrite On
-
-            HLSLPROGRAM
-            #pragma target 3.0
-            #pragma vertex RiverVertex
-            #pragma fragment RiverFragment
-            #pragma multi_compile_fog
-
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "WaterCommon.hlsl"
 
             TEXTURE2D(_FlowPattern);
             SAMPLER(sampler_FlowPattern);
@@ -83,7 +73,80 @@ Shader "Nature Paradise/World/Stylized River Mobile"
                 half _Sparkle;
                 half _RingStrength;
                 half _FogAmount;
-            CBUFFER_END
+                half _ChannelAlpha;
+                half4 _Absorption;
+                float4 _ShoreMapRect;
+                float4 _ShoreMapRange;
+        CBUFFER_END
+
+        TEXTURE2D(_ShoreMap);
+        SAMPLER(sampler_ShoreMap);
+
+        // 0 upstream, 1 where the river has reached the sea. The sea runs a few metres up each river mouth
+        // (see the ocean shader), so the river fades out there instead of ending in an edge.
+        half RiverMouth(float3 positionWS)
+        {
+            float2 uv = (positionWS.xz - _ShoreMapRect.xy) * _ShoreMapRect.zw;
+            // Blue: 1 where the river meets the open sea, 0 from about 12 m upstream (measured along the river).
+            half mouth = SAMPLE_TEXTURE2D_LOD(_ShoreMap, sampler_ShoreMap, saturate(uv), 0).b;
+            return smoothstep(0.35h, 0.85h, mouth);
+        }
+        ENDHLSL
+
+        Pass
+        {
+            // Drawn first: tints the riverbed seen through the water, soaking up red with depth so the bed
+            // turns aqua-green instead of grey.
+            Name "RiverBedTint"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Back
+            Blend DstColor Zero
+            ZWrite Off
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex TintVertex
+            #pragma fragment TintFragment
+
+            struct TintAttributes { float3 positionOS : POSITION; half4 riverMask : COLOR; };
+            struct TintVaryings { float4 positionCS : SV_POSITION; half bank : TEXCOORD0; float3 positionWS : TEXCOORD1; };
+
+            TintVaryings TintVertex(TintAttributes input)
+            {
+                TintVaryings output;
+                output.positionWS = TransformObjectToWorld(input.positionOS);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.bank = input.riverMask.r * 2.0h;
+                return output;
+            }
+
+            half4 TintFragment(TintVaryings input) : SV_Target
+            {
+                // No depth is stored for rivers: estimate it from the distance to the bank (0-2 m).
+                half depth = 0.12h + input.bank * 0.45h;
+                // At the mouth the sea's own seabed tint takes over.
+                return half4(lerp(exp(-_Absorption.rgb * depth), 1.0h, RiverMouth(input.positionWS)), 1.0h);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "RiverForward"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+            Cull Back
+            // Clear water: the riverbed shows through everywhere, most near the banks. Premultiplied alpha.
+            // No depth write: where the river fades into the sea the ocean must still draw beneath it.
+            Blend One OneMinusSrcAlpha
+            ZWrite Off
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex RiverVertex
+            #pragma fragment RiverFragment
+            #pragma multi_compile_fog
+
+            #include "WaterCommon.hlsl"
 
             struct Attributes
             {
@@ -149,7 +212,6 @@ Shader "Nature Paradise/World/Stylized River Mobile"
                 [branch] if (nearBank > 0.01h)
                     caustic = NPWaterCausticsLayered(input.positionWS.xz, half2(detail.g, ripples.g), _CausticSize,
                         _Time.y * _CausticSpeed) * nearBank * channelFade;
-                water = lerp(water, _CausticColor.rgb, caustic * _CausticStrength);
 
                 half3 normal = NPWaterNormal(ripples, detail, 0.5h);
                 half4 light = NPWaterLight(normal, input.positionWS);
@@ -157,17 +219,31 @@ Shader "Nature Paradise/World/Stylized River Mobile"
 
                 half rings = NPWaterRings(input.positionWS.xz, _Time.y) * _RingStrength;
                 foam = saturate(foam + rings);
-                water = lerp(water, _FoamColor.rgb, foam);
 
                 half sunUp = saturate(_MainLightPosition.y * 4.0h);
                 half twinkle = NPWaterSparkle(ripples, detail) * _Sparkle * sunUp;
                 half3 shine = light.rgb * _Glint + _MainLightColor.rgb * twinkle;
-                water = NPWaterSaturate(water, 1.12h) * input.daylight + shine;
+                water = NPWaterSaturate(water, 1.12h) * input.daylight;
 
-                half alpha = lerp(_ShoreAlpha, 1.0h, smoothstep(0.0h, _ClearDepth, bankMetres));
-                alpha = saturate(max(alpha, foam) + caustic * _CausticStrength * 0.35h + light.a * 0.3h
-                    + dot(shine, half3(0.33h, 0.33h, 0.33h)));
-                return half4(NPWaterFog(water, input.masksAndFog.w, _FogAmount), alpha);
+                // Premultiplied: the water covers the bed by alpha; streaks, caustics and glints add light on top.
+                half alpha = lerp(_ShoreAlpha, _ChannelAlpha, smoothstep(0.0h, _ClearDepth, bankMetres));
+                alpha = saturate(alpha + light.a * 0.12h + streak * 0.35h);
+                half3 color = water * alpha + shine
+                    + _CausticColor.rgb * input.daylight * (caustic * _CausticStrength * (1.0h - alpha * 0.6h));
+                color = lerp(color, _FoamColor.rgb * input.daylight, foam);
+                alpha = lerp(alpha, 1.0h, foam);
+                // Where the sea has come up the river mouth, the river dissolves into it instead of ending in an edge.
+                half keep = 1.0h - RiverMouth(input.positionWS);
+                color *= keep;
+                alpha *= keep;
+#if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                if (IsFogEnabled())
+                {
+                    half fogKeep = lerp(1.0h, ComputeFogIntensity(input.masksAndFog.w), _FogAmount);
+                    color = color * fogKeep + unity_FogColor.rgb * alpha * (1.0h - fogKeep);
+                }
+#endif
+                return half4(color, alpha);
             }
             ENDHLSL
         }

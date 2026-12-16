@@ -61,7 +61,7 @@ Material:
     - _ShallowColor: {r: 0.22, g: 0.86, b: 0.8, a: 1}
     - _ShelfColor: {r: 0.16, g: 0.56, b: 0.6, a: 1}
     - _ShoreMapRange: {r: 12, g: 36, b: 0, a: 4}
-    - _ShoreMapRect: {r: -210.5, g: -28.393204, b: 0.0011759172, a: 0.0007046223}
+    - _ShoreMapRect: {r: -208.5, g: -5.193207, b: 0.0011984659, a: 0.0007267442}
     - _SkyColor: {r: 0.45, g: 0.74, b: 0.92, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

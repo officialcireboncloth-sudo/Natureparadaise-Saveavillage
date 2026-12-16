@@ -1,0 +1,6 @@
+Jembatan Rimba | Unity URP
+Salin folder Rimba ke Assets. Tunggu kompilasi, lalu pilih Tools > Rimba > Buat Prefab. Seret prefab dari Assets/Rimba ke scene.
+Jembatan memanjang sepanjang sumbu X. Pusat objek di tengah bentang pada elevasi tanah. Kedua ujung lantai di X +/-8,5 m, Y 0. Puncak lantai Y 1,96 m. Lebar lantai 6 m. Permukaan air pada preview Y -0,81 m.
+Prefab menggunakan dua material, 6 Point Light tanpa bayangan serta Box Collider untuk lantai dan pagar. Sesuaikan intensitas dengan pencahayaan scene. Jika memakai NavMesh, bake ulang setelah penempatan.
+Untuk pipeline lain gunakan FBX dan PNG secara manual. Pasang tekstur Rimba pada Base Map material kayu dua sisi, lalu aktifkan emission jingga pada material Lentera.
+Lingkungan hanya untuk preview Blender. Generator belum diuji dalam Unity.
