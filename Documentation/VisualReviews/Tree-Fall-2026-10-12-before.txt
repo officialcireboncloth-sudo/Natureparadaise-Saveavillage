@@ -1,3 +1,0 @@
-before native Play Mode tree streaming/vegetation review
-Shared TerrainData after vegetation enable=False; duplicate standing Terrain tree at activation=True
-Tree after fall=Depleted; ghost standing Terrain visual=True

@@ -31,6 +31,8 @@ public static class MainMenuSetup
         EnsureFolder(Path.GetDirectoryName(ScenePath)?.Replace('\\', '/'));
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (prefab == null || prefab.GetComponent<MainMenuController>().layoutVersion < 2) prefab = BuildPrefab();
+        if (new SerializedObject(prefab.GetComponent<MainMenuController>()).FindProperty("fishCollectionButton").objectReferenceValue == null)
+            prefab = AddFishCollectionButton();
         if (!File.Exists(ScenePath)) BuildScene(prefab);
         EnsureBuildSettings();
     }
@@ -104,6 +106,7 @@ public static class MainMenuSetup
             GameObject main = CreatePanel("Main Panel", safe.transform);
             Button start = CreateButton(main.transform, "Mulai Game Baru", false, MainMenuIcon.Kind.Play);
             Button continueGame = CreateButton(main.transform, "Lanjutkan", true, MainMenuIcon.Kind.Sprout);
+            Button fishCollection = CreateButton(main.transform, "Buku Koleksi Ikan", true, MainMenuIcon.Kind.Book);
             Button settings = CreateButton(main.transform, "Pengaturan", true, MainMenuIcon.Kind.Settings);
             Button credits = CreateButton(main.transform, "Kredit", true, MainMenuIcon.Kind.People);
             Button exit = CreateButton(main.transform, "Keluar", true, MainMenuIcon.Kind.Exit);
@@ -178,6 +181,7 @@ public static class MainMenuSetup
             Assign(data, "overwritePanel", overwrite);
             Assign(data, "startButton", start);
             Assign(data, "settingsButton", settings);
+            Assign(data, "fishCollectionButton", fishCollection);
             Assign(data, "exitButton", exit);
             Assign(data, "newGameButton", newGame);
             Assign(data, "loadButton", continueGame);
@@ -214,6 +218,23 @@ public static class MainMenuSetup
             return saved;
         }
         finally { if (existing) PrefabUtility.UnloadPrefabContents(root); else Object.DestroyImmediate(root); }
+    }
+
+    static GameObject AddFishCollectionButton()
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            var data = new SerializedObject(root.GetComponent<MainMenuController>());
+            var panel = (GameObject)data.FindProperty("mainPanel").objectReferenceValue;
+            var settings = (Button)data.FindProperty("settingsButton").objectReferenceValue;
+            var button = CreateButton(panel.transform, "Buku Koleksi Ikan", true, MainMenuIcon.Kind.Book);
+            button.transform.SetSiblingIndex(settings.transform.GetSiblingIndex());
+            Assign(data, "fishCollectionButton", button);
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
     static void BuildScene(GameObject prefab)

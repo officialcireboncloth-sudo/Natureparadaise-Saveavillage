@@ -12,9 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 823a9ca3fc4b46b491c9c6f6bbec6b36, type: 3}
   m_Name: FishingUITheme
   m_EditorClassIdentifier:
-  panel: {fileID: 0}
-  fishSilhouette: {fileID: 0}
-  reelIndicator: {fileID: 0}
+  panel: {fileID: 21300000, guid: b022f4c6a16141c1b3da3efd08ea9ea9, type: 3}
+  fishSilhouette: {fileID: 21300000, guid: 070e95a624224c7db50fecb4ee4a05c0, type: 3}
+  reelIndicator: {fileID: 21300000, guid: f57de9f847eb43739837420c2f0b6b64, type: 3}
   progressRing: {fileID: 0}
   upwardArrow: {fileID: 0}
   catchPlaceholder: {fileID: 0}
+  bitePanel: {fileID: 21300000, guid: 5dde1faff2c548d2a1ea4c725428f4e7, type: 3}
+  button: {fileID: 21300000, guid: 5e5093e47d4a45468c2e663a70ed0920, type: 3}
+  track: {fileID: 21300000, guid: cd49029358f64d16857409e86e5c129d, type: 3}
+  zoneFill: {fileID: 21300000, guid: 56d77531d52f4555b6005936620e3a6c, type: 3}
+  progressFill: {fileID: 21300000, guid: 56d77531d52f4555b6005936620e3a6c, type: 3}
+  tensionFill: {fileID: 21300000, guid: ede1ee3ec5c24e2c8bf2019f9a78d402, type: 3}
+  strikeBadge: {fileID: 21300000, guid: 1b396c645beb4adfb3352bbb423edd78, type: 3}

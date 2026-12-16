@@ -6,14 +6,16 @@ using UnityEngine;
 public sealed class FishingSpot : MonoBehaviour
 {
     static readonly List<FishingSpot> Registry = new();
+    static FishDefinitionSO[] cachedFish;
     const float MinimumCastDistance = 1f;
     const float LandingOffset = 0.06f;
-    const int RingSegments = 32;
+    const float ShoreHeightAllowance = 4.5f;
 
     [SerializeField, Min(0.5f), Tooltip("Radius zona dalam meter. Position menentukan pusat dan tinggi zona.")]
     float radius = 1.5f;
     [SerializeField, Min(MinimumCastDistance)] float maximumCastDistance = 12f;
     [SerializeField] string locationName;
+    [SerializeField, Tooltip("ID unik untuk ikan yang hanya muncul di spot ini.")] string spotId;
 
     [SerializeField, Tooltip("Tipe perairan untuk menyaring daftar ikan zona ini.")]
     FishingWaterType waterType = FishingWaterType.Lake;
@@ -22,20 +24,28 @@ public sealed class FishingSpot : MonoBehaviour
     [Header("Junk Loot")]
     [SerializeField, Range(0f, 1f)] float baseJunkChance = 0.12f;
     [SerializeField] List<ItemSO> junkPool = new();
-    LineRenderer zoneRing;
-    Material zoneMaterial;
-    Vector3 ringCenter;
-    float ringRadius;
+    FishingSpotCue cue;
+    string mapMarkerId;
 
-    public string LocationName => string.IsNullOrWhiteSpace(locationName) ? waterType.ToString() : locationName;
+    public string LocationName => string.IsNullOrWhiteSpace(locationName) ? waterType switch
+    {
+        FishingWaterType.River => "Sungai",
+        FishingWaterType.Lake => "Danau",
+        FishingWaterType.Pond => "Kolam",
+        _ => "Laut"
+    } : locationName;
+    public string SpotId => spotId;
     public FishingWaterType WaterType => waterType;
     public IReadOnlyList<FishDefinitionSO> FishPool => fishPool;
     public float MaximumCastDistance => maximumCastDistance;
     public float Radius => radius;
     public Vector3 LandingCenter => transform.position + Vector3.up * LandingOffset;
+    internal static IReadOnlyList<FishingSpot> All => Registry;
+    internal string MapMarkerId => mapMarkerId ??= "fishing." +
+        (string.IsNullOrWhiteSpace(spotId) ? SceneObjectPath(transform) : spotId);
     IEnumerable<FishDefinitionSO> FishDefinitions => fishPool.Count > 0
         ? fishPool
-        : Resources.LoadAll<FishDefinitionSO>("Fishing");
+        : cachedFish ??= Resources.LoadAll<FishDefinitionSO>("Fishing");
 
     public void ConfigureLocation(FishingWaterType type, string displayName, float zoneRadius = 1.5f)
     {
@@ -44,61 +54,54 @@ public sealed class FishingSpot : MonoBehaviour
         radius = Mathf.Max(0.5f, zoneRadius);
     }
 
-    void OnEnable()
-    {
-        Registry.Add(this);
-        if (zoneRing != null) zoneRing.enabled = true;
-    }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCache() => cachedFish = null;
+
+    void OnEnable() => Registry.Add(this);
 
     void OnDisable()
     {
         Registry.Remove(this);
-        if (zoneRing != null) zoneRing.enabled = false;
+        cue?.Hide();
     }
 
-    void Start()
+    static string SceneObjectPath(Transform target)
     {
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader == null) return;
-
-        zoneMaterial = new Material(shader)
-        {
-            renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10
-        };
-        zoneRing = gameObject.AddComponent<LineRenderer>();
-        zoneRing.sharedMaterial = zoneMaterial;
-        zoneRing.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        zoneRing.receiveShadows = false;
-        zoneRing.useWorldSpace = true;
-        zoneRing.loop = true;
-        zoneRing.widthMultiplier = 0.045f;
-        zoneRing.startColor = zoneRing.endColor = new Color(0.65f, 0.94f, 0.9f, 0.82f);
-        zoneRing.positionCount = RingSegments;
-        UpdateRing();
+        return target.parent == null ? target.gameObject.scene.name + "/" + target.name :
+            SceneObjectPath(target.parent) + "/" + target.name;
     }
 
-    void LateUpdate() => UpdateRing();
-
-    void UpdateRing()
+    internal static FishingSpot FindNearby(Vector3 position)
     {
-        if (zoneRing == null) return;
-        Vector3 center = LandingCenter;
-        if (center == ringCenter && radius == ringRadius) return;
-
-        ringCenter = center;
-        ringRadius = radius;
-        for (int index = 0; index < RingSegments; index++)
+        FishingSpot closest = null;
+        float nearestDistanceSquared = float.PositiveInfinity;
+        foreach (var spot in Registry)
         {
-            float angle = index * (2f * Mathf.PI / RingSegments);
-            zoneRing.SetPosition(index, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius);
+            Vector3 offset = spot.LandingCenter - position;
+            float distanceSquared = offset.x * offset.x + offset.z * offset.z;
+            float reach = spot.maximumCastDistance + spot.radius;
+            if (Mathf.Abs(offset.y) > ShoreHeightAllowance || distanceSquared > reach * reach ||
+                distanceSquared >= nearestDistanceSquared) continue;
+            closest = spot;
+            nearestDistanceSquared = distanceSquared;
         }
+        return closest;
     }
 
-    void OnDestroy()
+    internal void ShowCue(Camera camera, Vector3 playerPosition, bool readyToCast, bool showBadge)
     {
-        if (zoneRing != null) Destroy(zoneRing);
-        if (zoneMaterial != null) Destroy(zoneMaterial);
+        Vector3 offset = LandingCenter - playerPosition;
+        if (camera == null || (!readyToCast && (Mathf.Abs(offset.y) > 10f || offset.sqrMagnitude > 26f * 26f)))
+        {
+            cue?.Hide();
+            return;
+        }
+        if (cue == null)
+            cue = new FishingSpotCue(transform);
+        cue.Refresh(camera, LandingCenter, radius, readyToCast, showBadge);
     }
+
+    internal void HideCue() => cue?.Hide();
 
     public static bool TryFindCastPoint(Transform player, Vector3 facing, out FishingSpot spot, out Vector3 point)
         => TryFindCastPoint(player, facing, 1f, out spot, out point, out _);
@@ -150,11 +153,14 @@ public sealed class FishingSpot : MonoBehaviour
         return true;
     }
 
-    public List<FishDefinitionSO> GetEligibleFish(int day, int hour, WeatherType weather, int rodLevel)
+    public List<FishDefinitionSO> GetEligibleFish(int day, int hour, WeatherType weather, int rodLevel,
+        ItemSO bait = null, float reach = 1f)
     {
         List<FishDefinitionSO> result = new();
         foreach (FishDefinitionSO definition in FishDefinitions)
-            if (definition != null && definition.IsAvailable(waterType, day, hour, weather, rodLevel)) result.Add(definition);
+            if (definition != null && definition.IsAvailable(waterType, day, hour, weather, rodLevel) &&
+                definition.MatchesCast(spotId, bait, reach))
+                result.Add(definition);
         return result;
     }
 
@@ -167,14 +173,25 @@ public sealed class FishingSpot : MonoBehaviour
         return result;
     }
 
-    public bool TryRollJunk(ItemSO bait, out ItemSO junk)
+    internal (FishDefinitionSO fish, ItemSO junk) RollCatch(int day, int hour, WeatherType weather,
+        int rodLevel, ItemSO bait, float reach, int skillLevel)
     {
-        junk = null;
-        ItemSO[] source = junkPool.Count > 0 ? junkPool.ToArray() : Resources.LoadAll<ItemSO>("Items/Fishing/Junk");
-        if (source.Length == 0) return false;
-        float reduction = bait != null && bait.IsFishingBait ? Mathf.Clamp01(bait.baitJunkReduction) : 0f;
-        if (Random.value >= Mathf.Clamp01(baseJunkChance) * (1f - reduction)) return false;
-        junk = source[Random.Range(0, source.Length)];
-        return junk != null;
+        var eligible = GetEligibleFish(day, hour, weather, rodLevel, bait, reach);
+        return FishingCatchTable.Roll(eligible, junkPool, baseJunkChance, bait, skillLevel,
+            Random.value, Random.value);
+    }
+
+    internal string GetLegendaryHint()
+    {
+        if (string.IsNullOrWhiteSpace(spotId)) return string.Empty;
+        foreach (var fish in FishDefinitions)
+        {
+            if (fish == null || fish.rarity != FishRarity.Legendary || fish.requiredSpotId != spotId)
+                continue;
+            string bait = fish.requiredBait != null ? $" · {fish.requiredBait.itemName}" : string.Empty;
+            string reach = fish.minimumCastPower >= 0.67f ? " · Lempar jauh" : string.Empty;
+            return $"{fish.startHour:00}:00-{fish.endHour:00}:00 · Joran Lv.{fish.requiredRodLevel}{bait}{reach}";
+        }
+        return string.Empty;
     }
 }

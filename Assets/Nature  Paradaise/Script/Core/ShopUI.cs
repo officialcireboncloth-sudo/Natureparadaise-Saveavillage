@@ -418,9 +418,9 @@ public class ShopUI : MonoBehaviour
                 _ => $"Obat hewan.\n\nOwned: {owned}"
             };
         if (item.IsFishingBait)
-            return $"Bite Speed +{item.baitBiteSpeedBonus * 100f:0}%. " +
-                   $"Rare x{item.baitRareWeightMultiplier:0.##}, Legendary x{item.baitLegendaryWeightMultiplier:0.##}.\n" +
-                   $"Butuh Fishing Lv.{item.requiredFishingLevel}. Terpakai 1 setiap cast.\n\nOwned: {owned}";
+            return $"Sambaran +{item.baitBiteSpeedBonus * 100f:0}% lebih cepat. Peluang zonk turun {item.baitJunkReduction * 100f:0}%.\n" +
+                   $"Peluang Rare ×{item.baitRareWeightMultiplier:0.##}. Cek jenis umpan Legendary di spot mancing.\n" +
+                   $"Butuh Fishing Lv.{item.requiredFishingLevel}. Terpakai 1 per lemparan.\n\nDimiliki: {owned}";
         if (item.category == ItemCategory.Seed)
             return $"Tanam pada tanah yang sudah dicangkul, lalu siram setiap hari.\n\nOwned: {owned}";
         return $"Item Farm Shop.\n\nOwned: {owned}";

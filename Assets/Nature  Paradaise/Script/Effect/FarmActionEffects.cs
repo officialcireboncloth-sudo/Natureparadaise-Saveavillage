@@ -211,6 +211,12 @@ public sealed class FarmActionEffects : MonoBehaviour
             case FarmEffect.Milk:Particles(Shape.Drop,p,new Color(1,.98f,.9f,.95f),4,.035f,.035f,.22f,Vector3.up*.25f,.1f);break;
             case FarmEffect.MilkComplete:Spark();break;
             case FarmEffect.Shear:Particles(Shape.Wool,p,new Color(.96f,.94f,.85f,.9f),7,.15f,.13f,.7f,Vector3.up*.18f+drift*.25f,.35f);break;
+            case FarmEffect.FishBite:
+                Particles(Shape.Drop, p + Vector3.up * .09f, new Color(.69f, .93f, 1f, .94f),
+                    18, .12f, .07f, .52f, Vector3.up * 1.38f, .72f);
+                Particles(Shape.Ripple, p + Vector3.up * .05f, new Color(.77f, .96f, 1f, .78f),
+                    2, .05f, .86f, .58f, Vector3.zero, 0f);
+                break;
             case FarmEffect.FishCast:case FarmEffect.FishCatch:
                 bool big=effect==FarmEffect.FishCatch;
                 Particles(Shape.Drop,p+Vector3.up*.04f,new Color(.65f,.86f,.96f,.85f),big?25:12,radius*.4f,.065f,big?.7f:.45f,Vector3.up*(big?1.6f:1),big?.9f:.55f);

@@ -23,8 +23,20 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _CausticMap:
+        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SkyReflectionMap:
+        m_Texture: {fileID: 2800000, guid: 97a68940442b4b569d150706bac4b25f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaveNormal:
+        m_Texture: {fileID: 2800000, guid: a1ee3b4d7a6d4e358dadaeace950af21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _WavePattern:
-        m_Texture: {fileID: 2800000, guid: 7255fdfd4c9f49699740baca6afdd268, type: 3}
+        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []

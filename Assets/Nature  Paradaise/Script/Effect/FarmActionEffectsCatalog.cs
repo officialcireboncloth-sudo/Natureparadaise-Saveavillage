@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public enum FarmEffect { Hoe, Sickle, Hammer, HammerBreak, Water, Brush, BrushComplete, Axe, TreeFall, Plant, Fertilize, Harvest, Milk, MilkComplete, Shear, Feed, FishCast, FishCatch, Swing, FallingLeaves, Wade }
+public enum FarmEffect { Hoe, Sickle, Hammer, HammerBreak, Water, Brush, BrushComplete, Axe, TreeFall, Plant, Fertilize, Harvest, Milk, MilkComplete, Shear, Feed, FishCast, FishCatch, Swing, FallingLeaves, FishBite, Wade }
 
 [CreateAssetMenu(menuName="Nature Paradise/Effects/Farm Actions")]
 public sealed class FarmActionEffectsCatalog : ScriptableObject

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Rounded UI surface and thin rim, drawn with Unity vertices (no artwork required).</summary>
+/// <summary>Renders authored sprites with Unity slicing, or a rounded surface when no sprite is assigned.</summary>
 public sealed class MainMenuRoundedImage : Image
 {
     public float radius = 18f;
@@ -10,6 +10,12 @@ public sealed class MainMenuRoundedImage : Image
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
+        if (overrideSprite != null)
+        {
+            base.OnPopulateMesh(vh);
+            return;
+        }
+
         vh.Clear();
         Rect rect = GetPixelAdjustedRect();
         float r = Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * 0.5f);

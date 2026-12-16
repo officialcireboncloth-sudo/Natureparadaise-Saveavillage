@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: Tin Can
   m_EditorClassIdentifier:
   itemId: item.fishing_junk_tin_can
-  itemName: Tin Can
+  itemName: Kaleng Bekas
   buyPrice: 0
   sellPrice: 1
   category: 0
   maxStack: 99
   requiredVillageLevel: 1
   canDropToWorld: 1
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 4648243884843008819, guid: afedb9f5a3aa2774e94dabe8af222e21, type: 3}
+  worldScale: {x: 0.32, y: 0.32, z: 0.32}
   fishingBaitLevel: 0
   baitUncommonWeightMultiplier: 1
   baitRareWeightMultiplier: 1

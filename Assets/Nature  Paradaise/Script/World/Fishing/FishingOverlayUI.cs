@@ -1,134 +1,346 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>Screen-space fishing presentation; all values come from the existing fishing session.</summary>
+/// <summary>Fishing actions share the gameplay HUD. The strike cue follows the bobber.</summary>
 [DisallowMultipleComponent]
 public sealed class FishingOverlayUI : MonoBehaviour
 {
+    const float ReelPanelHeight = 218f;
+
+    static readonly Color ActionColor = new(.95f, .94f, .89f, 1f);
+    static readonly Color Danger = new(.93f, .48f, .40f, 1f);
+    static readonly Color PaperInk = new Color32(39, 65, 57, 255);
+    static readonly Color PaperMuted = new Color32(86, 102, 92, 255);
+
     [SerializeField] FishingUITheme imageSlots;
     FishingSystem fishing;
-    GameObject canvasObject, panel, track, catchArt;
-    TMP_Text title, progressText, percentText, stressText, instructions, details, hint;
-    RectTransform fishZone, reelCursor, progressFill, stressFill;
-    Image ring, catchImage;
-    FishingHoldButton hold;
-    public bool ReelHeld => isActiveAndEnabled && fishing != null && fishing.State == FishingState.Minigame && hold != null && hold.Held;
-    public bool CastHeld => isActiveAndEnabled && fishing != null && (fishing.State == FishingState.Idle || fishing.State == FishingState.Charging) && hold != null && hold.Held;
-    public void Bind(FishingSystem owner) { fishing=owner; }
+    Camera worldCamera;
+    RectTransform safe, biteCard, reelPanel, collectionButton;
+    RectTransform biteTimer, fishZone, reelCursor, progressFill, stressFill;
+    Image cursorColor;
+    Image stressColor;
+    Sprite trackArtwork, zoneArtwork, progressArtwork, tensionArtwork, bobberArtwork, fishArtwork, strikeArtwork;
+    TMP_Text reelTitle, reelInstruction, progressText, stressText;
+    FishingHoldButton reelHold;
+    GameObject canvasObject;
+
+    public bool ReelHeld => isActiveAndEnabled && fishing != null && fishing.State == FishingState.Minigame &&
+        reelHold != null && reelHold.Held;
+
+    public void Bind(FishingSystem owner) => fishing = owner;
+
     void LateUpdate()
     {
-        if(fishing==null)return;
-        if(canvasObject==null)Build();
-        bool visible=fishing.State!=FishingState.Idle && !GameplayPauseMenu.IsOpen;
-        canvasObject.SetActive(visible);
-        if(!visible){hold.Held=false;return;}
-        bool minigame=fishing.State==FishingState.Minigame;
-        track.SetActive(minigame);catchArt.SetActive(fishing.State==FishingState.Result);
-        title.text=fishing.State switch
-        {
-            FishingState.Charging=>"KEKUATAN LEMPARAN", FishingState.Casting=>"MELEMPAR KAIL",
-            FishingState.WaitingForBite=>"MENUNGGU IKAN", FishingState.Bite=>"IKAN MENGGIGIT!",
-            FishingState.Minigame=>"IKAN TERKAIT", FishingState.Catching=>"MENGANGKAT TANGKAPAN",
-            _=>"HASIL TANGKAPAN"
-        };
-        float progress=fishing.State==FishingState.Charging?fishing.CastPower:fishing.State==FishingState.Bite?fishing.HookTimeRemaining:fishing.CatchProgress;
-        progressFill.anchorMax=new(Mathf.Clamp01(progress),1);
-        progressText.text=fishing.State==FishingState.Charging?"Kekuatan Lemparan":fishing.State==FishingState.Bite?"Waktu Mengait":"Progres Tangkapan";
-        percentText.text=Mathf.RoundToInt(progress*100)+"%";
-        ring.fillAmount=Mathf.Clamp01(progress);
-        bool result=fishing.State==FishingState.Result;
-        progressText.gameObject.SetActive(!result);percentText.gameObject.SetActive(!result);ring.gameObject.SetActive(!result);progressFill.parent.gameObject.SetActive(!result);
-        details.rectTransform.anchorMin=result?new(.33f,.33f):new(.30f,.02f);
-        details.rectTransform.anchorMax=result?new(.96f,.83f):new(.96f,.15f);
-        details.fontSizeMax=result?22:15;
-        stressFill.anchorMax=new(Mathf.Clamp01(fishing.LineStress),1);
-        stressFill.parent.gameObject.SetActive(minigame);stressText.gameObject.SetActive(minigame);
-        stressText.text=$"Ketegangan Senar   {Mathf.RoundToInt(fishing.LineStress*100)}%";
-        float zone=Mathf.Clamp(fishing.ActiveFish!=null?fishing.ActiveFish.catchZoneSize:.3f,.05f,1);
-        float bottom=Mathf.Clamp(fishing.FishPosition-zone*.5f,0,1-zone);
-        fishZone.anchorMin=new(0,bottom);fishZone.anchorMax=new(1,bottom+zone);
-        float cursor=Mathf.Clamp01(fishing.ReelPosition);reelCursor.anchorMin=new(0,cursor);reelCursor.anchorMax=new(1,cursor);
-        string key=fishing.ReelKey.ToString();
-        instructions.text=minigame?$"Tahan [{key}] / klik untuk menarik\nLepaskan saat senar terlalu tegang":fishing.State switch
-        {
-            FishingState.Charging=>$"Tahan [{key}] untuk mengisi kekuatan\nLepaskan untuk melempar",
-            FishingState.Bite=>$"Tekan [{key}] untuk mengait ikan",
-            FishingState.WaitingForBite=>"Tunggu sampai ikan menggigit kail",
-            FishingState.Result=>"Tangkapan akan masuk ke inventory",
-            _=>""
-        };
+        if (fishing == null) return;
+        if (canvasObject == null) Build();
 
-        instructions.gameObject.SetActive(false);hint.gameObject.SetActive(false);
-        details.text=fishing.State==FishingState.Result
-            ?$"{fishing.ResultItem?.itemName}\n{(fishing.ResultItem?.category==ItemCategory.Fish?$"Ukuran: {fishing.ResultSize:0.0} cm\n":"")}Lokasi: {fishing.CatchLocation}\nMasuk inventory: {fishing.ResultTimeRemaining:0.0}s"
-            :$"Umpan: {(fishing.ActiveCastBait!=null?fishing.ActiveCastBait.itemName:"Tanpa umpan")}\nJarak: {(fishing.State==FishingState.Charging?fishing.PreviewCastDistance:fishing.CastDistance):0.0} m";
-        GameplayInfoPanel.RequestHint(this,title.text+" · "+instructions.text.Replace("\n"," · ")+"\n"+details.text.Replace("\n"," · "),70);
-        title.gameObject.SetActive(false);details.gameObject.SetActive(false);
-        catchImage.sprite=fishing.ResultItem?.icon!=null?fishing.ResultItem.icon:imageSlots?.catchPlaceholder;
-        catchImage.enabled=catchImage.sprite!=null;
-        hint.text=minigame?$"[{key}]  Tahan / Lepas untuk menarik":instructions.text;
-        hold.gameObject.SetActive(Application.isMobilePlatform && minigame);
+        bool showHud = !GameplayPauseMenu.IsOpen && !WorldInteractionPrompt.IsSuppressed;
+        canvasObject.SetActive(showHud);
+        if (!showHud) return;
+
+        FishingState state = fishing.State;
+        bool bite = state == FishingState.Bite;
+        bool minigame = state == FishingState.Minigame;
+        biteCard.gameObject.SetActive(bite);
+        reelPanel.gameObject.SetActive(minigame);
+        collectionButton.gameObject.SetActive(state == FishingState.Idle && FishCollectionService.Collection.Count > 0);
+
+        if (bite) RefreshBite();
+        if (minigame) RefreshReel();
+        RefreshDock(state);
     }
-    void OnDisable(){if(canvasObject!=null)canvasObject.SetActive(false);if(hold!=null)hold.Held=false;}
-    void OnDestroy(){if(canvasObject!=null)Destroy(canvasObject);}
+
+    void RefreshBite()
+    {
+        float remaining = fishing.HookTimeRemaining;
+        biteTimer.anchorMax = new Vector2(remaining, 1f);
+
+        PlaceNearBobber(biteCard, 400f, 108f);
+        biteCard.localScale = Vector3.one;
+    }
+
+    void PlaceNearBobber(RectTransform card, float preferredWidth, float height)
+    {
+        if (worldCamera == null || !worldCamera.isActiveAndEnabled) worldCamera = Camera.main;
+        Rect bounds = safe.rect;
+        float headerClearance = Mathf.Min(198f, bounds.height * .18f);
+        Vector2 position = new(0f, bounds.height * .13f);
+        if (worldCamera != null)
+        {
+            Vector3 screen = worldCamera.WorldToScreenPoint(fishing.BiteWorldPoint);
+            if (screen.z > 0 && Screen.safeArea.Contains(screen) &&
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(safe, screen, null, out var local))
+            {
+                // Use the same side of the bobber for the bite and the taller reel card.
+                const float bobberClearance = 28f;
+                bool useBelow = local.y + ReelPanelHeight + bobberClearance > bounds.yMax - headerClearance &&
+                    local.y - ReelPanelHeight - bobberClearance >= bounds.yMin + 84f;
+                position = local + (useBelow ? Vector2.down : Vector2.up) * (height * .5f + bobberClearance);
+            }
+        }
+
+        float width = Mathf.Min(preferredWidth, bounds.width - 24f);
+        card.sizeDelta = new Vector2(width, height);
+        position.x = Mathf.Clamp(position.x, bounds.xMin + width * .5f + 12f, bounds.xMax - width * .5f - 12f);
+        position.y = Mathf.Clamp(position.y, bounds.yMin + height * .5f + 84f,
+            bounds.yMax - height * .5f - headerClearance);
+        card.anchoredPosition = position;
+    }
+
+    void RefreshReel()
+    {
+        PlaceNearBobber(reelPanel, 544f, ReelPanelHeight);
+        progressFill.anchorMax = new(fishing.CatchProgress, 1f);
+        stressFill.anchorMax = new(fishing.LineStress, 1f);
+        bool strained = fishing.LineStress >= .65f;
+        stressColor.color = strained ? new Color(1f, .48f, .30f) : Color.white;
+        stressText.color = strained ? Danger : GameplayHUDStyle.Muted;
+        progressText.text = $"Tarikan  {Mathf.RoundToInt(fishing.CatchProgress * 100f)}%";
+        stressText.text = $"Tegang  {Mathf.RoundToInt(fishing.LineStress * 100f)}%";
+
+        fishZone.anchorMin = new(fishing.ReelZoneMin, 0f);
+        fishZone.anchorMax = new(fishing.ReelZoneMax, 1f);
+        reelCursor.anchorMin = reelCursor.anchorMax = new(fishing.ReelPosition, .5f);
+        cursorColor.color = Color.white;
+
+        string hold = Application.isMobilePlatform ? "Tahan panel" :
+            fishing.CanReelWithMouse ? $"Tahan klik kiri atau {fishing.ReelKey}" : $"Tahan {fishing.ReelKey}";
+        if (!fishing.ReelStarted)
+        {
+            reelTitle.text = fishing.NeedsHookRelease ? "Lepas tombol dulu" : "Tarik ikan";
+            reelTitle.color = ActionColor;
+            reelInstruction.text = $"{hold} untuk masuk ke hijau";
+        }
+        else if (strained)
+        {
+            reelTitle.text = "Lepas sekarang";
+            reelTitle.color = Danger;
+            reelInstruction.text = "Senar terlalu tegang";
+        }
+        else if (fishing.ReelInZone)
+        {
+            reelTitle.text = "Jaga di zona hijau";
+            reelTitle.color = GameplayHUDStyle.Accent;
+            reelInstruction.text = "Tahan ke kanan · Lepas ke kiri";
+        }
+        else if (fishing.ReelPosition < fishing.ReelZoneMin)
+        {
+            reelTitle.text = hold;
+            reelTitle.color = ActionColor;
+            reelInstruction.text = "Masukkan indikator ke zona hijau";
+        }
+        else
+        {
+            reelTitle.text = "Lepas sebentar";
+            reelTitle.color = ActionColor;
+            reelInstruction.text = "Geser indikator kembali ke zona hijau";
+        }
+    }
+
+    void RefreshDock(FishingState state)
+    {
+        string instruction = state switch
+        {
+            FishingState.Casting => "Kail sedang dilempar",
+            FishingState.WaitingForBite => $"Menunggu sambaran · {(fishing.ActiveCastBait != null ? fishing.ActiveCastBait.itemName : "Tanpa umpan")}",
+            FishingState.Catching => "<color=#C4E295>Mengangkat tangkapan</color>",
+            FishingState.Result => CatchSummary(),
+            _ => null
+        };
+        if (instruction != null) GameplayInfoPanel.RequestHint(this, instruction, 70);
+    }
+
+    string CatchSummary()
+    {
+        string size = fishing.ResultItem?.category == ItemCategory.Fish ? $" · {fishing.ResultSize:0.0} cm" : "";
+        return $"<color=#C4E295>{fishing.ResultItem?.itemName}</color>{size}\n{fishing.CatchLocation}";
+    }
+
+    void OnDisable()
+    {
+        if (canvasObject != null) canvasObject.SetActive(false);
+    }
+
+    void OnDestroy()
+    {
+        if (canvasObject != null) Destroy(canvasObject);
+    }
+
     void Build()
     {
-        if(imageSlots==null)imageSlots=Resources.Load<FishingUITheme>("UI/FishingUITheme");
-        canvasObject=new GameObject("Fishing Overlay Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
-        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(canvasObject,gameObject.scene);
-        var canvas=canvasObject.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=320;
-        var scaler=canvasObject.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new(1920,1080);scaler.matchWidthOrHeight=.5f;
+        if (imageSlots == null) imageSlots = Resources.Load<FishingUITheme>("UI/FishingUITheme");
+        trackArtwork = imageSlots?.track ?? Resources.Load<Sprite>("UI/GameplaySkin/Track");
+        zoneArtwork = imageSlots?.zoneFill ?? Resources.Load<Sprite>("UI/GameplaySkin/Fill_Sage");
+        progressArtwork = imageSlots?.progressFill ?? Resources.Load<Sprite>("UI/GameplaySkin/Fill_Sage");
+        tensionArtwork = imageSlots?.tensionFill ?? Resources.Load<Sprite>("UI/GameplaySkin/Fill_Gold");
+        bobberArtwork = imageSlots?.reelIndicator ?? Resources.Load<Sprite>("UI/GameplaySkin/Bobber");
+        fishArtwork = imageSlots?.fishSilhouette ?? Resources.Load<Sprite>("UI/GameplaySkin/Fish");
+        strikeArtwork = imageSlots?.strikeBadge ?? Resources.Load<Sprite>("UI/GameplaySkin/Strike");
+        canvasObject = new GameObject("Fishing HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(canvasObject, gameObject.scene);
+        var canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 320;
+        var scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = .5f;
         canvasObject.AddComponent<GraphicRaycaster>();
-        var safe=GameplayHUDStyle.Rect("Safe Area",canvasObject.transform,Vector2.zero,Vector2.one);safe.gameObject.AddComponent<SafeAreaFitter>();
-        var rect=GameplayHUDStyle.Rect("Fishing Panel",safe,new(.765f,.36f),new(.985f,.755f));panel=rect.gameObject;
-        if(imageSlots?.panel!=null){var surface=rect.gameObject.AddComponent<Image>();surface.sprite=imageSlots.panel;surface.type=Image.Type.Sliced;surface.raycastTarget=false;}
-        else GameplayHUDStyle.Surface(rect,new(.15f,.23f,.28f,.88f),14);
-        title=Text(rect,"Title","",23,new(.05f,.88f),new(.95f,.98f));
-        title.fontStyle=FontStyles.Bold;
-        GameplayHUDStyle.Surface(GameplayHUDStyle.Rect("Divider",rect,new(.04f,.875f),new(.96f,.879f)),new(.7f,.85f,.9f,.5f),0);
-        var trackRect=GameplayHUDStyle.Rect("Vertical Fish Track",rect,new(.07f,.07f),new(.255f,.84f));track=trackRect.gameObject;
-        GameplayHUDStyle.Surface(trackRect,new(.09f,.16f,.20f,.55f),9);
-        fishZone=GameplayHUDStyle.Rect("Fish Target Zone",trackRect,new(0,.35f),new(1,.65f));GameplayHUDStyle.Surface(fishZone,new(.48f,.72f,.55f,.45f),3);
-        Artwork("Fish Silhouette Slot",fishZone,imageSlots?.fishSilhouette,new(.1f,.08f),new(.9f,.92f));
-        Artwork("Upward Arrow Slot",trackRect,imageSlots?.upwardArrow,new(.22f,.85f),new(.78f,.96f));
-        reelCursor=GameplayHUDStyle.Rect("Reel Position",trackRect,new(0,.5f),new(1,.5f));reelCursor.sizeDelta=new(0,5);
-        GameplayHUDStyle.Surface(reelCursor,Color.white,2);
-        Artwork("Reel Indicator Slot",reelCursor,imageSlots?.reelIndicator,new(0,-2),new(1,3));
-        progressText=Text(rect,"Catch Progress","",19,new(.39f,.78f),new(.96f,.84f));
-        ring=Artwork("Progress Ring Slot",rect,imageSlots?.progressRing,new(.33f,.60f),new(.49f,.78f));ring.type=Image.Type.Filled;ring.fillMethod=Image.FillMethod.Radial360;
-        percentText=Text(rect,"Catch Percent","",19,new(.33f,.60f),new(.49f,.78f));percentText.alignment=TextAlignmentOptions.Center;
-        progressFill=Bar(rect,"Catch Progress Bar",new(.52f,.67f),new(.95f,.71f),new(.6f,.88f,.57f));
-        stressText=Text(rect,"Line Tension","",18,new(.39f,.43f),new(.96f,.54f));
-        stressFill=Bar(rect,"Line Tension Bar",new(.40f,.38f),new(.95f,.42f),new(1,.74f,.33f));
-        instructions=Text(rect,"Fishing Instructions","",17,new(.39f,.16f),new(.96f,.33f));
-        details=Text(rect,"Session Details","",15,new(.30f,.02f),new(.96f,.15f));
-        var art=GameplayHUDStyle.Rect("Catch Artwork",rect,new(.05f,.3f),new(.29f,.8f));catchArt=art.gameObject;catchImage=Artwork("Catch Image Slot",art,null,Vector2.zero,Vector2.one);
-        hint=Text(safe,"Fishing Key Hints","",19,new(.77f,.12f),new(.985f,.22f));
-        var mobile=GameplayHUDStyle.Rect("Touch Hold",safe,new(.79f,.025f),new(.98f,.09f));GameplayHUDStyle.Surface(mobile,new(.25f,.33f,.37f,.95f),8).raycastTarget=true;
-        Text(mobile,"Label","TAHAN / LEPAS",20,Vector2.zero,Vector2.one).alignment=TextAlignmentOptions.Center;
-        hold=mobile.gameObject.AddComponent<FishingHoldButton>();
-        GameplayInfoPanel.RegisterTools(mobile);
-        if(Application.isMobilePlatform&&EventSystem.current==null)new GameObject("EventSystem_Fishing",typeof(EventSystem),typeof(StandaloneInputModule));
+        safe = GameplayHUDStyle.Rect("Safe Area", canvasObject.transform, Vector2.zero, Vector2.one);
+        safe.gameObject.AddComponent<SafeAreaFitter>();
+
+        BuildReel();
+        BuildBite();
+        BuildCollectionButton();
     }
-    static TMP_Text Text(Transform parent,string name,string value,float size,Vector2 min,Vector2 max)=>GameplayHUDStyle.Text(name,parent,value,size,min,max);
-    static Image Artwork(string name,Transform parent,Sprite sprite,Vector2 min,Vector2 max)
+
+    void BuildBite()
     {
-        var image=GameplayHUDStyle.Rect(name,parent,min,max).gameObject.AddComponent<Image>();image.sprite=sprite;image.preserveAspect=true;image.raycastTarget=false;image.enabled=sprite!=null;return image;
+        biteCard = GameplayHUDStyle.Rect("Bite Alert", safe, Vector2.one * .5f, Vector2.one * .5f);
+        var surface = GameplayHUDStyle.Surface(biteCard, Color.white,
+            artwork: imageSlots?.bitePanel ?? GameplayHUDStyle.PaperArtwork);
+        surface.raycastTarget = true;
+        var press = biteCard.gameObject.AddComponent<FishingHoldButton>();
+        press.Pressed += () => fishing.TryHook();
+
+        var symbol = GameplayHUDStyle.Rect("Strike Symbol", biteCard, new(.06f, .31f), new(.15f, .71f));
+        Artwork(symbol, strikeArtwork);
+
+        Label("Strike", biteCard, "Ikan menyambar!", 27, new(.20f, .49f), new(.94f, .83f), PaperInk).fontStyle = FontStyles.Bold;
+        if (Application.isMobilePlatform)
+            Label("Touch Hook", biteCard, "Ketuk untuk kait", 21, new(.20f, .23f), new(.94f, .48f), PaperMuted);
+        else
+        {
+            var key = GameplayHUDStyle.Rect("Hook Key", biteCard, new(.20f, .23f), new(.30f, .48f));
+            GameplayHUDStyle.Surface(key, Color.white, 5f, imageSlots?.button ?? GameplayHUDStyle.ButtonArtwork);
+            Label("Key", key, fishing.ReelKey.ToString(), 20, Vector2.zero, Vector2.one,
+                GameplayHUDStyle.TextColor, TextAlignmentOptions.Center).fontStyle = FontStyles.Bold;
+            Label("Hook Action", biteCard, "Kait sekarang", 21, new(.33f, .23f), new(.94f, .48f), PaperMuted);
+        }
+        biteTimer = Bar(biteCard, "Waktu mengait", new(.075f, .085f), new(.925f, .155f), tensionArtwork);
     }
-    static RectTransform Bar(Transform parent,string name,Vector2 min,Vector2 max,Color color)
+
+    void BuildReel()
     {
-        var track=GameplayHUDStyle.Rect(name,parent,min,max);GameplayHUDStyle.Surface(track,new(.1f,.16f,.2f,.9f),7);
-        var fill=GameplayHUDStyle.Rect("Fill",track,Vector2.zero,Vector2.one);GameplayHUDStyle.Surface(fill,color,7).borderWidth=0;return fill;
+        reelPanel = GameplayHUDStyle.Rect("Reel Panel", safe, Vector2.one * .5f, Vector2.one * .5f);
+        var panel = GameplayHUDStyle.Surface(reelPanel, Color.white,
+            artwork: imageSlots?.panel ?? GameplayHUDStyle.PanelArtwork);
+        panel.raycastTarget = Application.isMobilePlatform;
+        reelHold = reelPanel.gameObject.AddComponent<FishingHoldButton>();
+
+        reelTitle = Label("Reel Action", reelPanel, "", 27, new(.06f, .76f), new(.94f, .93f), ActionColor, TextAlignmentOptions.Center);
+        reelTitle.fontStyle = FontStyles.Bold;
+        reelInstruction = Label("Reel Instruction", reelPanel, "", 21, new(.04f, .62f), new(.96f, .76f),
+            GameplayHUDStyle.TextColor, TextAlignmentOptions.Center);
+        reelInstruction.fontSizeMin = 19;
+
+        var trackFrame = GameplayHUDStyle.Rect("Fish Track", reelPanel, new(.065f, .37f), new(.935f, .57f));
+        GameplayHUDStyle.Surface(trackFrame, Color.white, 8f, trackArtwork);
+        var track = GameplayHUDStyle.Rect("Track Interior", trackFrame, Vector2.zero, Vector2.one);
+        track.offsetMin = new Vector2(6f, 5f);
+        track.offsetMax = new Vector2(-6f, -5f);
+        fishZone = GameplayHUDStyle.Rect("Fish Target Zone", track, new(.35f, 0f), new(.65f, 1f));
+        GameplayHUDStyle.Surface(fishZone, Color.white, 5f, zoneArtwork);
+        if (fishArtwork != null)
+        {
+            var icon = GameplayHUDStyle.Rect("Fish", fishZone, new(.12f, .12f), new(.88f, .88f)).gameObject.AddComponent<Image>();
+            icon.sprite = fishArtwork;
+            icon.color = Color.white;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+        }
+        reelCursor = GameplayHUDStyle.Rect("Reel Position", track, Vector2.one * .5f, Vector2.one * .5f);
+        reelCursor.sizeDelta = new Vector2(14f, 54f);
+        cursorColor = Artwork(reelCursor, bobberArtwork);
+
+        progressText = Label("Catch Progress", reelPanel, "", 19, new(.065f, .14f), new(.47f, .30f), GameplayHUDStyle.TextColor);
+        progressFill = Bar(reelPanel, "Progress", new(.065f, .105f), new(.47f, .15f), progressArtwork);
+        stressText = Label("Line Tension", reelPanel, "", 19, new(.53f, .14f), new(.935f, .30f), GameplayHUDStyle.Muted);
+        stressFill = Bar(reelPanel, "Tension", new(.53f, .105f), new(.935f, .15f), tensionArtwork);
+        stressColor = stressFill.GetComponent<Image>();
+    }
+
+    void BuildCollectionButton()
+    {
+        collectionButton = GameplayHUDStyle.Rect("Fish Collection", safe, Vector2.zero, Vector2.zero);
+        collectionButton.pivot = Vector2.zero;
+        collectionButton.anchoredPosition = new Vector2(22f, 24f);
+        collectionButton.sizeDelta = new Vector2(194f, 44f);
+        var surface = GameplayHUDStyle.Surface(collectionButton, Color.white,
+            artwork: imageSlots?.button ?? GameplayHUDStyle.ButtonArtwork);
+        surface.raycastTarget = true;
+        var button = collectionButton.gameObject.AddComponent<Button>();
+        button.targetGraphic = surface;
+        button.onClick.AddListener(() => FishCollectionBook.ToggleCurrent(GetComponent<PlayerController>()));
+        var icon = GameplayHUDStyle.Rect("Fish", collectionButton, new(.07f, .18f), new(.25f, .82f));
+        Artwork(icon, fishArtwork);
+        Label("Collection", collectionButton, Application.isMobilePlatform ? "Koleksi Ikan" : "Koleksi Ikan [O]",
+            18, new(.29f, .08f), new(.94f, .92f), GameplayHUDStyle.TextColor);
+        GameplayHUDStyle.ButtonStates(button);
+    }
+
+    static TMP_Text Label(string name, Transform parent, string value, float size, Vector2 min, Vector2 max,
+        Color color, TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft)
+    {
+        var text = GameplayHUDStyle.Text(name, parent, value, size, min, max);
+        text.color = color;
+        text.alignment = alignment;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        return text;
+    }
+
+    static Image Artwork(RectTransform rect, Sprite sprite)
+    {
+        var image = rect.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = Color.white;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.enabled = sprite != null;
+        return image;
+    }
+
+    RectTransform Bar(Transform parent, string name, Vector2 min, Vector2 max, Sprite artwork)
+    {
+        var frame = GameplayHUDStyle.Rect(name, parent, min, max);
+        var background = GameplayHUDStyle.Surface(frame, Color.white, 4f, trackArtwork);
+        background.pixelsPerUnitMultiplier = 6f;
+        var track = GameplayHUDStyle.Rect("Interior", frame, Vector2.zero, Vector2.one);
+        track.offsetMin = new Vector2(3f, 2f);
+        track.offsetMax = new Vector2(-3f, -2f);
+        var fill = GameplayHUDStyle.Rect("Fill", track, Vector2.zero, Vector2.one);
+        var image = GameplayHUDStyle.Surface(fill, Color.white, 4f, artwork);
+        image.pixelsPerUnitMultiplier = 6f;
+        return fill;
     }
 }
 
-public sealed class FishingHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+public sealed class FishingHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
-    public bool Held;
-    public void OnPointerDown(PointerEventData e)=>Held=true;
-    public void OnPointerUp(PointerEventData e)=>Held=false;
-    public void OnPointerExit(PointerEventData e)=>Held=false;
-    void OnDisable()=>Held=false;
+    int? heldPointer;
+    public bool Held => heldPointer.HasValue;
+    public event Action Pressed;
+
+    public void OnPointerDown(PointerEventData data)
+    {
+        if (Held || data.button != PointerEventData.InputButton.Left) return;
+        heldPointer = data.pointerId;
+        Pressed?.Invoke();
+    }
+
+    public void OnPointerUp(PointerEventData data)
+    {
+        if (heldPointer == data.pointerId && data.button == PointerEventData.InputButton.Left)
+            heldPointer = null;
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus) heldPointer = null;
+    }
+
+    void OnDisable() => heldPointer = null;
 }

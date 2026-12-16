@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Shared glass surfaces for gameplay HUD. Artwork comes from existing item sprites.</summary>
+/// <summary>Shared typography and painted surfaces for gameplay HUD and runtime menus.</summary>
 public static class GameplayHUDStyle
 {
     // Visual rules shared by HUD, inventory and every runtime modal.
@@ -11,6 +11,13 @@ public static class GameplayHUDStyle
     public static readonly Color TextColor = new(.95f, .94f, .89f, 1f);
     public static readonly Color Muted = new(.70f, .76f, .75f, 1f);
     public const float CornerRadius = 12f;
+    static Sprite panelArtwork, paperArtwork, buttonArtwork;
+    public static Sprite PanelArtwork => panelArtwork != null ? panelArtwork :
+        panelArtwork = Resources.Load<Sprite>("UI/GameplaySkin/Panel_Forest");
+    public static Sprite PaperArtwork => paperArtwork != null ? paperArtwork :
+        paperArtwork = Resources.Load<Sprite>("UI/GameplaySkin/Panel_Paper");
+    public static Sprite ButtonArtwork => buttonArtwork != null ? buttonArtwork :
+        buttonArtwork = Resources.Load<Sprite>("UI/GameplaySkin/Button_Sage");
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void InstallVisualRules()
@@ -45,6 +52,12 @@ public static class GameplayHUDStyle
 
     public static void ButtonStates(Button button)
     {
+        if (button.targetGraphic is MainMenuRoundedImage surface && surface.sprite == null && surface.radius > 0f)
+        {
+            surface.sprite = ButtonArtwork;
+            surface.type = Image.Type.Sliced;
+            surface.pixelsPerUnitMultiplier = 2f;
+        }
         var colors = button.colors;
         colors.selectedColor = colors.normalColor;
         colors.fadeDuration = .12f;
@@ -80,10 +93,16 @@ public static class GameplayHUDStyle
         return rect;
     }
 
-    public static MainMenuRoundedImage Surface(RectTransform rect, Color color, float radius = CornerRadius)
+    public static MainMenuRoundedImage Surface(RectTransform rect, Color color, float radius = CornerRadius,
+        Sprite artwork = null)
     {
         var image = rect.gameObject.AddComponent<MainMenuRoundedImage>();
         image.color = color; image.radius = radius;
+        // The pale master keeps the existing state tints and opacity meaningful across older menus.
+        if (artwork == null && radius > 0f && (color == Modal || color == Card)) artwork = PaperArtwork;
+        image.sprite = artwork;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = 2f;
         image.borderColor = Color.clear;
         image.borderWidth = 0f;
         image.raycastTarget = false;

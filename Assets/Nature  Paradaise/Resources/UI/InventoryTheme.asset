@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: InventoryTheme
   m_EditorClassIdentifier:
   background: {fileID: 0}
-  panel: {fileID: 0}
-  slot: {fileID: 0}
-  button: {fileID: 0}
+  panel: {fileID: 21300000, guid: 5dde1faff2c548d2a1ea4c725428f4e7, type: 3}
+  slot: {fileID: 21300000, guid: 5dde1faff2c548d2a1ea4c725428f4e7, type: 3}
+  button: {fileID: 21300000, guid: 5e5093e47d4a45468c2e663a70ed0920, type: 3}
   allIcon: {fileID: 0}
   toolsIcon: {fileID: 21300000, guid: 9cf55277bea4de140843eda9d3f7e3c3, type: 3}
   plantsIcon: {fileID: 0}

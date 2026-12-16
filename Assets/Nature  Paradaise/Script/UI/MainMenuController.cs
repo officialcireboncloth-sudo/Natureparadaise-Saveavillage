@@ -50,6 +50,7 @@ public sealed class MainMenuController : MonoBehaviour
     [SerializeField] Button startButton;
     [SerializeField] Button loadButton;
     [SerializeField] Button settingsButton;
+    [SerializeField] Button fishCollectionButton;
     [SerializeField] Button exitButton;
     [SerializeField] Button newGameButton;
     [SerializeField] Button playLoadButton;
@@ -99,7 +100,7 @@ public sealed class MainMenuController : MonoBehaviour
         if (loading) return;
         if (responsiveLayout && (lastLayoutScreen.x != Screen.width || lastLayoutScreen.y != Screen.height))
             ApplyResponsiveLayout();
-        if (!SaveSlotMenu.IsOpen && !GameplayInput.ConsumedThisFrame && Input.GetKeyDown(KeyCode.Escape)) Back();
+        if (!SaveSlotMenu.IsOpen && !FishCollectionBook.IsOpen && !GameplayInput.ConsumedThisFrame && Input.GetKeyDown(KeyCode.Escape)) Back();
     }
 
     void ApplyResponsiveLayout()
@@ -185,6 +186,7 @@ public sealed class MainMenuController : MonoBehaviour
         languageButton?.onClick.AddListener(() => Show(settingsPanel, settingsBackButton));
         graphicsButton?.onClick.AddListener(CycleGraphics);
         settingsButton?.onClick.AddListener(ShowSettings);
+        fishCollectionButton?.onClick.AddListener(() => FishCollectionBook.ShowSaved(this));
         exitButton?.onClick.AddListener(ExitDesktop);
         newGameButton?.onClick.AddListener(RequestNewGame);
         if (playLoadButton != loadButton) playLoadButton?.onClick.AddListener(LoadGame);

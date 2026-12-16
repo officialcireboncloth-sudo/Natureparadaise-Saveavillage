@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: Old Sock
   m_EditorClassIdentifier:
   itemId: item.fishing_junk_old_sock
-  itemName: Old Sock
+  itemName: Kaos Kaki Bekas
   buyPrice: 0
   sellPrice: 1
   category: 0
   maxStack: 99
   requiredVillageLevel: 1
   canDropToWorld: 1
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 580667026213677561, guid: 149ed9f99f154ae4898cb54dcc137324, type: 3}
+  worldScale: {x: 0.32, y: 0.32, z: 0.32}
   fishingBaitLevel: 0
   baitUncommonWeightMultiplier: 1
   baitRareWeightMultiplier: 1
