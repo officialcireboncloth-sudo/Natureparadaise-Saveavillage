@@ -132,7 +132,17 @@ public sealed class ShopFront:MonoBehaviour
   RefreshDetails();
  }
  Color Accent=>catalog?.theme!=null?catalog.theme.accentColor:new Color(.34f,.65f,.42f,1);
- void Paint(Image image,Sprite sprite,Color fallback,bool aspect=true){if(image==null)return;bool backdrop=image==background;image.sprite=sprite!=null?sprite:!aspect&&!backdrop?ShopPresentation.PanelSprite:null;image.type=sprite==null&&!aspect&&!backdrop?Image.Type.Sliced:Image.Type.Simple;image.color=sprite!=null?Color.white:fallback;image.preserveAspect=aspect;if(backdrop)GameplayHUDStyle.FullScreenBackground(image);}
+ void Paint(Image image,Sprite sprite,Color fallback,bool aspect=true)
+ {
+  if(image==null)return;
+  bool backdrop=image==background;
+  image.sprite=sprite!=null?sprite:!aspect&&!backdrop?ShopPresentation.PanelSprite:null;
+  image.type=!aspect&&!backdrop&&image.sprite!=null&&image.sprite.border!=Vector4.zero?Image.Type.Sliced:Image.Type.Simple;
+  image.pixelsPerUnitMultiplier=2f;
+  image.color=sprite!=null?Color.white:fallback;
+  image.preserveAspect=aspect;
+  if(backdrop)GameplayHUDStyle.FullScreenBackground(image);
+ }
  public bool CanPurchase
  {
   get

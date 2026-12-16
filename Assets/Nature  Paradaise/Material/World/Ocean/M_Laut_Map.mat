@@ -27,25 +27,48 @@ Material:
         m_Texture: {fileID: 2800000, guid: 336f78a6f1de4b8c867c0f838f868e32, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SkyReflectionMap:
+        m_Texture: {fileID: 2800000, guid: 97a68940442b4b569d150706bac4b25f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SwampCutout:
+        m_Texture: {fileID: 2800000, guid: 0986fccd62cf4138b4919d3e5af80dc9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaveNormal:
+        m_Texture: {fileID: 2800000, guid: a1ee3b4d7a6d4e358dadaeace950af21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _WavePattern:
-        m_Texture: {fileID: 2800000, guid: 7255fdfd4c9f49699740baca6afdd268, type: 3}
+        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CausticSize: 7.5
+    - _CausticStrength: 0.19
+    - _ContactFoamWidth: 0.42
     - _DeepAt: 8.2
-    - _FoamStrength: 0.72
-    - _FoamWidth: 2.7
-    - _RippleStrength: 0.16
-    - _WaveSize: 31
+    - _FogHalfDepth: 2.9
+    - _FoamStrength: 0.94
+    - _FoamWidth: 1.45
+    - _NormalStrength: 0.78
+    - _RefractionStrength: 0.55
+    - _RippleStrength: 0.1
+    - _Roughness: 0.34
+    - _ShallowOpacity: 0.22
+    - _SkyReflectionStrength: 0.85
+    - _SpecularStrength: 0.13
+    - _WaveSize: 34
     - _WaveSpeed: 0.72
     m_Colors:
-    - _DeepColor: {r: 0.06, g: 0.25, b: 0.4, a: 1}
-    - _FoamColor: {r: 0.82, g: 0.96, b: 0.91, a: 1}
-    - _RippleColor: {r: 0.52, g: 0.78, b: 0.83, a: 1}
-    - _ShallowColor: {r: 0.32, g: 0.72, b: 0.68, a: 1}
-    - _ShelfColor: {r: 0.14, g: 0.52, b: 0.65, a: 1}
+    - _DeepColor: {r: 0.045, g: 0.36, b: 0.56, a: 1}
+    - _FoamColor: {r: 0.95, g: 1, b: 0.98, a: 1}
+    - _RippleColor: {r: 0.92, g: 0.98, b: 1, a: 1}
+    - _ShallowColor: {r: 0.035, g: 0.81, b: 0.7, a: 1}
+    - _ShelfColor: {r: 0.025, g: 0.59, b: 0.68, a: 1}
     - _ShoreMapRange: {r: 12, g: 32, b: 0, a: 0}
     - _ShoreMapRect: {r: -210.5, g: -28.3932, b: 0.00117591722, a: 0.000704622322}
+    - _SwampCutoutRect: {r: -19.4360847, g: 1071.19178, b: 0.00367884615, a: 0.00395292598}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

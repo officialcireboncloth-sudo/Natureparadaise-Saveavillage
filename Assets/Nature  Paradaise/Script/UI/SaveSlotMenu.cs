@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public enum SaveSlotMenuMode { Save, Load, NewGame }
+public enum SaveSlotMenuMode { Save, Load, NewGame, Collection }
 
 /// <summary>Shared mouse, keyboard and touch picker for manual saves, loads and new games.</summary>
 [DefaultExecutionOrder(-9600)]
@@ -18,7 +18,9 @@ public sealed class SaveSlotMenu : MonoBehaviour
     readonly SaveSlotInfo[] slots = new SaveSlotInfo[SaveSlots.AutoSaveSlot];
     readonly Button[] rows = new Button[SaveSlots.AutoSaveSlot];
     readonly MainMenuRoundedImage[] surfaces = new MainMenuRoundedImage[SaveSlots.AutoSaveSlot];
-    int RowCount => Mode == SaveSlotMenuMode.Load ? SaveSlots.AutoSaveSlot : SaveSlots.Count;
+    bool ReadOnly => Mode == SaveSlotMenuMode.Load || Mode == SaveSlotMenuMode.Collection;
+    int RowCount => ReadOnly ? SaveSlots.AutoSaveSlot : SaveSlots.Count;
+    int preferredSlot;
     Action<int> onSelected;
     PlayerController movement;
     TimeManager clock;
@@ -34,12 +36,13 @@ public sealed class SaveSlotMenu : MonoBehaviour
     float lastClickTime;
 
     /// <summary>Opens a paused picker without changing the active slot until the caller completes its action.</summary>
-    public static void Show(SaveSlotMenuMode mode, Action<int> selected)
+    public static void Show(SaveSlotMenuMode mode, Action<int> selected, int initialSlot = 0)
     {
         if (IsOpen || selected == null) return;
         var menu = new GameObject("Save Slot Menu", typeof(RectTransform)).AddComponent<SaveSlotMenu>();
         Instance = menu;
         menu.Mode = mode; menu.onSelected = selected;
+        menu.preferredSlot = initialSlot;
         menu.previousScale = Time.timeScale;
         menu.clock = TimeManager.Instance;
         menu.movement = FindFirstObjectByType<PlayerController>();
@@ -73,7 +76,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
         for (int slot = 1; slot <= SaveSlots.Count; slot++)
             if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + slot - 1)) ||
                 Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad1 + slot - 1))) SelectSlot(slot);
-        if (Mode == SaveSlotMenuMode.Load && Input.GetKeyDown(KeyCode.A)) SelectSlot(SaveSlots.AutoSaveSlot);
+        if (ReadOnly && Input.GetKeyDown(KeyCode.A)) SelectSlot(SaveSlots.AutoSaveSlot);
         if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.RightArrow)) MoveSelection(1);
         if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow)) MoveSelection(-1);
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) ConfirmSelection();
@@ -122,7 +125,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
         if (released || SelectedSlot == 0 || !confirmButton.interactable || lastConfirmFrame == Time.frameCount) return;
         lastClickedSlot = 0;
         lastConfirmFrame = Time.frameCount;
-        if (Mode != SaveSlotMenuMode.Load && slots[SelectedSlot - 1].exists && !awaitingOverwrite)
+        if (!ReadOnly && slots[SelectedSlot - 1].exists && !awaitingOverwrite)
         {
             awaitingOverwrite = true;
             notice.text = $"Timpa save di Slot {SelectedSlot}? Slot lain tetap tersimpan.";
@@ -182,13 +185,19 @@ public sealed class SaveSlotMenu : MonoBehaviour
         panel = GameplayHUDStyle.Rect("Slot Panel", safeArea, Vector2.one * .5f, Vector2.one * .5f);
         panel.sizeDelta = new Vector2(620, 624);
         GameplayHUDStyle.Surface(panel, GameplayHUDStyle.Modal, 16).raycastTarget = true;
-        string title = Mode == SaveSlotMenuMode.Save ? "Simpan Permainan" : Mode == SaveSlotMenuMode.Load ? "Pilih Save Data" : "Game Baru";
+        string title = Mode switch
+        {
+            SaveSlotMenuMode.Save => "Simpan Permainan",
+            SaveSlotMenuMode.Load => "Pilih Save Data",
+            SaveSlotMenuMode.Collection => "Pilih Save Koleksi",
+            _ => "Game Baru"
+        };
         Label("Title", panel, title, 28, 24, 18, 520, 40, true);
-        string choices = Mode == SaveSlotMenuMode.Load ? "Slot 1–4 / Autosave" : "Slot 1–4";
+        string choices = ReadOnly ? "Slot 1-4 / Autosave" : "Slot 1-4";
         Label("Subtitle", panel, Application.isMobilePlatform ? choices + " · Ketuk dua kali untuk konfirmasi" :
             choices + " · Double klik untuk konfirmasi", 16, 24, 60, 572, 26).color = GameplayHUDStyle.Muted;
         MakeButton("Close", panel, "×", 552, 16, 44, 44, Close);
-        bool compact = Mode == SaveSlotMenuMode.Load;
+        bool compact = ReadOnly;
         for (int i = 0; i < RowCount; i++)
         {
             int slot = i + 1;
@@ -196,7 +205,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
             bool automatic = slot == SaveSlots.AutoSaveSlot;
             var row = MakeButton(automatic ? "Autosave" : "Slot " + slot, panel, "", 24, 102 + i * (compact ? 78 : 98), 572, compact ? 72 : 88, () => ClickSlot(slot));
             rows[i] = row; surfaces[i] = row.GetComponent<MainMenuRoundedImage>();
-            row.interactable = Mode != SaveSlotMenuMode.Load || info.canLoad;
+            row.interactable = !ReadOnly || info.canLoad;
             var number = Fixed("Number", row.transform, 12, compact ? 10 : 15, 52, compact ? 52 : 58);
             GameplayHUDStyle.Surface(number, new Color(.12f, .19f, .20f, .7f), 9);
             Label("Slot Number", number, automatic ? "A" : slot.ToString(), 28, 0, 0, 52, compact ? 52 : 58, true);
@@ -205,7 +214,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
                 Label("Active Tag", row.transform, "Sedang dimainkan", 13, 302, 7, 252, 22).alignment = TextAlignmentOptions.MidlineRight;
             string detail = !info.exists ? "Belum ada save" : !info.canLoad ? info.problem :
                 $"{info.CalendarLabel}   ·   {info.gold.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))} G";
-            string location = !info.exists ? "Slot kosong" : !info.canLoad ? "Pilih slot lain untuk Load" : $"{info.location}   ·   {info.savedAt:dd/MM/yyyy HH:mm}";
+            string location = !info.exists ? "Slot kosong" : !info.canLoad ? "Pilih slot lain" : $"{info.location}   ·   {info.savedAt:dd/MM/yyyy HH:mm}";
             Label("Summary", row.transform, detail, 16, 78, compact ? 25 : 32, 474, 24);
             Label("Location", row.transform, location, 13, 78, compact ? 49 : 58, 474, compact ? 20 : 22).color = GameplayHUDStyle.Muted;
         }
@@ -214,8 +223,8 @@ public sealed class SaveSlotMenu : MonoBehaviour
         confirmButton = MakeButton("Confirm", panel, "", 200, 550, 396, 46, ConfirmSelection);
         confirmLabel = confirmButton.GetComponentInChildren<TMP_Text>();
         Label("Keyboard Hints", panel, Application.isMobilePlatform ? "Ketuk slot, lalu konfirmasi pilihanmu." :
-            (Mode == SaveSlotMenuMode.Load ? "1–4 / A / ↑ ↓  Pilih" : "1–4 / ↑ ↓  Pilih") + "    Enter  Konfirmasi    Esc  Kembali", 12, 24, 600, 572, 20).color = GameplayHUDStyle.Muted;
-        int initial = SaveSlots.ActiveSlot;
+            (ReadOnly ? "1-4 / A / ↑ ↓  Pilih" : "1-4 / ↑ ↓  Pilih") + "    Enter  Konfirmasi    Esc  Kembali", 12, 24, 600, 572, 20).color = GameplayHUDStyle.Muted;
+        int initial = preferredSlot > 0 ? preferredSlot : SaveSlots.ActiveSlot;
         if (initial < 1 || initial > RowCount) initial = 1;
         if (!rows[initial - 1].interactable)
         {
@@ -240,10 +249,17 @@ public sealed class SaveSlotMenu : MonoBehaviour
             surfaces[i].SetVerticesDirty();
         }
         confirmButton.interactable = SelectedSlot > 0;
-        string action = Mode == SaveSlotMenuMode.Save ? "Simpan ke" : Mode == SaveSlotMenuMode.Load ? "Load" : "Mulai di";
-        confirmLabel.text = SelectedSlot == SaveSlots.AutoSaveSlot ? "Load Autosave" : SelectedSlot > 0 ? $"{action} Slot {SelectedSlot}" : "Belum ada save";
+        string action = Mode switch
+        {
+            SaveSlotMenuMode.Save => "Simpan ke",
+            SaveSlotMenuMode.Load => "Load",
+            SaveSlotMenuMode.Collection => "Lihat Koleksi",
+            _ => "Mulai di"
+        };
+        confirmLabel.text = SelectedSlot == SaveSlots.AutoSaveSlot ? $"{action} Autosave" : SelectedSlot > 0 ? $"{action} Slot {SelectedSlot}" : "Belum ada save";
         notice.color = GameplayHUDStyle.Muted;
-        notice.text = SelectedSlot == 0 ? "Belum ada save yang bisa dimuat." : Mode == SaveSlotMenuMode.Load ?
+        notice.text = Mode == SaveSlotMenuMode.Collection ? (SelectedSlot == 0 ? "Belum ada save yang bisa dibaca." : "Buka catatan tangkapan dari save ini.") :
+            SelectedSlot == 0 ? "Belum ada save yang bisa dimuat." : Mode == SaveSlotMenuMode.Load ?
             "Progres saat ini yang belum disimpan akan diganti." : "Autosave terpisah. Slot 1–4 hanya diganti saat kamu menyimpan.";
     }
 

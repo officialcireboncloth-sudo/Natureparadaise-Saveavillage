@@ -131,6 +131,9 @@ public sealed class WorldMapService : MonoBehaviour
         if (player == null) return;
         RevealFogAroundPlayer();
         DiscoverNearbyFastTravelPoints();
+        var fishingSpot = FishingSpot.FindNearby(player.position);
+        if (fishingSpot != null && IsSceneOnCurrentMap(fishingSpot.gameObject.scene))
+            UnlockMarker(fishingSpot.MapMarkerId);
         Vector2 normalized = WorldToBaseNormalized(GetTrackedWorldPosition());
         MapRegionDefinition area = FindArea(normalized);
         if (area == null || string.Equals(currentAreaId, area.areaId, StringComparison.OrdinalIgnoreCase)) return;

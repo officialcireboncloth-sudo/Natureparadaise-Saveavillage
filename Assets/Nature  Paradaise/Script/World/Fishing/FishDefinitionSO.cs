@@ -97,6 +97,10 @@ public sealed class FishDefinitionSO : ScriptableObject
     [Range(0, 23)] public int startHour;
     [Range(0, 24)] public int endHour = 24;
     [Min(1)] public int requiredRodLevel = 1;
+    [Tooltip("Bait that must be equipped when casting. Empty accepts any bait or no bait.")]
+    public ItemSO requiredBait;
+    [Tooltip("ID of the exact fishing spot. Empty accepts any compatible water type.")]
+    public string requiredSpotId;
     [Min(0.01f)] public float encounterWeight = 1f;
 
     [Header("Cast Distance")]
@@ -172,6 +176,11 @@ public sealed class FishDefinitionSO : ScriptableObject
                 currentWeather == WeatherType.Cloudy && (weather & FishingWeatherMask.PartlyCloudy) != 0) &&
                timeAllowed && rodLevel >= requiredRodLevel;
     }
+
+    internal bool MatchesCast(string spotId, ItemSO bait, float reach) =>
+        (string.IsNullOrWhiteSpace(requiredSpotId) || requiredSpotId == spotId) &&
+        (requiredBait == null || requiredBait == bait) &&
+        reach + 0.001f >= minimumCastPower;
 
     void OnValidate()
     {

@@ -10,7 +10,8 @@ public enum MapMarkerCategory
     QuestAvailable,
     QuestTarget,
     Story,
-    FastTravel
+    FastTravel,
+    Fishing
 }
 
 [Serializable]

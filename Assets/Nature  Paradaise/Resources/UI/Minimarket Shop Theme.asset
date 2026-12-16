@@ -17,12 +17,12 @@ MonoBehaviour:
   merchantPortrait: {fileID: 0}
   goldIcon: {fileID: 0}
   productPlaceholder: {fileID: 0}
-  headerPanel: {fileID: 0}
-  detailPanel: {fileID: 0}
-  transactionPanel: {fileID: 0}
-  productCard: {fileID: 0}
-  selectedProductCard: {fileID: 0}
+  headerPanel: {fileID: 21300000, guid: b022f4c6a16141c1b3da3efd08ea9ea9, type: 3}
+  detailPanel: {fileID: 21300000, guid: b022f4c6a16141c1b3da3efd08ea9ea9, type: 3}
+  transactionPanel: {fileID: 21300000, guid: b022f4c6a16141c1b3da3efd08ea9ea9, type: 3}
+  productCard: {fileID: 21300000, guid: b022f4c6a16141c1b3da3efd08ea9ea9, type: 3}
+  selectedProductCard: {fileID: 21300000, guid: 5e5093e47d4a45468c2e663a70ed0920, type: 3}
   categoryTab: {fileID: 0}
-  buyButton: {fileID: 0}
+  buyButton: {fileID: 21300000, guid: 5e5093e47d4a45468c2e663a70ed0920, type: 3}
   panelColor: {r: 0.14, g: 0.21, b: 0.24, a: 0.96}
   accentColor: {r: 0.58, g: 0.43, b: 0.26, a: 1}

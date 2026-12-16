@@ -23,8 +23,20 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _CausticMap:
+        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _FlowPattern:
         m_Texture: {fileID: 2800000, guid: 7fde379a6270459fa26309927bf8cea5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SkyReflectionMap:
+        m_Texture: {fileID: 2800000, guid: 97a68940442b4b569d150706bac4b25f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaveNormal:
+        m_Texture: {fileID: 2800000, guid: a1ee3b4d7a6d4e358dadaeace950af21, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -35,6 +47,7 @@ Material:
     - _RippleStrength: 0.49
     - _TileLength: 13
     - _TileWidth: 5.8
+    - _UseBakedDepth: 1
     m_Colors:
     - _DeepColor: {r: 0.18, g: 0.49, b: 0.60, a: 1}
     - _FoamColor: {r: 0.84, g: 0.96, b: 0.90, a: 1}

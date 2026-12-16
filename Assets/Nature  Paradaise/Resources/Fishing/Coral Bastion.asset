@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Coral Bastion
+  m_EditorClassIdentifier: 
+  fishId: fish.coral_bastion
+  item: {fileID: 11400000, guid: 4d9085883891111488ae5964240fffc3, type: 2}
+  rarity: 3
+  waterTypes: 8
+  seasons: 15
+  weather: 4095
+  startHour: 10
+  endHour: 14
+  requiredRodLevel: 2
+  requiredBait: {fileID: 11400000, guid: 8a3333fa77ce4c8aa3bed87d47687003, type: 2}
+  requiredSpotId: pulau-b-tanjung-timur
+  encounterWeight: 1
+  minimumCastPower: 0.67
+  minimumBiteWait: 2
+  maximumBiteWait: 5
+  hookWindow: 1.05
+  catchZoneSize: 0.28
+  fishMoveSpeed: 0.52
+  progressGainPerSecond: 0.28
+  progressLossPerSecond: 0.14
+  timeLimit: 28
+  minimumSizeCm: 65
+  maximumSizeCm: 150
+  pondMediumSizeCm: 86.25
+  pondLargeSizeCm: 111.75
+  pondJumboSizeCm: 137.25
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

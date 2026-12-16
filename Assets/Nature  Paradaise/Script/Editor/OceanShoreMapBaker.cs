@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -12,12 +13,17 @@ internal static class OceanShoreMapBaker
     private const string OceanFolder = "Assets/Nature  Paradaise/Material/World/Ocean";
     private const string MaterialPath = OceanFolder + "/M_Laut_Map.mat";
     private const string ShoreMapPath = OceanFolder + "/Peta_Kedalaman_Laut.png";
+    private const string SwampMaterialPath = "Assets/Nature  Paradaise/Map/TerrainData/Pulau_C/M_Rawa_Pulau_C.mat";
+    private const string SwampCutoutPath = OceanFolder + "/Mask_Rawa_Pulau_C.png";
 
     private const float MaxDepth = 12f;
     private const float MaxShoreDistance = 32f;
     private const float TerrainBorderFade = 16f;
     private const float PreferredMetresPerTexel = 0.8f;
     private const int MaxSize = 2048;
+    private const float SwampCutoutCellSize = 0.25f;
+    private const float SwampEdgePadding = 0.04f;
+    private const int SwampCutoutMaxSize = 1024;
 
     [MenuItem(MenuPath)]
     private static void Bake()
@@ -85,11 +91,12 @@ internal static class OceanShoreMapBaker
                 0, 255);
         }
 
-        Texture2D map = SaveMap(pixels, width, height);
+        Texture2D map = SaveMap(ShoreMapPath, pixels, width, height, TextureImporterFormat.RG16, MaxSize);
         material.SetTexture("_ShoreMap", map);
         material.SetVector("_ShoreMapRect", new Vector4(minimum.x, minimum.y,
             1f / (width * cellSize), 1f / (height * cellSize)));
         material.SetVector("_ShoreMapRange", new Vector4(MaxDepth, MaxShoreDistance, 0f, 0f));
+        BakeSwampCutout(scene, material);
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssetIfDirty(material);
         Debug.Log($"Ocean shore map baked from {terrains.Length} terrains at {width} × {height} ({map.format}).", material);
@@ -100,6 +107,110 @@ internal static class OceanShoreMapBaker
     {
         return !EditorApplication.isPlayingOrWillChangePlaymode && SceneManager.GetSceneByPath(MapPath).isLoaded;
     }
+
+    private static void BakeSwampCutout(Scene scene, Material oceanMaterial)
+    {
+        Material swampMaterial = AssetDatabase.LoadAssetAtPath<Material>(SwampMaterialPath);
+        if (swampMaterial == null)
+            return;
+
+        var triangles = new List<Vector2>();
+        Vector2 minimum = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+        Vector2 maximum = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+        foreach (MeshRenderer renderer in scene.GetRootGameObjects()
+                     .SelectMany(root => root.GetComponentsInChildren<MeshRenderer>(false)))
+        {
+            if (!renderer.enabled)
+                continue;
+
+            int slot = Array.IndexOf(renderer.sharedMaterials, swampMaterial);
+            if (slot < 0 || !renderer.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null)
+                continue;
+
+            Mesh mesh = filter.sharedMesh;
+            int submesh = Mathf.Min(slot, mesh.subMeshCount - 1);
+            if (!mesh.isReadable || submesh < 0 || mesh.GetTopology(submesh) != MeshTopology.Triangles)
+            {
+                Debug.LogWarning("The ocean cutout needs a readable triangle mesh for the swamp. Kept the current mask.", renderer);
+                return;
+            }
+
+            Vector3[] vertices = mesh.vertices;
+            Matrix4x4 toWorld = filter.transform.localToWorldMatrix;
+            foreach (int index in mesh.GetIndices(submesh))
+            {
+                Vector3 vertex = toWorld.MultiplyPoint3x4(vertices[index]);
+                var point = new Vector2(vertex.x, vertex.z);
+                triangles.Add(point);
+                minimum = Vector2.Min(minimum, point);
+                maximum = Vector2.Max(maximum, point);
+            }
+        }
+
+        if (triangles.Count == 0)
+        {
+            oceanMaterial.SetTexture("_SwampCutout", null);
+            oceanMaterial.SetVector("_SwampCutoutRect", Vector4.zero);
+            return;
+        }
+
+        // Rasterize the actual swamp submesh, including the openings around dry islands.
+        Vector2 border = Vector2.one * (SwampCutoutCellSize * 3f);
+        minimum -= border;
+        Vector2 span = maximum + border - minimum;
+        float cellSize = Mathf.Max(SwampCutoutCellSize, Mathf.Max(span.x, span.y) / SwampCutoutMaxSize);
+        int width = Mathf.Min(SwampCutoutMaxSize, Mathf.CeilToInt(span.x / cellSize));
+        int height = Mathf.Min(SwampCutoutMaxSize, Mathf.CeilToInt(span.y / cellSize));
+        var pixels = new Color32[width * height];
+        for (int index = 0; index < triangles.Count; index += 3)
+        {
+            RasterizeSwampTriangle(triangles[index], triangles[index + 1], triangles[index + 2],
+                minimum, cellSize, width, height, pixels);
+        }
+
+        Texture2D mask = SaveMap(SwampCutoutPath, pixels, width, height, TextureImporterFormat.R8, SwampCutoutMaxSize);
+        oceanMaterial.SetTexture("_SwampCutout", mask);
+        oceanMaterial.SetVector("_SwampCutoutRect", new Vector4(minimum.x, minimum.y,
+            1f / (width * cellSize), 1f / (height * cellSize)));
+    }
+
+    private static void RasterizeSwampTriangle(Vector2 a, Vector2 b, Vector2 c, Vector2 origin,
+        float step, int width, int height, Color32[] pixels)
+    {
+        Vector2 ab = b - a;
+        Vector2 bc = c - b;
+        Vector2 ca = a - c;
+        float area = Cross(ab, c - a);
+        if (Mathf.Abs(area) < 0.000001f)
+            return;
+
+        float winding = Mathf.Sign(area);
+        Vector2 padding = Vector2.one * SwampEdgePadding;
+        Vector2 lo = (Vector2.Min(a, Vector2.Min(b, c)) - padding - origin) / step;
+        Vector2 hi = (Vector2.Max(a, Vector2.Max(b, c)) + padding - origin) / step;
+        int xMin = Mathf.Max(0, Mathf.CeilToInt(lo.x - 0.5f));
+        int zMin = Mathf.Max(0, Mathf.CeilToInt(lo.y - 0.5f));
+        int xMax = Mathf.Min(width - 1, Mathf.FloorToInt(hi.x - 0.5f));
+        int zMax = Mathf.Min(height - 1, Mathf.FloorToInt(hi.y - 0.5f));
+        float abLimit = -SwampEdgePadding * ab.magnitude;
+        float bcLimit = -SwampEdgePadding * bc.magnitude;
+        float caLimit = -SwampEdgePadding * ca.magnitude;
+        for (int z = zMin; z <= zMax; z++)
+        {
+            for (int x = xMin; x <= xMax; x++)
+            {
+                Vector2 point = origin + new Vector2(x + 0.5f, z + 0.5f) * step;
+                if (winding * Cross(ab, point - a) >= abLimit
+                    && winding * Cross(bc, point - b) >= bcLimit
+                    && winding * Cross(ca, point - c) >= caLimit)
+                {
+                    pixels[z * width + x] = new Color32(255, 0, 0, 255);
+                }
+            }
+        }
+    }
+
+    private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
 
     private static void SampleTerrain(Terrain terrain, float seaLevel, Vector2 minimum,
         float cellSize, int width, int height, float[] depth, float[] terrainInfluence)
@@ -195,14 +306,15 @@ internal static class OceanShoreMapBaker
         return (byte)Mathf.RoundToInt(Mathf.Clamp01(value / range) * 255f);
     }
 
-    private static Texture2D SaveMap(Color32[] pixels, int width, int height)
+    private static Texture2D SaveMap(string path, Color32[] pixels, int width, int height,
+        TextureImporterFormat format, int maxSize)
     {
         byte[] png = ImageConversion.EncodeArrayToPNG(pixels,
             UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, (uint)width, (uint)height);
-        File.WriteAllBytes(ShoreMapPath, png);
+        File.WriteAllBytes(path, png);
 
-        AssetDatabase.ImportAsset(ShoreMapPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(ShoreMapPath);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         importer.sRGBTexture = false;
         importer.mipmapEnabled = false;
         importer.isReadable = false;
@@ -211,12 +323,12 @@ internal static class OceanShoreMapBaker
         importer.filterMode = FilterMode.Bilinear;
         importer.alphaSource = TextureImporterAlphaSource.None;
         var settings = importer.GetDefaultPlatformTextureSettings();
-        settings.maxTextureSize = MaxSize;
-        settings.format = TextureImporterFormat.RG16;
+        settings.maxTextureSize = maxSize;
+        settings.format = format;
         settings.textureCompression = TextureImporterCompression.Uncompressed;
         importer.SetPlatformTextureSettings(settings);
         importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(ShoreMapPath);
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 }
 

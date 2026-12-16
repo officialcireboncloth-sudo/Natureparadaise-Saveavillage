@@ -362,7 +362,7 @@ public sealed class InventoryUI : MonoBehaviour
     static Graphic Surface(RectTransform rect,Sprite sprite,Color color)
     {
         if(sprite==null){var shape=GameplayHUDStyle.Surface(rect,color,8);shape.raycastTarget=true;return shape;}
-        var img=rect.gameObject.AddComponent<Image>();img.sprite=sprite;img.type=Image.Type.Sliced;img.color=color;return img;
+        var img=rect.gameObject.AddComponent<Image>();img.sprite=sprite;img.type=Image.Type.Sliced;img.pixelsPerUnitMultiplier=2f;img.color=color;return img;
     }
     Button ButtonAt(Transform parent,string name,string text,Vector2 min,Vector2 max,Sprite sprite=null)
     {

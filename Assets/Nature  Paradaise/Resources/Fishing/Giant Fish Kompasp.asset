@@ -20,7 +20,8 @@ MonoBehaviour:
   weather: 2047
   startHour: 17
   endHour: 20
-  requiredRodLevel: 1
+  requiredRodLevel: 2
+  requiredBait: {fileID: 11400000, guid: 8a2222fa77ce4c8aa3bed87d47687002, type: 2}
   encounterWeight: 0.06
   minimumBiteWait: 2
   maximumBiteWait: 5

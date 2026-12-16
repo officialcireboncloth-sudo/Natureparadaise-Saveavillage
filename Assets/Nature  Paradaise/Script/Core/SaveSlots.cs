@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -39,11 +40,34 @@ public static class SaveSlots
     static void ResetSession() => ActiveSlot = 1;
 
     [Serializable]
-    sealed class Header
+    class Header
     {
         public int gold, day, hour, minute;
         public bool hasPlayerLocation;
         public PlayerLocationSaveData savedPlayerLocation;
+    }
+
+    [Serializable]
+    sealed class CollectionHeader : Header
+    {
+        public List<FishCollectionEntrySaveData> fishCollection;
+    }
+
+    public static bool TryReadFishCollection(int slot, out IReadOnlyList<FishCollectionEntrySaveData> collection)
+    {
+        collection = Array.Empty<FishCollectionEntrySaveData>();
+        if (!Exists(slot)) return false;
+        try
+        {
+            var header = JsonUtility.FromJson<CollectionHeader>(File.ReadAllText(GetPath(slot)));
+            if (!HasValidCalendar(header)) return false;
+            if (header.fishCollection != null) collection = header.fishCollection;
+            return true;
+        }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Reads only the small header schema; inventory and world lists are not deserialized for the menu.</summary>
@@ -55,8 +79,11 @@ public static class SaveSlots
         {
             string path = GetPath(slot);
             var header = JsonUtility.FromJson<Header>(File.ReadAllText(path));
-            if (header == null || header.day < 1 || header.hour < 0 || header.hour > 23 || header.minute < 0 || header.minute > 59)
-                throw new InvalidDataException("Invalid save calendar");
+            if (!HasValidCalendar(header))
+            {
+                info.problem = "Data tidak dapat dibaca";
+                return info;
+            }
             info.canLoad = true;
             info.day = header.day; info.hour = header.hour; info.minute = header.minute; info.gold = header.gold;
             info.savedAt = File.GetLastWriteTimeUtc(path).ToLocalTime();
@@ -69,6 +96,9 @@ public static class SaveSlots
         }
         return info;
     }
+
+    static bool HasValidCalendar(Header header) => header != null && header.day >= 1 &&
+        header.hour >= 0 && header.hour <= 23 && header.minute >= 0 && header.minute <= 59;
 
     static string InteriorLabel(string scene)
     {

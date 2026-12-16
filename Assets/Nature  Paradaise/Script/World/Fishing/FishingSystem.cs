@@ -9,6 +9,8 @@ public enum FishingState : byte { Idle, WaitingForBite, Bite, Minigame, Charging
 /// <summary>Orkestrator cast, bite, hook, minigame, reward, stamina, visual, dan audio fishing.</summary>
 public sealed class FishingSystem : MonoBehaviour
 {
+    const float ReelPracticeDuration = 1.2f;
+
     [Header("Input")]
     [SerializeField] KeyCode reelKey = KeyCode.F;
     [SerializeField] bool allowLeftMouse = true;
@@ -87,7 +89,10 @@ public sealed class FishingSystem : MonoBehaviour
     FishingMinigameUI ui;
     AudioSource audioSource;
     FishingSpot activeSpot;
+    FishingSpot aimedSpot;
+    Camera worldCamera;
     FishDefinitionSO activeFish;
+    FishDefinitionSO junkMinigameProfile;
     ItemSO activeJunk;
     ItemSO activeCastBait;
     int activeCastBaitRemaining;
@@ -103,6 +108,8 @@ public sealed class FishingSystem : MonoBehaviour
     float lineStress;
     float minigameElapsed;
     float successfulContactTime;
+    bool reelStarted, waitingForHookRelease;
+    float reelPracticeRemaining;
     Vector3 bobberBasePosition;
 
     public FishingState State { get; private set; }
@@ -114,8 +121,18 @@ public sealed class FishingSystem : MonoBehaviour
     public float ReelPosition => reelPosition;
     public float CatchProgress => catchProgress;
     public float LineStress => lineStress;
+    internal bool ReelStarted => reelStarted;
+    internal bool NeedsHookRelease => waitingForHookRelease && IsReeling;
+    internal float ReelZoneMin => Mathf.Max(0f, fishPosition - ReelZoneHalfSize);
+    internal float ReelZoneMax => Mathf.Min(1f, fishPosition + ReelZoneHalfSize);
+    internal bool ReelInZone => reelPosition >= ReelZoneMin && reelPosition <= ReelZoneMax;
+    internal bool CanReelWithMouse => allowLeftMouse;
+    float ReelZoneHalfSize => Mathf.Clamp(activeFish != null ? activeFish.catchZoneSize : .3f, .05f, 1f) * .5f;
     public float HookTimeRemaining => State == FishingState.Bite && activeFish != null ? Mathf.Clamp(stateTimer / activeFish.hookWindow, 0f, 1f) : 0f;
-    public bool IsReeling => State == FishingState.Minigame && (GameplayInput.GetKey(reelKey) || (allowLeftMouse && GameplayInput.GetMouseButton(0)) || (ui != null && ui.MobileReelHeld));
+    internal Vector3 BiteWorldPoint => bobberBasePosition;
+    public bool IsReeling => State == FishingState.Minigame &&
+        (GameplayInput.GetKey(reelKey) || (!Application.isMobilePlatform && allowLeftMouse && GameplayInput.GetMouseButton(0)) ||
+         (ui != null && ui.MobileReelHeld));
     public ItemSO EquippedBait => ResolveEquippedBait();
     public ItemSO ActiveCastBait => activeCastBait;
     public int EquippedBaitCount => EquippedBait != null && inventory != null ? inventory.GetCount(EquippedBait) : 0;
@@ -150,11 +167,13 @@ public sealed class FishingSystem : MonoBehaviour
     void OnDisable()
     {
         TimeManager.OnBeforeDayChange -= CancelForDayChange;
+        foreach (var spot in FishingSpot.All) spot.HideCue();
         CleanupSession(false);
     }
 
     void Update()
     {
+        aimedSpot = null;
         if (hotbar == null) return;
         UpdateRodVisual();
         if (State != FishingState.Idle && hotbar.SelectedTool != PlayerToolType.FishingRod)
@@ -197,20 +216,42 @@ public sealed class FishingSystem : MonoBehaviour
             else if (State == FishingState.Result && stateTimer <= 0f) CleanupSession(true);
             return;
         }
-        if (hotbar.SelectedTool != PlayerToolType.FishingRod || WorldInteractionPrompt.IsSuppressed) return;
+        if (WorldInteractionPrompt.IsSuppressed) return;
+        if (hotbar.SelectedTool != PlayerToolType.FishingRod)
+        {
+            var nearby = FishingSpot.FindNearby(transform.position);
+            if (nearby != null)
+                GameplayInfoPanel.RequestHint(this, $"Spot mancing · {nearby.LocationName} · Pilih joran di hotbar", 18);
+            return;
+        }
 
         switch (State)
         {
             case FishingState.Idle:
-                WorldInteractionPrompt.Request(this, transform, $"F - Hold to Cast  |  Bait: {EquippedBaitLabel}", 0f, 1.9f);
-                if (hotbar.IsUsePressed(PlayerToolType.FishingRod, this) || (ui != null && ui.MobileCastHeld && WorldInteractionPrompt.IsDisplayedFor(this))) BeginCharge();
+                if (movement != null && FishingSpot.TryFindCastPoint(transform, movement.FacingDirection, out aimedSpot, out _))
+                    WorldInteractionPrompt.Request(this, transform, CastPrompt(aimedSpot), 0f, 1.9f, holdToAct: true);
+                else
+                {
+                    var nearby = FishingSpot.FindNearby(transform.position);
+                    string guide = nearby != null
+                        ? $"Spot mancing · {nearby.LocationName} · Hadap ke riak di air"
+                        : "Cari riak berikon kail di tepi air";
+                    GameplayInfoPanel.RequestHint(this, guide, 18);
+                }
+                if (hotbar.IsUsePressed(PlayerToolType.FishingRod, this) || WorldInteractionPrompt.IsHeldFor(this))
+                    BeginCharge();
                 break;
             case FishingState.Charging:
                 chargeElapsed += Time.deltaTime;
                 CastPower = Mathf.Clamp01(chargeElapsed / chargeDuration);
                 UpdateCastPreview();
                 SetFloatIfPresent("CastPower", CastPower);
-                bool held = chargeWithTouch ? ui != null && ui.MobileCastHeld : chargeWithMouse ? GameplayInput.GetMouseButton(0) : GameplayInput.GetKey(reelKey);
+                string release = chargeWithTouch || chargeWithMouse ? "Lepas untuk lempar" : $"Lepas {reelKey} untuk lempar";
+                WorldInteractionPrompt.Request(this, transform,
+                    $"<color=#C4E295>{release}</color> · Kekuatan {Mathf.RoundToInt(CastPower * 100f)}%",
+                    0f, 1.9f, holdToAct: true);
+                bool held = chargeWithTouch ? WorldInteractionPrompt.IsHeldFor(this) :
+                    chargeWithMouse ? GameplayInput.GetMouseButton(0) : GameplayInput.GetKey(reelKey);
                 if (!held) TryCast();
                 break;
             case FishingState.Casting:
@@ -219,21 +260,36 @@ public sealed class FishingSystem : MonoBehaviour
             case FishingState.WaitingForBite:
                 stateTimer -= Time.deltaTime;
                 UpdateLine();
-                if (hotbar.IsUsePressed(PlayerToolType.FishingRod, this)) Fail("Kail ditarik terlalu cepat.");
-                else if (stateTimer <= 0f) BeginBite();
+                if (stateTimer <= 0f)
+                {
+                    if (activeFish != null) BeginBite();
+                    else Fail("Tidak ada yang menyambar kail.");
+                }
+                else if (hotbar.IsUsePressed(PlayerToolType.FishingRod, this)) Fail("Kail ditarik terlalu cepat.");
                 break;
             case FishingState.Bite:
+                if ((GameplayInput.GetKeyDown(reelKey) || hotbar.IsUsePressed(PlayerToolType.FishingRod, this)) && TryHook())
+                    break;
                 stateTimer -= Time.deltaTime;
                 AnimateBobber();
-                WorldInteractionPrompt.Request(this, transform, "BITE! F: HOOK", 0f, 2.15f);
-                if (hotbar.IsUsePressed(PlayerToolType.FishingRod, this)) BeginMinigame();
-                else if (stateTimer <= 0f) Fail("Ikan lepas — hook terlambat.");
+                if (stateTimer <= 0f) Fail("Ikan lepas. Kait saat pelampung menyentak.");
                 break;
             case FishingState.Minigame:
                 UpdateMinigame(Time.deltaTime);
                 UpdateLine();
                 break;
         }
+    }
+
+    string CastPrompt(FishingSpot spot)
+    {
+        string input = Application.isMobilePlatform ? "Tahan untuk lempar" : $"Tahan {reelKey} atau klik tahan";
+        string bait = EquippedBait != null ? EquippedBaitLabel : "Tanpa umpan";
+        string action = $"<color=#C4E295>{input}</color> · <color=#BAC7D1>{bait}</color>";
+        string hint = spot.GetLegendaryHint();
+        return string.IsNullOrEmpty(hint)
+            ? $"{spot.LocationName}\n{action}"
+            : $"{spot.LocationName}\n{action}\n<color=#EED29C>Petunjuk Legendary</color> · {hint}";
     }
 
     void BeginCharge()
@@ -245,8 +301,9 @@ public sealed class FishingSystem : MonoBehaviour
         chargeElapsed = 0f;
         CastPower = 0f;
         UpdateCastPreview();
-        chargeWithMouse = allowLeftMouse && GameplayInput.GetMouseButton(0) && !GameplayInput.GetKey(reelKey);
-        chargeWithTouch = ui != null && ui.MobileCastHeld && !GameplayInput.GetKey(reelKey) && !chargeWithMouse;
+        bool keyboardHeld = GameplayInput.GetKey(reelKey);
+        chargeWithTouch = !keyboardHeld && WorldInteractionPrompt.IsHeldFor(this);
+        chargeWithMouse = !keyboardHeld && !chargeWithTouch && allowLeftMouse && GameplayInput.GetMouseButton(0);
         movement.AcquireMovementLock(this);
         SetBoolIfPresent(fishingActiveParameter, true);
         SetFloatIfPresent("CastPower", 0f);
@@ -275,28 +332,25 @@ public sealed class FishingSystem : MonoBehaviour
         WeatherType weather = WeatherSystem.Instance != null ? WeatherSystem.Instance.CurrentWeather : WeatherType.Sunny;
         ItemSO castBait = ResolveEquippedBait();
         bool guaranteeRare = TestingDebugMenu.Available && GuaranteeRareFishForTesting;
-        List<FishDefinitionSO> candidates;
         if (guaranteeRare)
         {
-            candidates = activeSpot.GetRareFishForTesting();
             activeJunk = null;
+            activeFish = FishingCatchTable.PickFish(activeSpot.GetRareFishForTesting(), castBait, fishingLevel, Random.value);
+            if (activeFish == null)
+            {
+                SaveLoadFeedback.Instance?.ShowMessage($"Debug Fishing: tidak ada ikan Rare atau Legendary di {activeSpot.LocationName}.");
+                CleanupSession(true);
+                return;
+            }
         }
         else
         {
-            candidates = activeSpot.GetEligibleFish(day, hour, weather, rodLevel);
-            candidates.RemoveAll(fish => castReach + 0.001f < fish.minimumCastPower);
-            activeSpot.TryRollJunk(castBait, out activeJunk);
-        }
-        activeFish = PickWeighted(candidates, castBait, fishingLevel);
-        // Junk uses an existing fish's minigame balance even when no species is eligible.
-        if(activeFish==null && activeJunk!=null) activeFish=Resources.Load<FishDefinitionSO>("Fishing/Tilapia");
-        if (activeFish == null)
-        {
-            SaveLoadFeedback.Instance?.ShowMessage(guaranteeRare
-                ? $"Debug Fishing: tidak ada ikan Rare atau Legendary di {activeSpot.LocationName}."
-                : "Tidak ada ikan aktif untuk lokasi, waktu, dan jarak ini.");
-            CleanupSession(true);
-            return;
+            (activeFish, activeJunk) = activeSpot.RollCatch(day, hour, weather, rodLevel, castBait, castReach, fishingLevel);
+            if (activeJunk != null)
+            {
+                junkMinigameProfile ??= Resources.Load<FishDefinitionSO>("Fishing/Tilapia");
+                activeFish = junkMinigameProfile;
+            }
         }
         if (!status.BeginFishing(this, StaminaBalance.Current.Cost("cast_fishing_line")))
         {
@@ -359,7 +413,10 @@ public sealed class FishingSystem : MonoBehaviour
         if (!landed || castElapsed < swingDuration) return;
         float weatherSpeed = Mathf.Max(0.25f, WeatherSystem.CurrentFishingMultiplier);
         float baitSpeed = 1f + (activeCastBait != null ? Mathf.Clamp01(activeCastBait.baitBiteSpeedBonus) : 0f);
-        stateTimer = Random.Range(activeFish.minimumBiteWait, activeFish.maximumBiteWait) / (weatherSpeed * baitSpeed);
+        float wait = activeFish != null
+            ? Random.Range(activeFish.minimumBiteWait, activeFish.maximumBiteWait)
+            : Random.Range(3f, 6f);
+        stateTimer = wait / (weatherSpeed * baitSpeed);
         State = FishingState.WaitingForBite;
     }
 
@@ -368,32 +425,66 @@ public sealed class FishingSystem : MonoBehaviour
     {
         State = FishingState.Bite;
         stateTimer = activeFish.hookWindow;
-        GameAudio.PlayOneShot(audioSource, biteSound, GameAudioBus.Main);
+        AnimateBobber();
+        if (biteSound == null) biteSound = Resources.Load<AudioClip>("Audio/Fishing/Fishing Bite");
+        FarmActionEffects.Burst(FarmEffect.FishBite, BiteWorldPoint, sound: false);
+        if (biteSound != null) GameAudio.PlayOneShot(audioSource, biteSound, GameAudioBus.Main, .85f);
+        else FarmActionEffects.PlaySound(FarmEffect.FishCatch, BiteWorldPoint);
+    }
+
+    internal bool TryHook()
+    {
+        if (State != FishingState.Bite || stateTimer <= 0f || hotbar == null ||
+            hotbar.SelectedTool != PlayerToolType.FishingRod || GameplayInput.BlocksMovement ||
+            WorldInteractionPrompt.IsSuppressed || (movement != null && movement.HasMovementLockOtherThan(this)))
+            return false;
+        BeginMinigame();
+        GameplayInput.ConsumeCurrentFrame();
+        return true;
     }
 
     void BeginMinigame()
     {
         State = FishingState.Minigame;
         TriggerIfPresent(hookTrigger);
-        fishPosition = Random.Range(0.25f, 0.75f);
-        reelPosition = 0.5f;
+        fishPosition = .5f;
+        reelPosition = Mathf.Max(0f, ReelZoneMin - .09f);
         catchProgress = 0.12f;
         lineStress = 0f;
         minigameElapsed = 0f;
         successfulContactTime = 0f;
         nextFishTurn = 0f;
-        if (reelSound != null)
-        {
-            audioSource.clip = reelSound;
-            audioSource.loop = true;
-            audioSource.volume = GameAudio.Volume(GameAudioBus.Main);
-            audioSource.Play();
-        }
+        reelStarted = false;
+        waitingForHookRelease = true;
+        reelPracticeRemaining = ReelPracticeDuration;
     }
 
     void UpdateMinigame(float deltaTime)
     {
         if (activeFish == null) { Fail("Data ikan tidak tersedia."); return; }
+        bool reeling = IsReeling;
+        if (!reelStarted)
+        {
+            // The press that hooked the fish must not spend the time for learning the reel.
+            if (!reeling) waitingForHookRelease = false;
+            if (waitingForHookRelease || !reeling) return;
+            reelStarted = true;
+            if (reelSound != null)
+            {
+                audioSource.clip = reelSound;
+                audioSource.loop = true;
+                audioSource.volume = GameAudio.Volume(GameAudioBus.Main);
+                audioSource.Play();
+            }
+        }
+
+        reelPosition = Mathf.Clamp01(reelPosition + (reeling ? reelRiseSpeed : -reelFallSpeed) * deltaTime);
+        if (reelPracticeRemaining > 0f)
+        {
+            reelPracticeRemaining -= deltaTime;
+            return;
+        }
+
         minigameElapsed += deltaTime;
         nextFishTurn -= deltaTime;
         if (nextFishTurn <= 0f)
@@ -409,12 +500,8 @@ public sealed class FishingSystem : MonoBehaviour
             fishDirection *= -1f;
         }
 
-        bool reeling = IsReeling;
-        reelPosition = Mathf.Clamp01(reelPosition + (reeling ? reelRiseSpeed : -reelFallSpeed) * deltaTime);
-        float halfZone = activeFish.catchZoneSize * 0.5f;
-        bool touchingFish = Mathf.Abs(reelPosition - fishPosition) <= halfZone;
         float weatherFactor = Mathf.Max(0.5f, WeatherSystem.CurrentFishingMultiplier);
-        if (touchingFish)
+        if (ReelInZone)
         {
             catchProgress += activeFish.progressGainPerSecond * weatherFactor * deltaTime;
             successfulContactTime += deltaTime;
@@ -542,13 +629,24 @@ public sealed class FishingSystem : MonoBehaviour
         UpdateLine();
     }
 
-    void LateUpdate() => UpdateLine();
+    void LateUpdate()
+    {
+        UpdateLine();
+        bool hidden = WorldInteractionPrompt.IsSuppressed ||
+            (SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior);
+        if (worldCamera == null || !worldCamera.isActiveAndEnabled) worldCamera = Camera.main;
+        foreach (var spot in FishingSpot.All)
+        {
+            if (hidden || spot == activeSpot) spot.HideCue();
+            else spot.ShowCue(worldCamera, transform.position, spot == aimedSpot, State == FishingState.Idle);
+        }
+    }
 
     void UpdateCastPreview()
     {
         HasCastPreview = false;
         if (movement == null || !FishingSpot.TryFindCastPoint(transform, movement.FacingDirection,
-            CastPower, out _, out Vector3 point, out _)) return;
+            CastPower, out aimedSpot, out Vector3 point, out _)) return;
         HasCastPreview = true;
         CastPreviewPoint = point;
         PreviewCastDistance = Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(point.x, point.z));
@@ -566,7 +664,9 @@ public sealed class FishingSystem : MonoBehaviour
     {
         if (bobber == null) return;
         Vector3 position = bobberBasePosition;
-        position.y += Mathf.Sin(Time.time * 22f) * 0.045f;
+        float elapsed = activeFish.hookWindow - stateTimer;
+        float firstPull = Mathf.Clamp01(1f - elapsed / .24f);
+        position.y -= firstPull * .24f + Mathf.Pow(Mathf.Max(0f, Mathf.Sin(elapsed * 21f)), 2f) * .13f;
         bobber.transform.position = position;
         UpdateLine();
     }
@@ -622,27 +722,6 @@ public sealed class FishingSystem : MonoBehaviour
         foreach (AnimatorControllerParameter candidate in animator.parameters)
             if (candidate.type == AnimatorControllerParameterType.Bool && candidate.name == parameter)
             { animator.SetBool(parameter, value); return; }
-    }
-
-    static FishDefinitionSO PickWeighted(List<FishDefinitionSO> candidates, ItemSO bait, int level)
-    {
-        if (candidates == null || candidates.Count == 0) return null;
-        float total = 0f;
-        foreach (FishDefinitionSO fish in candidates) total += WeightedChance(fish, bait, level);
-        float roll = Random.value * total;
-        foreach (FishDefinitionSO fish in candidates)
-        {
-            roll -= WeightedChance(fish, bait, level);
-            if (roll <= 0f) return fish;
-        }
-        return candidates[^1];
-    }
-
-    static float WeightedChance(FishDefinitionSO fish, ItemSO bait, int level)
-    {
-        float baitMultiplier = bait != null ? bait.GetBaitRarityMultiplier(fish.rarity) : 1f;
-        float levelMultiplier = 1f + Mathf.Max(0, level - 1) * 0.015f * (int)fish.rarity;
-        return Mathf.Max(0.01f, fish.encounterWeight) * baitMultiplier * levelMultiplier;
     }
 
     void ToggleBait(ItemSO bait)

@@ -14,6 +14,8 @@ public static class ShopPresentation
   get
   {
    if(panel!=null)return panel;
+   panel=GameplayHUDStyle.PaperArtwork;
+   if(panel!=null)return panel;
    const int size=64;const float radius=14;
    var texture=new Texture2D(size,size,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave,wrapMode=TextureWrapMode.Clamp};
    var pixels=new Color[size*size];
@@ -29,7 +31,7 @@ public static class ShopPresentation
   return sprite;
  }
  static void Place(Component c,float x,float y,float w,float h){if(c==null)return;var r=c.transform as RectTransform;r.anchorMin=new Vector2(x,y);r.anchorMax=new Vector2(x+w,y+h);r.offsetMin=r.offsetMax=Vector2.zero;}
- static void Surface(Image image){if(image==null)return;image.sprite=PanelSprite;image.type=Image.Type.Sliced;var shadow=image.GetComponent<Shadow>()??image.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.20f);shadow.effectDistance=new Vector2(0,-4);}
+ static void Surface(Image image){if(image==null)return;image.sprite=PanelSprite;image.type=Image.Type.Sliced;image.pixelsPerUnitMultiplier=2f;var shadow=image.GetComponent<Shadow>()??image.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.20f);shadow.effectDistance=new Vector2(0,-4);}
  public static void Layout(ShopFront f)
  {
   Place(f.detailSurface,.05f,.425f,.64f,.405f);Place(f.heroImage,.075f,.475f,.22f,.30f);Place(f.productName,.32f,.70f,.34f,.06f);Place(f.description,.32f,.50f,.34f,.16f);

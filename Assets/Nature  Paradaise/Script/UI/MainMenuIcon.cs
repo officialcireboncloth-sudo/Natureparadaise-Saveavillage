@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public sealed class MainMenuIcon : MaskableGraphic
 {
     public enum Kind { Play, Sprout, Settings, People, Exit, Chevron, Globe, Monitor, Info, Heart, Energy, Sun, Coin, Drop,
-        Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf }
+        Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf, Book, Fish, FishingHook }
     public Kind kind;
     VertexHelper mesh;
 
@@ -15,6 +15,39 @@ public sealed class MainMenuIcon : MaskableGraphic
         vh.Clear(); mesh = vh;
         switch (kind)
         {
+            case Kind.Book:
+                Line(new(-.43f, -.27f), new(-.43f, .29f), .052f);
+                Line(new(.43f, -.27f), new(.43f, .29f), .052f);
+                Line(new(-.43f, .29f), new(-.22f, .33f), .052f);
+                Line(new(-.22f, .33f), new(0, .19f), .052f);
+                Line(new(0, .19f), new(.22f, .33f), .052f);
+                Line(new(.22f, .33f), new(.43f, .29f), .052f);
+                Line(new(-.43f, -.27f), new(-.20f, -.24f), .052f);
+                Line(new(-.20f, -.24f), new(0, -.36f), .052f);
+                Line(new(0, -.36f), new(.20f, -.24f), .052f);
+                Line(new(.20f, -.24f), new(.43f, -.27f), .052f);
+                Line(new(0, .19f), new(0, -.36f), .052f);
+                break;
+            case Kind.FishingHook:
+                Ring(new(-.12f, .33f), .095f, .046f);
+                Line(new(-.12f, .23f), new(-.12f, -.16f), .063f);
+                for (int i = 0; i < 16; i++)
+                {
+                    float start = Mathf.PI * (1f + i / 16f);
+                    float end = Mathf.PI * (1f + (i + 1) / 16f);
+                    Vector2 center = new(.075f, -.16f);
+                    Line(center + new Vector2(Mathf.Cos(start), Mathf.Sin(start)) * .195f,
+                        center + new Vector2(Mathf.Cos(end), Mathf.Sin(end)) * .195f, .063f);
+                }
+                Line(new(.27f, -.16f), new(.27f, .02f), .063f);
+                Triangle(new(.27f, .04f), new(.16f, -.11f), new(.27f, -.095f));
+                break;
+            case Kind.Fish:
+                Triangle(new(-.44f, .23f), new(-.44f, -.23f), new(-.19f, 0));
+                Triangle(new(-.28f, 0), new(.04f, .22f), new(.43f, 0));
+                Triangle(new(-.28f, 0), new(.04f, -.22f), new(.43f, 0));
+                Triangle(new(-.10f, .13f), new(.0f, .29f), new(.15f, .13f));
+                break;
             case Kind.Leaf:
                 Leaf(new(-.32f,-.30f),new(.42f,.40f));
                 Line(new(-.39f,-.38f),new(.27f,.25f),.025f);break;

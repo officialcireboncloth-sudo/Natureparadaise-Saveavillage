@@ -307,6 +307,13 @@ public sealed class WorldMapUI : MonoBehaviour
                 !CategoryVisible(marker.Category)) continue;
             AddMarkerView(marker.Id, marker.DisplayName, marker.Category, Vector2.zero, marker, marker.Icon, null);
         }
+        if (CategoryVisible(MapMarkerCategory.Fishing))
+            foreach (var spot in FishingSpot.All)
+            {
+                if (!service.IsSceneOnCurrentMap(spot.gameObject.scene) || !service.IsMarkerUnlocked(spot.MapMarkerId)) continue;
+                AddMarkerView(spot.MapMarkerId, $"Mancing · {spot.LocationName}", MapMarkerCategory.Fishing,
+                    Vector2.zero, null, null, spot.transform);
+            }
         foreach (MapFastTravelPointDefinition point in service.CurrentFastTravelPoints)
         {
             if (point == null || !service.IsFastTravelUnlocked(point.pointId) || !showLocations) continue;
@@ -370,6 +377,8 @@ public sealed class WorldMapUI : MonoBehaviour
             iconImage.preserveAspect = true;
             iconImage.raycastTarget = false;
         }
+        else if (category == MapMarkerCategory.Fishing)
+            GameplayHUDStyle.Icon(root, MainMenuIcon.Kind.FishingHook, new Color(.045f, .22f, .22f), new(.12f, .12f), new(.88f, .88f));
         string capturedLabel = label;
         button.onClick.AddListener(() =>
         {
@@ -569,6 +578,8 @@ public sealed class WorldMapUI : MonoBehaviour
         CreateLegendItem(fullPanel.transform, "NPC", CategoryColor(MapMarkerCategory.NPC), new Vector2(570f, -94f));
         CreateLegendItem(fullPanel.transform, "QUEST", CategoryColor(MapMarkerCategory.QuestTarget), new Vector2(700f, -94f));
         CreateLegendItem(fullPanel.transform, "FAST TRAVEL", CategoryColor(MapMarkerCategory.FastTravel), new Vector2(860f, -94f));
+        CreateLegendItem(fullPanel.transform, "MANCING", CategoryColor(MapMarkerCategory.Fishing), new Vector2(1012f, -94f),
+            MainMenuIcon.Kind.FishingHook);
         TMP_Text north = AddText(CreateRect("North", fullPanel.transform), "N", 24, TextAlignmentOptions.Center);
         north.color = new Color(0.85f, 0.95f, 0.9f, 1f);
         SetTopLeft(north.rectTransform, new Vector2(1120f, -91f), new Vector2(32f, 34f));
@@ -697,7 +708,7 @@ public sealed class WorldMapUI : MonoBehaviour
         return circle;
     }
 
-    static void CreateLegendItem(Transform parent, string label, Color color, Vector2 position)
+    static void CreateLegendItem(Transform parent, string label, Color color, Vector2 position, MainMenuIcon.Kind? icon = null)
     {
         RectTransform root = CreateRect($"Legend_{label}", parent);
         SetTopLeft(root, position, new Vector2(180f, 30f));
@@ -707,6 +718,8 @@ public sealed class WorldMapUI : MonoBehaviour
         dot.anchoredPosition = Vector2.zero;
         dot.sizeDelta = new Vector2(18f, 18f);
         AddCircle(dot, color).raycastTarget = false;
+        if (icon.HasValue)
+            GameplayHUDStyle.Icon(dot, icon.Value, new Color(.045f, .22f, .22f), new(.07f, .07f), new(.93f, .93f));
         TMP_Text text = AddText(CreateRect("Label", root), label, 16, TextAlignmentOptions.Left);
         text.rectTransform.anchorMin = Vector2.zero;
         text.rectTransform.anchorMax = Vector2.one;
@@ -728,6 +741,7 @@ public sealed class WorldMapUI : MonoBehaviour
         MapMarkerCategory.QuestTarget => new Color(1f, 0.28f, 0.25f, 1f),
         MapMarkerCategory.Story => new Color(0.9f, 0.35f, 1f, 1f),
         MapMarkerCategory.FastTravel => new Color(0.25f, 1f, 0.48f, 1f),
+        MapMarkerCategory.Fishing => FishingSpotCue.MarkerColor,
         _ => new Color(0.9f, 0.9f, 0.82f, 1f)
     };
 

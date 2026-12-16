@@ -234,7 +234,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             PlayerToolType.Sickle => level >= 2 ? "F: sabit area lebih luas" : "F: sabit rumput atau tanaman",
             PlayerToolType.Hammer => level >= 2 ? "F: pecahkan batu  ·  Daya 2×" : "F: pecahkan batu",
             PlayerToolType.Axe => level >= 2 ? "F: tebang pohon  ·  Daya 2×" : "F: tebang pohon",
-            PlayerToolType.FishingRod => $"Hold F: Power Cast / Release  |  Bait: {(fishingSystem != null ? fishingSystem.EquippedBaitLabel : "No Bait")}",
+            PlayerToolType.FishingRod => "Cari riak berikon kail di tepi air",
             PlayerToolType.CropBooster => "F: gunakan crop booster",
             PlayerToolType.Shears => "Dekati domba lalu G: cukur bulu",
             PlayerToolType.Milker => "Dekati sapi/kambing lalu F / G: perah susu",

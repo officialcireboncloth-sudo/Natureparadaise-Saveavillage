@@ -21,7 +21,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
 
 
     RectTransform panelRect;
-    Image panelBackground;
+    MainMenuRoundedImage panelBackground;
     TMP_Text promptText;
     Camera worldCamera;
     void OnEnable() => WorldInteractionVisuals.EnsureExists();
@@ -31,6 +31,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     Vector3 requestedWorldPosition;
     string requestedText;
     bool requestedCleanStyle;
+    bool requestedPointerHold;
     Object requestedOwner;
     Object displayedOwner;
     Transform requestedAnchor, displayedAnchor;
@@ -101,12 +102,13 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     /// Minta prompt tampil pada frame ini. Jika beberapa object meminta bersamaan,
     /// object terdekat yang dipilih.
     /// </summary>
-    public static void Request(Object owner, Transform anchor, string text, float distance, float height = 1.2f, System.Action action = null)
+    public static void Request(Object owner, Transform anchor, string text, float distance, float height = 1.2f,
+        System.Action action = null, bool holdToAct = false)
     {
         if (anchor == null || IsSuppressed)
             return;
 
-        RequestInternal(owner, anchor.position + Vector3.up * height, text, distance, false, anchor,action);
+        RequestInternal(owner, anchor.position + Vector3.up * height, text, distance, false, anchor, action, holdToAct);
     }
 
     /// <summary>Prompt ringkas tanpa panel gelap, cocok untuk aksi yang terus tersedia pada player.</summary>
@@ -123,7 +125,8 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         RequestInternal(owner,worldPosition,text,distance,false,targetAnchor);
     }
 
-    static void RequestInternal(Object owner,Vector3 worldPosition,string text,float distance,bool cleanStyle,Transform anchor = null,System.Action action = null)
+    static void RequestInternal(Object owner, Vector3 worldPosition, string text, float distance, bool cleanStyle,
+        Transform anchor = null, System.Action action = null, bool holdToAct = false)
     {
         if (owner == null || string.IsNullOrWhiteSpace(text) || IsSuppressed)
             return;
@@ -157,6 +160,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         instance.requestedOwner = owner;
         instance.requestedAnchor = anchor;
         instance.requestedAction = action;
+        instance.requestedPointerHold = holdToAct;
     }
 
     /// <summary>Touch/click executes the same visible target; its callback rechecks live range.</summary>
@@ -275,8 +279,9 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         float height=Mathf.Clamp(promptText.GetPreferredValues(requestedText,width,0).y+18,Application.isMobilePlatform?88:54,152);
         GameplayInfoPanel.ReportInteraction(height);
         panelRect.gameObject.SetActive(true);
-        panelBackground.raycastTarget=requestedAction!=null;
-        if(requestedAction!=null)EnsureEventSystem();
+        panelBackground.color = requestedPointerHold ? GameplayHUDStyle.Card : Color.clear;
+        panelBackground.raycastTarget = requestedAction != null || requestedPointerHold;
+        if (panelBackground.raycastTarget) EnsureEventSystem();
         displayedOwner = requestedOwner;
         displayedAnchor = requestedAnchor;
         displayedWorldPosition = requestedWorldPosition;
@@ -289,7 +294,8 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     void BuildUI()
     {
         panelRect=GameplayHUDStyle.Rect("Interaction",GameplayInfoPanel.ActionRoot,Vector2.zero,Vector2.one);
-        panelBackground=panelRect.gameObject.AddComponent<Image>();panelBackground.color=Color.clear;panelBackground.canvasRenderer.cullTransparentMesh=false;panelBackground.raycastTarget=false;
+        panelBackground = GameplayHUDStyle.Surface(panelRect, Color.clear);
+        panelBackground.canvasRenderer.cullTransparentMesh = false;
         var button=panelRect.gameObject.AddComponent<Button>();button.targetGraphic=panelBackground;button.onClick.AddListener(()=>InvokeDisplayedAction());
         panelRect.gameObject.AddComponent<WorldPromptHoldInput>();
         promptText=GameplayHUDStyle.Text("Action",panelRect,"",22,Vector2.zero,Vector2.one);
