@@ -264,6 +264,7 @@ internal static class WaterPreviewCapture
             File.WriteAllText(Path.Combine(Folder, "foto.txt"), report.ToString());
             return;
         }
+        if (FishingSetupTools.TryRun(Folder)) return;
         string bridges = Path.Combine(Folder, "request-jembatan");
         if (File.Exists(bridges)) { File.Delete(bridges); BridgeRebuilder.Rebuild(); return; }
         string gptBridge = Path.Combine(Folder, "request-gpt");
@@ -319,7 +320,13 @@ internal static class WaterPreviewCapture
         string tidy = Path.Combine(Folder, "request-rapikan");
         if (File.Exists(tidy)) { File.Delete(tidy); TidyBridges(); return; }
         string urp = Path.Combine(Folder, "request-urpjembatan");
-        if (File.Exists(urp)) { File.Delete(urp); ConvertBridgeMaterials(); return; }
+        if (File.Exists(urp))
+        {
+            string[] urpFolders = File.ReadAllLines(urp).Where(l => l.Trim().Length > 0).Select(l => l.Trim()).ToArray();
+            File.Delete(urp);
+            ConvertBridgeMaterials(urpFolders);
+            return;
+        }
         string varied = Path.Combine(Folder, "request-variasi");
         if (File.Exists(varied)) { File.Delete(varied); VariedBridges(); return; }
         string restore = Path.Combine(Folder, "request-pulihkan");
@@ -1198,12 +1205,15 @@ internal static class WaterPreviewCapture
         File.WriteAllText(Path.Combine(Folder, "rapikan.txt"), report.ToString());
     }
 
-    // "request-urpjembatan": Built-in Standard materials on the bridge packs -> URP Lit (urpjembatan.txt).
-    static void ConvertBridgeMaterials()
+    // "request-urpjembatan": Built-in Standard materials -> URP Lit (urpjembatan.txt). The file may list folders, one per line;
+    // empty means the two bridge packs.
+    static void ConvertBridgeMaterials(string[] folders = null)
     {
         var report = new System.Text.StringBuilder();
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
-        foreach (string folder in new[] { "Assets/TheGamingPeople/Shed Bridge Tools and Fences", "Assets/Blue Polygon/Rope Bridge 3D" })
+        if (folders == null || folders.Length == 0)
+            folders = new[] { "Assets/TheGamingPeople/Shed Bridge Tools and Fences", "Assets/Blue Polygon/Rope Bridge 3D" };
+        foreach (string folder in folders)
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { folder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);

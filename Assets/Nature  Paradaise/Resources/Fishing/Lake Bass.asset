@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
   m_Name: Lake Bass
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   fishId: fish.lake_bass
   item: {fileID: 11400000, guid: 94db47e3f5fa4105b543fa3a56875154, type: 2}
   rarity: 1
@@ -21,7 +21,22 @@ MonoBehaviour:
   startHour: 0
   endHour: 24
   requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 1
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Danau \xB7 semua pulau"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
   minimumBiteWait: 2
   maximumBiteWait: 5
   hookWindow: 1.4
@@ -33,9 +48,8 @@ MonoBehaviour:
   minimumSizeCm: 18
   maximumSizeCm: 65
   pondMediumSizeCm: 32.5
-  pondLargeSizeCm: 52.0
+  pondLargeSizeCm: 52
   pondJumboSizeCm: 71.5
   pondSmallGrowthDays: 7
   pondMediumGrowthDays: 10
   pondLargeGrowthDays: 14
-  minimumCastPower: 0

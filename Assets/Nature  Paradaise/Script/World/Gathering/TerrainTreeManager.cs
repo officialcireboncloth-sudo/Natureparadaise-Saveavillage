@@ -37,6 +37,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
         public float heightScale;
         public TreeGrowthState state = TreeGrowthState.Standing;
         public int durability;
+        public int workDone;
         public int respawnDay;
         public TreeProgress progress;
         [NonSerialized] public Vector3 displayedScale = Vector3.one;
@@ -51,6 +52,8 @@ public sealed class TerrainTreeManager : MonoBehaviour
     [Tooltip("ID permanen, harus berbeda untuk setiap Terrain manager.")]
     [SerializeField] string terrainId;
     [Header("Prototype Mapping")]
+    [Tooltip("Pohon yang ditebang selalu meninggalkan tunggul yang bisa dikampak; abaikan Remove Stump lama.")]
+    [SerializeField] bool leaveStumps = true;
     [SerializeField] PrototypeSetting[] prototypeSettings;
 
     [Header("Streaming")]
@@ -379,7 +382,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
         WorldTree tree;
         if (pool.Count > 0) { tree = pool.Pop(); pooledCount--; }
         else tree = Instantiate(prefab, runtimeRoot);
-        tree.SetManagedIdentity(record.id, settingByPrototype[record.prototypeIndex].removeStumpAfterFelling);
+        tree.SetManagedIdentity(record.id, settingByPrototype[record.prototypeIndex].removeStumpAfterFelling && !leaveStumps);
         tree.transform.SetPositionAndRotation(record.worldPosition,
             Quaternion.Euler(0f, record.rotationRadians * Mathf.Rad2Deg, 0f) * prefab.transform.localRotation);
         tree.transform.localScale = Vector3.Scale(prefab.transform.localScale,
@@ -388,7 +391,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
         tree.Restore(new TreeSaveData
         {
             id = record.id, state = record.state,
-            durability = record.durability, respawnDay = record.respawnDay, progress = record.progress
+            durability = record.durability, workDone = record.workDone, respawnDay = record.respawnDay, progress = record.progress
         });
         tree.gameObject.SetActive(true);
         record.activeObject = tree;
@@ -422,6 +425,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
         if (tree == null) return;
         record.state = tree.GrowthState;
         record.durability = tree.Durability;
+        record.workDone = tree.WorkDone;
         record.respawnDay = tree.RespawnDay;
         record.progress = tree.Progress;
     }
@@ -472,6 +476,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
                 record.respawnDay == int.MaxValue || today < record.respawnDay) continue;
             record.state = TreeGrowthState.Standing;
             record.durability = settingByPrototype[record.prototypeIndex].interactivePrefab.StandingDurability;
+            record.workDone = 0;
             record.respawnDay = 0;
             record.progress = TreeProgress.Create(DefinitionFor(settingByPrototype[record.prototypeIndex].interactivePrefab), today, false);
             if (record.activeObject != null)
@@ -516,7 +521,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
             result.Add(new TreeSaveData
             {
                 id = record.id, state = record.state,
-                durability = record.durability, respawnDay = record.respawnDay, progress = record.progress?.Copy()
+                durability = record.durability, workDone = record.workDone, respawnDay = record.respawnDay, progress = record.progress?.Copy()
             });
         }
         return result;
@@ -557,15 +562,17 @@ public sealed class TerrainTreeManager : MonoBehaviour
             }
             record.state = saved != null ? saved.state : TreeGrowthState.Standing;
             record.durability = saved != null ? saved.durability : prefab.StandingDurability;
+            record.workDone = saved != null ? saved.workDone : 0;
             if (record.state != TreeGrowthState.Depleted && record.durability <= 0)
                 record.durability = record.state == TreeGrowthState.Stump ? prefab.StumpDurability : prefab.StandingDurability;
             record.respawnDay = saved != null ? saved.respawnDay : 0;
             record.progress = saved?.progress?.Copy() ?? TreeProgress.Create(DefinitionFor(prefab), TimeManager.Instance != null ? TimeManager.Instance.day : 1, true);
+            record.progress.MigrateWild(DefinitionFor(prefab));
             if (record.activeObject != null)
                 record.activeObject.Restore(new TreeSaveData
                 {
                     id = record.id, state = record.state,
-                    durability = record.durability, respawnDay = record.respawnDay, progress = record.progress
+                    durability = record.durability, workDone = record.workDone, respawnDay = record.respawnDay, progress = record.progress
                 });
             QueueVisual(record);
         }

@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Animal Medicine Premium
   itemId: item.animal_medicine_premium
+  inventoryIllustration: {fileID: 21300000, guid: c84a6decb9fb4a9600ce8f27fc180f89, type: 3}
+  icon: {fileID: 21300000, guid: c84a6decb9fb4a9600ce8f27fc180f89, type: 3}
   itemName: Animal Medicine Lv.3 - Premium
   buyPrice: 700
   sellPrice: 0

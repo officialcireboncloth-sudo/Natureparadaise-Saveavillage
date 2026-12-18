@@ -55,7 +55,85 @@ public sealed class FishingSpot : MonoBehaviour
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetCache() => cachedFish = null;
+    static void ResetCache()
+    {
+        cachedFish = null;
+        openWater = null;
+    }
+
+    // Open water: anywhere on the sea, a river or a lake outside the marked spots. One hidden, inactive spot is
+    // moved to each such cast (inactive so it never joins the registry, map markers or cues).
+    const float OpenWaterReach = 11f;
+    const float OpenWaterFirstReach = 6f;
+    const float OpenWaterStep = 0.5f;
+    static FishingSpot openWater;
+    FishingArea area;
+    bool areaResolved;
+    internal bool IsOpenWater { get; private set; }
+
+    /// <summary>Zona ikan tempat spot ini berada (null di luar zona).</summary>
+    public FishingArea Area
+    {
+        get
+        {
+            if (!areaResolved) { area = FishingArea.Find(transform.position, waterType); areaResolved = true; }
+            return area;
+        }
+    }
+
+    public string Island => FishingArea.IslandAt(transform.position);
+
+    static FishingSpot OpenWaterSpot
+    {
+        get
+        {
+            if (openWater != null) return openWater;
+            var go = new GameObject("Open Water Fishing") { hideFlags = HideFlags.HideAndDontSave };
+            go.SetActive(false);
+            openWater = go.AddComponent<FishingSpot>();
+            openWater.IsOpenWater = true;
+            openWater.maximumCastDistance = OpenWaterReach;
+            openWater.baseJunkChance = 0.12f;
+            return openWater;
+        }
+    }
+
+    static bool TryOpenWater(Vector3 origin, Vector3 facing, float power, out FishingSpot spot, out Vector3 point, out float reach)
+    {
+        spot = null;
+        point = default;
+        reach = 0f;
+        float first = -1f, last = -1f, surface = 0f;
+        FishingWaterType type = FishingWaterType.Ocean;
+        for (float distance = MinimumCastDistance + OpenWaterStep; distance <= OpenWaterReach; distance += OpenWaterStep)
+        {
+            if (FishingWaterSurface.TrySample(origin + facing * distance, out float y, out FishingWaterType sampleType) &&
+                (first < 0f || sampleType == type))
+            {
+                if (first < 0f)
+                {
+                    if (distance > OpenWaterFirstReach) break;
+                    first = distance;
+                    surface = y;
+                    type = sampleType;
+                }
+                last = distance;
+            }
+            else if (first >= 0f) break;
+        }
+        if (first < 0f || Mathf.Abs(surface - origin.y) > ShoreHeightAllowance + 1.5f) return false;
+        reach = Mathf.Clamp01(power);
+        point = origin + facing * Mathf.Lerp(first, last, reach);
+        point.y = surface;
+
+        spot = OpenWaterSpot;
+        spot.transform.position = new Vector3(point.x, surface - LandingOffset, point.z);
+        spot.waterType = type;
+        spot.area = FishingArea.Find(point, type);
+        spot.areaResolved = true;
+        spot.locationName = spot.area != null ? spot.area.DisplayName : $"{FishingArea.WaterLabel(type)} Pulau {FishingArea.IslandAt(point)}";
+        return true;
+    }
 
     void OnEnable() => Registry.Add(this);
 
@@ -146,7 +224,7 @@ public sealed class FishingSpot : MonoBehaviour
             nearestHeightDifference = heightDifference;
         }
 
-        if (spot == null) return false;
+        if (spot == null) return TryOpenWater(origin, facing, power, out spot, out point, out reach);
         reach = Mathf.Clamp01(power);
         point = origin + facing * Mathf.Lerp(firstDistance, lastDistance, reach);
         point.y = spot.LandingCenter.y;
@@ -159,9 +237,22 @@ public sealed class FishingSpot : MonoBehaviour
         List<FishDefinitionSO> result = new();
         foreach (FishDefinitionSO definition in FishDefinitions)
             if (definition != null && definition.IsAvailable(waterType, day, hour, weather, rodLevel) &&
-                definition.MatchesCast(spotId, bait, reach))
+                definition.MatchesCast(spotId, bait, reach) &&
+                (definition.requiredOffering == null || FishingOffering.Has(definition.fishId, day)))
                 result.Add(definition);
         return result;
+    }
+
+    /// <summary>A legendary of this place that still wants this item as today's offering.</summary>
+    internal FishDefinitionSO LegendaryWanting(ItemSO offering, int day)
+    {
+        if (offering == null) return null;
+        foreach (var fish in FishDefinitions)
+            if (fish != null && fish.rarity == FishRarity.Legendary && fish.requiredOffering == offering &&
+                (string.IsNullOrWhiteSpace(fish.requiredSpotId) ? fish.CanSpawnIn(waterType) : fish.requiredSpotId == spotId) &&
+                !FishingOffering.Has(fish.fishId, day))
+                return fish;
+        return null;
     }
 
     internal List<FishDefinitionSO> GetRareFishForTesting()
@@ -177,11 +268,11 @@ public sealed class FishingSpot : MonoBehaviour
         int rodLevel, ItemSO bait, float reach, int skillLevel)
     {
         var eligible = GetEligibleFish(day, hour, weather, rodLevel, bait, reach);
-        return FishingCatchTable.Roll(eligible, junkPool, baseJunkChance, bait, skillLevel,
-            Random.value, Random.value);
+        return FishingCatchTable.RollZoned(eligible, junkPool, baseJunkChance, Area, Island, hour,
+            bait, rodLevel, skillLevel, Random.value, Random.value);
     }
 
-    internal string GetLegendaryHint()
+    internal string GetLegendaryHint(int day = -1)
     {
         if (string.IsNullOrWhiteSpace(spotId)) return string.Empty;
         foreach (var fish in FishDefinitions)
@@ -190,7 +281,10 @@ public sealed class FishingSpot : MonoBehaviour
                 continue;
             string bait = fish.requiredBait != null ? $" · {fish.requiredBait.itemName}" : string.Empty;
             string reach = fish.minimumCastPower >= 0.67f ? " · Lempar jauh" : string.Empty;
-            return $"{fish.startHour:00}:00-{fish.endHour:00}:00 · Joran Lv.{fish.requiredRodLevel}{bait}{reach}";
+            string offering = fish.requiredOffering == null ? string.Empty
+                : day >= 0 && FishingOffering.Has(fish.fishId, day) ? " · Sesajen diterima"
+                : $" · Sesajen {fish.requiredOffering.itemName}";
+            return $"{fish.startHour:00}:00-{fish.endHour:00}:00 · Joran Lv.{fish.requiredRodLevel}{bait}{reach}{offering}";
         }
         return string.Empty;
     }

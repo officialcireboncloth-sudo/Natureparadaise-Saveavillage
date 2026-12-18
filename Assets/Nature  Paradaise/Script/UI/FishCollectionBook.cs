@@ -290,7 +290,7 @@ public sealed class FishCollectionBook : MonoBehaviour
         var icon = Resources.Load<Sprite>(ArtFolder + "Portraits/" + fish.fishId) ?? fish.item.inventoryIllustration ?? fish.item.icon;
         if (icon != null)
         {
-            var picture = GameplayHUDStyle.Rect("Fish Portrait", card, new(.095f, .34f), new(.905f, .93f)).gameObject.AddComponent<Image>();
+            var picture = GameplayHUDStyle.Rect("Fish Portrait", card, new(.095f, .42f), new(.905f, .93f)).gameObject.AddComponent<Image>();
             picture.sprite = icon;
             picture.preserveAspect = true;
             picture.raycastTarget = false;
@@ -301,14 +301,20 @@ public sealed class FishCollectionBook : MonoBehaviour
             }
         }
         else
-            GameplayHUDStyle.Icon(card, MainMenuIcon.Kind.Fish, found ? Ink : Silhouette, new(.1f, .34f), new(.9f, .93f));
+            GameplayHUDStyle.Icon(card, MainMenuIcon.Kind.Fish, found ? Ink : Silhouette, new(.1f, .42f), new(.9f, .93f));
 
-        var name = Label("Species Name", card, found ? fish.item.itemName : "???", 28, new(.035f, .15f), new(.965f, .37f));
+        var name = Label("Species Name", card, found ? fish.item.itemName : "???", 28, new(.035f, .24f), new(.965f, .43f));
         name.fontStyle = found ? FontStyles.Bold : FontStyles.Normal;
+        // Lokasi selalu tampil (juga sebelum ditemukan) supaya pemain tahu ke zona mana di peta harus pergi.
+        if (!string.IsNullOrWhiteSpace(fish.locationText))
+        {
+            var where = Label("Location", card, fish.locationText, 17, new(.025f, .13f), new(.975f, .25f));
+            where.color = SoftInk;
+        }
         if (found)
         {
             string length = record.largestSizeCm > 0 ? $"  ·  Rekor {record.largestSizeCm:0.#} cm" : "";
-            var detail = Label("Catch Record", card, $"{record.caughtCount} tertangkap{length}", 19, new(.025f, .018f), new(.975f, .18f));
+            var detail = Label("Catch Record", card, $"{record.caughtCount} tertangkap{length}", 17, new(.025f, .018f), new(.975f, .13f));
             detail.color = SoftInk;
         }
     }

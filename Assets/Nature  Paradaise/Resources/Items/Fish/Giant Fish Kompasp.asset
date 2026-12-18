@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   itemId: item.giant_fish_kompasp
   itemName: Giant Fish Kompasp
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 8f5adb561436251449b9c02ae55f64f1, type: 3}
   buyPrice: 0
   sellPrice: 1200
   category: 6

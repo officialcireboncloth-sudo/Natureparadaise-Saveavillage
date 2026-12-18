@@ -8,8 +8,17 @@ public static class ToolProgression
     public static bool HasUpgrade(PlayerToolType tool) => tool is PlayerToolType.Hoe or PlayerToolType.WateringCan
         or PlayerToolType.Sickle or PlayerToolType.Axe or PlayerToolType.Hammer or PlayerToolType.FishingRod;
 
+    /// <summary>The axe goes to Lv.5 (each level chops faster); other tools stop at <see cref="MaxLevel"/>.</summary>
+    public const int AxeMaxLevel = 5;
+    public static int MaxLevelFor(PlayerToolType tool) => tool == PlayerToolType.Axe ? AxeMaxLevel : MaxLevel;
+
     public static int ClampLevel(PlayerToolType tool, int level) =>
-        HasUpgrade(tool) ? Mathf.Clamp(level, 1, MaxLevel) : Mathf.Max(1, level);
+        HasUpgrade(tool) ? Mathf.Clamp(level, 1, MaxLevelFor(tool)) : Mathf.Max(1, level);
+
+    // Share of the level-1 hit count each axe level needs: big tree 10 → 10/8/6/5/3, medium 7 → 7/6/5/4/3.
+    static readonly float[] AxeHitShare = { 1f, .8f, .6f, .45f, .3f };
+    public static int AxeHits(int levelOneHits, int axeLevel) =>
+        Mathf.Max(1, Mathf.CeilToInt(levelOneHits * AxeHitShare[Mathf.Clamp(axeLevel, 1, AxeMaxLevel) - 1] - .001f));
 
     public static int ItemLevel(ItemSO item, PlayerStatusSystem player)
     {
@@ -25,6 +34,9 @@ public static class ToolProgression
     public static string Describe(PlayerToolType tool, int level)
     {
         bool upgraded = level >= 2;
+        if (tool == PlayerToolType.Axe)
+            return level <= 1 ? "Pohon besar 10 pukulan, sedang 7"
+                : $"Pohon besar {AxeHits(10, level)} pukulan, sedang {AxeHits(7, level)}";
         return tool switch
         {
             PlayerToolType.Hoe => upgraded ? "Cangkul hingga 3 petak berjajar" : "Cangkul 1 petak",

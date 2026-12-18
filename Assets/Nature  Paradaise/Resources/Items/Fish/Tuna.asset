@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   itemId: item.tuna
   itemName: Tuna
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 637b7ba6924abf04f823cee1e7a4c114, type: 3}
   buyPrice: 0
   sellPrice: 120
   category: 6

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Frontosa
+  m_EditorClassIdentifier: 
+  fishId: fish.frontosa
+  item: {fileID: 11400000, guid: 34b3a5995cf8a954ea78cbfa801f3aa0, type: 2}
+  rarity: 2
+  waterTypes: 2
+  seasons: 15
+  weather: 4095
+  startHour: 0
+  endHour: 24
+  requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: C-L03
+  homeIsland: C
+  baseChance: 0.04
+  bestChance: 0.08
+  bestStartHour: 20
+  bestEndHour: 22
+  roamsAllIslands: 0
+  favoriteBait: 1
+  minimumWeightKg: 0.04
+  maximumWeightKg: 0.9
+  locationText: "Pulau C \xB7 Tengah Danau Pegunungan"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 2.8
+  maximumBiteWait: 7
+  hookWindow: 1.25
+  catchZoneSize: 0.3
+  fishMoveSpeed: 0.46
+  progressGainPerSecond: 0.26
+  progressLossPerSecond: 0.14
+  timeLimit: 24
+  minimumSizeCm: 11.95238
+  maximumSizeCm: 33.742863
+  pondMediumSizeCm: 18.489525
+  pondLargeSizeCm: 25.02667
+  pondJumboSizeCm: 30.47429
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

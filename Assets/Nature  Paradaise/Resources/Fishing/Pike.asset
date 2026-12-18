@@ -11,31 +11,45 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
   m_Name: Pike
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   fishId: fish.pike
   item: {fileID: 11400000, guid: 2c29cdde71c0401785fb988b7ddc873c, type: 2}
-  rarity: 2
-  waterTypes: 2
+  rarity: 1
+  waterTypes: 1
   seasons: 15
-  weather: 2047
-  startHour: 6
-  endHour: 10
+  weather: 4095
+  startHour: 0
+  endHour: 24
   requiredRodLevel: 1
-  encounterWeight: 0.28
-  minimumBiteWait: 2
-  maximumBiteWait: 5
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: C-R04
+  homeIsland: C
+  baseChance: 0.07
+  bestChance: 0.12
+  bestStartHour: 16
+  bestEndHour: 18
+  roamsAllIslands: 0
+  favoriteBait: 1
+  minimumWeightKg: 0.3
+  maximumWeightKg: 10
+  locationText: "Pulau C \xB7 Lubuk Hutan Lebat"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 2.8
+  maximumBiteWait: 7
   hookWindow: 1.25
-  catchZoneSize: 0.32
-  fishMoveSpeed: 0.43
-  progressGainPerSecond: 0.28
-  progressLossPerSecond: 0.13
+  catchZoneSize: 0.3
+  fishMoveSpeed: 0.46
+  progressGainPerSecond: 0.26
+  progressLossPerSecond: 0.14
   timeLimit: 24
-  minimumSizeCm: 32
-  maximumSizeCm: 105
-  pondMediumSizeCm: 52
-  pondLargeSizeCm: 84
-  pondJumboSizeCm: 115
+  minimumSizeCm: 25.20257
+  maximumSizeCm: 81.10938
+  pondMediumSizeCm: 41.974613
+  pondLargeSizeCm: 58.74666
+  pondJumboSizeCm: 72.723366
   pondSmallGrowthDays: 7
   pondMediumGrowthDays: 10
   pondLargeGrowthDays: 14
-  minimumCastPower: 0

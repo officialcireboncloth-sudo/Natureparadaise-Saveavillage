@@ -958,6 +958,10 @@ public sealed class PersonalAnimal : MonoBehaviour
         if (limit != null)
             horizontalTarget = transform.position + limit.LimitTravel(transform.position,
                 horizontalTarget - transform.position, PlayerDimensions.StepOffset, transform);
+        // The horse is long: its chest must have footing too, or it walks off a cliff edge or a pier and its front
+        // half hangs over the water. Probe ahead of the body for ground at most a step-down below, not under deep water.
+        if (horizontalDelta.sqrMagnitude > 0.000001f && !MountedFrontHasFooting(horizontalTarget, mountedMoveDirection.normalized, limit))
+            horizontalTarget = new Vector3(transform.position.x, horizontalTarget.y, transform.position.z);
         bool hasGround = TryMountedGround(horizontalTarget, out Vector3 ground);
         if (hasGround && transform.position.y <= ground.y + 0.08f && mountedVerticalVelocity <= 0f)
         {
@@ -1074,6 +1078,27 @@ public sealed class PersonalAnimal : MonoBehaviour
     /// Ground check khusus mount. Berbeda dari pathfinding, collider di samping tidak
     /// membatalkan terrain yang valid sehingga kuda tetap bisa mendarat dekat object.
     /// </summary>
+    const float MountedFrontReach = 0.85f, MountedMaxStepDown = 0.9f;
+
+    bool MountedFrontHasFooting(Vector3 target, Vector3 direction, PlayerWadingLimit limit)
+    {
+        if (SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior) return true;
+        Vector3 front = target + direction * MountedFrontReach;
+        float feet = transform.position.y;
+        Vector3 origin = new(front.x, feet + 1.5f, front.z);
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, MountedGroundHits, 1.5f + MountedMaxStepDown, MountedSurfaceLayers,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = MountedGroundHits[i];
+            if (hit.collider == null || hit.transform.IsChildOf(transform) ||
+                (mountedPlayer != null && hit.transform.IsChildOf(mountedPlayer.transform)))
+                continue;
+            if (limit == null || limit.CanStandAt(hit.point)) return true;
+        }
+        return false;
+    }
+
     bool TryMountedGround(Vector3 point, out Vector3 ground)
     {
         ground = point;

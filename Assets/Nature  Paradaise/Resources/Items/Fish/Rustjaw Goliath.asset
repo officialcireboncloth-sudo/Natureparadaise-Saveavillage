@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.rustjaw_goliath
   itemName: Rustjaw Goliath
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cef1a9482f360de4fa20b0fefb105dd7, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

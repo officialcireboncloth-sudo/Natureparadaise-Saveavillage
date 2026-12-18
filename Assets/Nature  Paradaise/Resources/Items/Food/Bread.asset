@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Bread
   itemId: item.bread
+  inventoryIllustration: {fileID: 21300000, guid: 084fac3f355216e0d5e9f7f9dcea7f65, type: 3}
+  icon: {fileID: 21300000, guid: 084fac3f355216e0d5e9f7f9dcea7f65, type: 3}
   itemName: Bread
   buyPrice: 0
   sellPrice: 125

@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Wood Ash
   itemId: item.wood_ash
+  inventoryIllustration: {fileID: 21300000, guid: 7d5b51c8b70c643c9f9bc38638b0e3a6, type: 3}
+  icon: {fileID: 21300000, guid: 7d5b51c8b70c643c9f9bc38638b0e3a6, type: 3}
   m_EditorClassIdentifier:
   itemName: Wood Ash
   buyPrice: 0

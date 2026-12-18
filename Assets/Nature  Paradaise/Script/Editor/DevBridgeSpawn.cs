@@ -43,6 +43,7 @@ internal static class DevBridgeSpawn
     {
         if (startedAt < 0 || !EditorApplication.isPlaying || EditorApplication.timeSinceStartup - startedAt < Delay) return;
         startedAt = -1;
+        if (DevLakeSpawn.Enabled) return; // "Play di Danau" wins over the bridge spawn.
         MoveNear(BridgeName);
     }
 

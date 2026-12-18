@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Old Slipper
   m_EditorClassIdentifier:
   itemId: item.fishing_junk_old_slipper
+  inventoryIllustration: {fileID: 21300000, guid: 87bf284dd3b40f02fa597ca123533450, type: 3}
+  icon: {fileID: 21300000, guid: 87bf284dd3b40f02fa597ca123533450, type: 3}
   itemName: Old Slipper
   buyPrice: 0
   sellPrice: 1

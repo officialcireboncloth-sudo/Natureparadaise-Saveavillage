@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: item.crop_booster_20
   itemName: Pupuk Dasar
   icon: {fileID: 21300000, guid: 3f691a7137774160b8db14495cd30b1e, type: 3}
-  inventoryIllustration: {fileID: 0}
+  inventoryIllustration: {fileID: 21300000, guid: 3f691a7137774160b8db14495cd30b1e, type: 3}
   inventoryDescription: Pupuk kualitas tanaman. Efek aktif 1 hari termasuk hari pemakaian.
     Menyumbang bagian pupuk dari kualitas panen (maks. 40%).
   buyPrice: 120

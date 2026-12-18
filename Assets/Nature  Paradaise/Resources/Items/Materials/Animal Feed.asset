@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   itemId: item.animal_feed
   itemName: Pakan Hewan
-  icon: {fileID: 0}
-  inventoryIllustration: {fileID: 0}
+  icon: {fileID: 21300000, guid: 92dcc145aecf864ca55e9800c8f5c1ae, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: 92dcc145aecf864ca55e9800c8f5c1ae, type: 3}
   inventoryDescription:
   buyPrice: 20
   sellPrice: 4

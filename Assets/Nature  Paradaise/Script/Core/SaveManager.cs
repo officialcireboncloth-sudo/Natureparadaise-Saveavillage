@@ -1106,6 +1106,16 @@ public class SaveManager : MonoBehaviour
     bool TryPrepareInventory(SaveData data,out int level,out List<ItemStack> restored,out string problem)
     {
         level=data.inventoryLayoutVersion>=1?data.backpackLevel:playerInv.BackpackLevel;
+        // Bag sizes per level changed (Lv1 is now 10 slots): an older save that no longer fits opens with a larger bag.
+        for(int tryLevel=Mathf.Clamp(level,Inventory.DebugMinBackpackLevel,Inventory.MaxBackpackLevel);;tryLevel++)
+        {
+            bool ok=TryFitInventory(data,tryLevel,out restored,out problem);
+            if(ok || problem==null || !problem.StartsWith("Kapasitas") || tryLevel>=Inventory.MaxBackpackLevel){level=tryLevel;return ok;}
+        }
+    }
+
+    bool TryFitInventory(SaveData data,int level,out List<ItemStack> restored,out string problem)
+    {
         restored=new List<ItemStack>(new ItemStack[playerInv.CapacityAtBackpackLevel(level)]);
         problem=null;
         if(data.day<1 || data.hour<0 || data.hour>23 || data.minute<0 || data.minute>59)

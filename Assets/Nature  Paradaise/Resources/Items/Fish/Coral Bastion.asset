@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.coral_bastion
   itemName: Coral Bastion
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9d36ca61b96f94c4ab24bf7298032a41, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

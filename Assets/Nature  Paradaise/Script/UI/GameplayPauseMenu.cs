@@ -29,8 +29,8 @@ public sealed class GameplayPauseMenu : MonoBehaviour
     GameplayUISettings draft;
     readonly List<Button> tabs = new();
     string[] pageNames = { "Ringkasan", "Hewan", "Kebunku", "Misi", "Pengaturan" };
-    RectTransform menuLauncher;
-    public void SetModalContextVisible(bool visible){if(menuLauncher!=null)menuLauncher.gameObject.SetActive(!visible);}
+    RectTransform menuLauncher, menuShadow;
+    public void SetModalContextVisible(bool visible){if(menuLauncher!=null)menuLauncher.gameObject.SetActive(!visible);if(menuShadow!=null)menuShadow.gameObject.SetActive(!visible);}
     Color Glass => draft != null && draft.highContrast ? new Color(.055f,.09f,.13f,.98f) : GameplayHUDStyle.Modal;
 
     void Start()
@@ -39,14 +39,33 @@ public sealed class GameplayPauseMenu : MonoBehaviour
         if (theme != null) { editorDebugKey = theme.editorPauseKey; allowEscapeInEditor = theme.allowEscapeInEditor; }
         var menu = GameplayHUDStyle.Rect("Menu Button", transform.parent, Vector2.one, Vector2.one);
         menuLauncher=menu;menu.gameObject.SetActive(DataDrivenModal.Active==null);
-        menu.pivot=Vector2.one; menu.sizeDelta=new Vector2(100,64);
+        // Sits on the row under the day/time card, next to the gold pill (same cream sign style).
+        menu.pivot=Vector2.one; menu.sizeDelta=new Vector2(124,48);
         var hudPanel=transform as RectTransform;
-        menu.anchoredPosition=new Vector2(-20,hudPanel!=null?hudPanel.anchoredPosition.y-(hudPanel.rect.height-64)*.5f:-20);
+        menu.anchoredPosition=new Vector2(-20,hudPanel!=null?hudPanel.anchoredPosition.y-hudPanel.sizeDelta.y-10:-20);
         var launcher=MakeButton(menu, Application.isMobilePlatform?"Menu":MenuKeyLabel()+"  Menu", Toggle);
+        if(launcher.targetGraphic is MainMenuRoundedImage plate)
+        {
+            plate.sprite=null; plate.color=Color.white; plate.radius=24;
+            plate.borderWidth=0f; plate.SetVerticesDirty();
+            var plateColors=launcher.colors;
+            plateColors.normalColor=GameplayHUDStyle.HudGlass;
+            plateColors.highlightedColor=new Color(.20f,.26f,.21f,.7f);
+            plateColors.pressedColor=new Color(.08f,.10f,.08f,.75f);
+            plateColors.selectedColor=plateColors.normalColor;
+            launcher.colors=plateColors;
+            // Shadow is a sibling drawn just before the button; it follows the button's visibility.
+            menuShadow=GameplayHUDStyle.Rect("Menu Shadow",menu.parent,menu.anchorMin,menu.anchorMax);
+            menuShadow.pivot=menu.pivot; menuShadow.sizeDelta=menu.sizeDelta; menuShadow.anchoredPosition=menu.anchoredPosition+new Vector2(2,-3);
+            menuShadow.SetSiblingIndex(menu.GetSiblingIndex());
+            GameplayHUDStyle.Surface(menuShadow,GameplayHUDStyle.HudSoftShadow,25).borderWidth=0;
+            menuShadow.gameObject.SetActive(menu.gameObject.activeSelf);
+        }
         var launcherText=launcher.GetComponentInChildren<TMP_Text>();
         launcherText.textWrappingMode=TextWrappingModes.NoWrap;
         launcherText.enableAutoSizing=true;launcherText.fontSizeMin=16;launcherText.fontSizeMax=20;
         launcherText.margin=Vector4.zero;
+        launcherText.color=GameplayHUDStyle.TextColor; launcherText.fontStyle=FontStyles.Bold;
         var root=GameplayHUDStyle.Rect("Pause Overlay",transform.parent,Vector2.zero,Vector2.one);
         var canvas=root.gameObject.AddComponent<Canvas>(); canvas.overrideSorting=true; canvas.sortingOrder=450;
         root.gameObject.AddComponent<GraphicRaycaster>();

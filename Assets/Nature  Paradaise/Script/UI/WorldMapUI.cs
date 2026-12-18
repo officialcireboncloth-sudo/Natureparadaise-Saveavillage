@@ -200,13 +200,13 @@ public sealed class WorldMapUI : MonoBehaviour
         {
             waypointHud.SetActive(waypoint && !IsOpen);
             bool miniShown = miniPanel != null && miniPanel.activeSelf;
-            ((RectTransform)waypointHud.transform).anchoredPosition = new Vector2(-28f, miniShown ? 26f + MiniHeight + 14f : 26f);
+            ((RectTransform)waypointHud.transform).anchoredPosition = new Vector2(-28f, miniShown ? 26f + MiniHeight + 22f : 26f);
             if (waypoint)
             {
                 // Bearing relative to the camera, so "up" on the arrow is "up" on the screen.
                 float bearing = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
                 waypointHudArrow.localRotation = Quaternion.Euler(0f, 0f, -(bearing - cameraYaw));
-                waypointHudText.text = $"{service.WaypointLabel}   {delta.magnitude:0} m";
+                waypointHudText.text = $"{service.WaypointLabel}  <color=#8E6468>·</color>  {delta.magnitude:0} m";
             }
         }
         UpdateWaypointPointer(waypoint && !IsOpen, view, target, delta.magnitude);
@@ -344,9 +344,9 @@ public sealed class WorldMapUI : MonoBehaviour
         badge.pivot = corner;
         badge.anchoredPosition = offset;
         badge.sizeDelta = new Vector2(26f, 26f);
-        MainMenuRoundedImage surface = GameplayHUDStyle.Surface(badge, new Color(0.06f, 0.12f, 0.1f, 0.86f), 7f);
-        surface.borderColor = new Color(0.86f, 0.93f, 0.86f, 0.55f);
-        surface.borderWidth = 1.2f;
+        MainMenuRoundedImage surface = GameplayHUDStyle.Surface(badge, new Color(.10f, .13f, .11f, .62f), 13f);
+        surface.borderColor = Color.clear;
+        surface.borderWidth = 0f;
         return badge;
     }
 
@@ -552,6 +552,13 @@ public sealed class WorldMapUI : MonoBehaviour
                 if (!service.IsSceneOnCurrentMap(spot.gameObject.scene) || !service.IsMarkerUnlocked(spot.MapMarkerId)) continue;
                 AddMarkerView(spot.MapMarkerId, $"Mancing · {spot.LocationName}", MapMarkerCategory.Fishing,
                     Vector2.zero, null, null, spot.transform);
+            }
+        if (CategoryVisible(MapMarkerCategory.Fishing))
+            foreach (var zone in FishingArea.All)
+            {
+                if (zone == null || !service.IsSceneOnCurrentMap(zone.gameObject.scene)) continue;
+                AddMarkerView("fishzone." + zone.ZoneId, $"Zona Ikan · {zone.DisplayName}", MapMarkerCategory.Fishing,
+                    Vector2.zero, null, null, zone.transform);
             }
         foreach (MapFastTravelPointDefinition point in service.CurrentFastTravelPoints)
         {
@@ -1035,13 +1042,14 @@ public sealed class WorldMapUI : MonoBehaviour
         miniRect.anchorMin = miniRect.anchorMax = new Vector2(1f, 0f);
         miniRect.pivot = new Vector2(1f, 0f);
         miniRect.anchoredPosition = new Vector2(-28f, 26f);
-        miniRect.sizeDelta = new Vector2(MiniWidth + 6f, MiniHeight + 6f);
-        MainMenuRoundedImage miniFrame = GameplayHUDStyle.Surface(miniRect, new Color(0.86f, 0.93f, 0.86f, 0.9f), 16f);
+        // Clean, borderless: just the map with a soft drop shadow (no frame or outline).
+        miniRect.sizeDelta = new Vector2(MiniWidth, MiniHeight);
+        MainMenuRoundedImage miniFrame = GameplayHUDStyle.HudCard(miniRect, 16f, Color.clear);
         miniFrame.raycastTarget = false;
         miniViewport = CreateRect("MiniMap", miniRect);
         miniViewport.anchorMin = miniViewport.anchorMax = new Vector2(0.5f, 0.5f);
         miniViewport.sizeDelta = new Vector2(MiniWidth, MiniHeight);
-        MainMenuRoundedImage miniMaskImage = GameplayHUDStyle.Surface(miniViewport, new Color(0.1f, 0.2f, 0.22f, 1f), 13f);
+        MainMenuRoundedImage miniMaskImage = GameplayHUDStyle.Surface(miniViewport, new Color(0.1f, 0.2f, 0.22f, 1f), 16f);
         miniMaskImage.raycastTarget = true;
         miniViewport.gameObject.AddComponent<Mask>().showMaskGraphic = true;
         miniRotator = CreateRect("Rotator", miniViewport);
@@ -1056,16 +1064,17 @@ public sealed class WorldMapUI : MonoBehaviour
         miniWaypointArrow = CreateArrow("WaypointEdge", miniViewport, WaypointColor, 13f);
         RectTransform northBadge = MiniBadge("NorthBadge", miniViewport, new Vector2(0.5f, 0.5f), Vector2.zero);
         northBadge.pivot = new Vector2(0.5f, 0.5f);
-        northBadge.GetComponent<MainMenuRoundedImage>().borderColor = new Color(0.95f, 0.42f, 0.36f, 1f);
         northBadge.GetComponent<MainMenuRoundedImage>().radius = 13f;
         miniNorth = northBadge;
         TMP_Text northLetter = AddText(CreateRect("Letter", northBadge), "U", 14, TextAlignmentOptions.Center);
         Stretch(northLetter.rectTransform);
         northLetter.fontStyle = FontStyles.Bold;
+        northLetter.color = new Color(1f, .62f, .56f, 1f);
         RectTransform mapBadge = MiniBadge("MapKey", miniViewport, new Vector2(1f, 1f), new Vector2(-7f, -7f));
         TMP_Text mapLetter = AddText(CreateRect("Letter", mapBadge), toggleKey.ToString(), 14, TextAlignmentOptions.Center);
         Stretch(mapLetter.rectTransform);
         mapLetter.fontStyle = FontStyles.Bold;
+        mapLetter.color = GameplayHUDStyle.TextColor;
         Button miniOpen = miniViewport.gameObject.AddComponent<Button>();
         miniOpen.transition = Selectable.Transition.None;
         miniOpen.onClick.AddListener(() => SetOpen(true));
@@ -1099,7 +1108,7 @@ public sealed class WorldMapUI : MonoBehaviour
         pill.anchorMin = pill.anchorMax = new Vector2(1f, 0.5f);
         pill.pivot = new Vector2(1f, 0.5f);
         pill.sizeDelta = new Vector2(MiniWidth - 40f, 38f);
-        GameplayHUDStyle.Surface(pill, new Color(0.06f, 0.13f, 0.1f, 0.86f), 19f);
+        GameplayHUDStyle.HudCard(pill, 19f);
         waypointHudArrow = CreateArrow("Direction", pill, WaypointColor, 19f);
         waypointHudArrow.anchorMin = waypointHudArrow.anchorMax = new Vector2(0f, 0.5f);
         waypointHudArrow.anchoredPosition = new Vector2(22f, 0f);
@@ -1109,6 +1118,8 @@ public sealed class WorldMapUI : MonoBehaviour
         waypointHudText.rectTransform.offsetMin = new Vector2(40f, 2f);
         waypointHudText.rectTransform.offsetMax = new Vector2(-12f, -2f);
         waypointHudText.textWrappingMode = TextWrappingModes.NoWrap;
+        waypointHudText.color = GameplayHUDStyle.HudInk;
+        waypointHudText.fontStyle = FontStyles.Bold;
         waypointHudText.overflowMode = TextOverflowModes.Ellipsis;
         waypointHudPill = pill;
         waypointHud.SetActive(false);

@@ -69,6 +69,52 @@ public sealed class FishingCatchTable : ScriptableObject
         return (PickFish(ordinary, bait, skillLevel, outcomeRoll), null);
     }
 
+    /// <summary>
+    /// Undian per lemparan (dokumen algoritma mancing): legendary (syarat lengkap + kuota) → zonk → ikan menurut
+    /// peluang zona/pulau/umpan → sisanya tidak menggigit. Satu angka acak, peluang tiap tahap tidak saling ganggu.
+    /// </summary>
+    public static (FishDefinitionSO fish, ItemSO junk) RollZoned(IReadOnlyList<FishDefinitionSO> eligible,
+        IReadOnlyList<ItemSO> spotJunk, float spotJunkChance, FishingArea area, string island, int hour,
+        ItemSO bait, int rodLevel, int skillLevel, float roll, float pick)
+    {
+        var table = Load();
+        var legendary = new List<FishDefinitionSO>();
+        var fish = new List<FishDefinitionSO>();
+        var chances = new List<float>();
+        float fishTotal = 0f;
+        foreach (var definition in eligible)
+        {
+            if (definition == null) continue;
+            if (definition.rarity == FishRarity.Legendary)
+            {
+                if (LegendaryFishQuota.HasStock == null || LegendaryFishQuota.HasStock(definition)) legendary.Add(definition);
+                continue;
+            }
+            float chance = FishingRules.FishChance(definition, area, island, hour, bait, rodLevel, skillLevel);
+            if (chance <= 0f) continue;
+            fish.Add(definition);
+            chances.Add(chance);
+            fishTotal += chance;
+        }
+
+        float legendaryChance = legendary.Count > 0 ? (table != null ? table.legendaryChance : 0.0001f) : 0f;
+        if (Take(ref roll, legendaryChance))
+            return (PickFish(legendary, null, 1, pick), null);
+
+        var junk = PickJunk(spotJunk, table, pick);
+        float reduction = bait != null ? Mathf.Clamp01(bait.baitJunkReduction) : 0f;
+        float junkChance = junk != null ? Mathf.Clamp01(spotJunkChance) * (1f - reduction) : 0f;
+        if (Take(ref roll, junkChance))
+            return (null, junk);
+
+        float room = Mathf.Max(0f, 1f - legendaryChance - junkChance);
+        float scale = fishTotal > room && fishTotal > 0f ? room / fishTotal : 1f;
+        for (int index = 0; index < fish.Count; index++)
+            if (Take(ref roll, chances[index] * scale))
+                return (fish[index], null);
+        return (null, null);
+    }
+
     static bool Take(ref float roll, float probability)
     {
         if (roll < probability) return true;

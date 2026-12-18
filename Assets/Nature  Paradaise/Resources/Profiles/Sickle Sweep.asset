@@ -12,17 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6d2a8ba755c42b99a75e5bc2ce20ed2, type: 3}
   m_Name: Sickle Sweep
   m_EditorClassIdentifier:
-  angle: 120
+  angle: 100
   baseReach: 0.75
   extraReachPerLevel: 0.2
   verticalTolerance: 0.8
-  windup: 0.45
-  sweep: 0.5
-  followThrough: 0.4
-  cuttingHeight: 0.3
-  torsoTurn: 24
-  lean: 18
-  weightShift: 0.28
-  crouch: 0.25
+  windup: 0.3
+  sweep: 0.36
+  followThrough: 0.3
+  cuttingHeight: 0.22
+  torsoTurn: 16
+  lean: 28
+  weightShift: 0.06
+  crouch: 0.12
   trailWidth: 0.035
   trailSeconds: 0.14

@@ -61,7 +61,7 @@ public sealed class SickleSweepAction : MonoBehaviour
         bool pause=Paused;if(rig!=null&&pause!=clockPaused){if(pause){pausedSpeed=rig.speed;rig.speed=0;}else rig.speed=pausedSpeed;}clockPaused=pause;
         if(!pause)elapsed+=Time.deltaTime;
         float sweep=Mathf.Clamp01((elapsed-profile.windup)/profile.sweep);
-        float angle=elapsed<profile.windup?Mathf.Lerp(108,region.halfAngle,Mathf.SmoothStep(0,1,elapsed/profile.windup)):elapsed<profile.windup+profile.sweep?Mathf.Lerp(region.halfAngle,-region.halfAngle,Mathf.SmoothStep(0,1,sweep)):Mathf.Lerp(-region.halfAngle,-100,Mathf.Clamp01((elapsed-profile.windup-profile.sweep)/profile.followThrough));
+        float angle=elapsed<profile.windup?Mathf.Lerp(region.halfAngle+18,region.halfAngle,Mathf.SmoothStep(0,1,elapsed/profile.windup)):elapsed<profile.windup+profile.sweep?Mathf.Lerp(region.halfAngle,-region.halfAngle,Mathf.SmoothStep(0,1,sweep)):Mathf.Lerp(-region.halfAngle,-region.halfAngle-12,Mathf.Clamp01((elapsed-profile.windup-profile.sweep)/profile.followThrough));
         float weight=elapsed<profile.windup?Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/.2f)):1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-profile.windup-profile.sweep)/profile.followThrough));
         ApplyPose(angle,weight);
         if(pause)return;
@@ -78,8 +78,8 @@ public sealed class SickleSweepAction : MonoBehaviour
         Vector3 leftPosition=leftFoot!=null?leftFoot.position:Vector3.zero,rightPosition=rightFoot!=null?rightFoot.position:Vector3.zero;Quaternion leftRotation=leftFoot!=null?leftFoot.rotation:Quaternion.identity,rightRotation=rightFoot!=null?rightFoot.rotation:Quaternion.identity;
         Vector3 direction=Quaternion.AngleAxis(angle,Vector3.up)*region.forward;
         float yaw=profile.torsoTurn*Mathf.Clamp(angle/region.halfAngle,-1,1)*weight;
-        if(hips!=null){hips.position+=(direction*profile.weightShift-Vector3.up*profile.crouch)*weight;hips.rotation=Quaternion.AngleAxis(yaw*.22f,Vector3.up)*hips.rotation;}
-        if(spine!=null){spine.rotation=Quaternion.AngleAxis(yaw*.78f,Vector3.up)*spine.rotation;spine.rotation=Quaternion.AngleAxis(profile.lean*weight,Vector3.Cross(Vector3.up,direction))*spine.rotation;}
+        if(hips!=null){hips.position+=(region.forward*profile.weightShift-Vector3.up*profile.crouch)*weight;hips.rotation=Quaternion.AngleAxis(yaw*.22f,Vector3.up)*hips.rotation;}
+        if(spine!=null){spine.rotation=Quaternion.AngleAxis(yaw*.78f,Vector3.up)*spine.rotation;spine.rotation=Quaternion.AngleAxis(profile.lean*weight,Vector3.Cross(Vector3.up,region.forward))*spine.rotation;}
         if(leftFoot!=null)SolveArm(leftThigh,leftShin,leftFoot,leftPosition,leftRotation);if(rightFoot!=null)SolveArm(rightThigh,rightShin,rightFoot,rightPosition,rightRotation);
         var visual=held.ActiveVisual.transform;var entry=held.Catalog.Find(PlayerToolType.Sickle);var anchor=visual.Find("ToolImpact");if(entry==null||anchor==null)return;
         Vector3 goal=region.Point(angle);var terrain=FieldGroundSurface.TerrainAt(region.origin);if(terrain!=null&&Mathf.Abs(FieldGroundSurface.GroundPosition(region.origin).y-region.origin.y)<.3f)goal=FieldGroundSurface.GroundPosition(goal);goal.y+=profile.cuttingHeight;

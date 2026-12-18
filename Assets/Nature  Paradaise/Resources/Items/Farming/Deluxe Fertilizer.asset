@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Deluxe Fertilizer
   itemId: item.deluxe_fertilizer
+  inventoryIllustration: {fileID: 21300000, guid: b848d0a9b1fb493f92066352893d657f, type: 3}
   m_EditorClassIdentifier:
   itemName: Deluxe Soil Fertilizer
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b848d0a9b1fb493f92066352893d657f, type: 3}
   buyPrice: 1000
   sellPrice: 0
   soilRestoreAmount: 50

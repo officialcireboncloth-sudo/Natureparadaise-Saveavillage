@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.black_coffee
   itemName: Kopi Hitam
-  icon: {fileID: 0}
-  inventoryIllustration: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7d5698ba658cb5ae73e46f79107134a1, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: 7d5698ba658cb5ae73e46f79107134a1, type: 3}
   inventoryDescription: Kopi seduh hangat yang memulihkan stamina.
   buyPrice: 90
   sellPrice: 0

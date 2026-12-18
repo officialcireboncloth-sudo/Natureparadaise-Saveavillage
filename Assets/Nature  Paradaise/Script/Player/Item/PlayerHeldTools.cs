@@ -132,7 +132,27 @@ public sealed class PlayerHeldTools : MonoBehaviour
     }
     public void BeginWorkAction(PlayerToolType tool,Vector3 target,float duration)
     {
-        actionTool=tool;actionTarget=target;actionStarted=Time.time;actionUntil=Time.time+duration;
+        actionTool=tool;actionTarget=target;actionStarted=Time.time;actionUntil=Time.time+duration;actionContact=-1f;
+    }
+    /// <summary>As above, with the moment (seconds after the start) the tool head must meet the target.</summary>
+    public void BeginWorkAction(PlayerToolType tool,Vector3 target,float duration,float contactTime)
+    {
+        BeginWorkAction(tool,target,duration);actionContact=contactTime;
+    }
+    float actionContact=-1f;
+    /// <summary>
+    /// 0..1 pull of the axe head onto the struck point around contact. A stump (low target) gets a long blend that turns
+    /// the clip's level swing into an overhead chop down onto its top; a trunk only gets the last stretch of the swing.
+    /// </summary>
+    float AxeStrikeWeight(PlayerToolVisualCatalog.Entry entry,out bool stump)
+    {
+        stump=false;
+        if(entry.tool!=PlayerToolType.Axe||actionTool!=PlayerToolType.Axe||Time.time>actionUntil||actionContact<0f)return 0f;
+        stump=actionTarget.y<transform.position.y+.75f;
+        float e=Time.time-actionStarted,c=actionContact;
+        float blendIn=stump?Mathf.SmoothStep(0,1,Mathf.InverseLerp(c-.3f,c-.03f,e)):Mathf.SmoothStep(0,1,Mathf.InverseLerp(c-.14f,c-.02f,e));
+        float blendOut=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(c+.16f,c+.4f,e));
+        return blendIn*blendOut;
     }
 
     /// <summary>Discards a pending work pose when the equipped selection is cleared or changed.</summary>
@@ -241,6 +261,10 @@ public sealed class PlayerHeldTools : MonoBehaviour
             }
             return;
         }
+        // Chopping a stump: bend forward from the waist so both hands can bring the head down onto it.
+        float axeStrike=AxeStrikeWeight(entry,out bool stumpStrike);
+        if(axeStrike>0f&&stumpStrike&&placementSpine!=null)
+            placementSpine.rotation=Quaternion.AngleAxis(32f*axeStrike,transform.right)*placementSpine.rotation;
         // Grip the shaft with the palm, rather than placing its pivot at the wrist.
         Vector3 grip=gripPoint.position;
         Quaternion rotation=rightHand.rotation*Quaternion.Euler(entry.handEuler);
@@ -296,6 +320,26 @@ public sealed class PlayerHeldTools : MonoBehaviour
             if(face.sqrMagnitude>.001f)rotation=Quaternion.LookRotation(shaft,face);
         }
         else if(cuttingDirection.sqrMagnitude>.001f)rotation=Quaternion.LookRotation(shaft,cuttingDirection);
+        if(axeStrike>0f)
+        {
+            // Aim the shaft from the chest at the struck point and put the blade (ToolImpact) on it, edge first:
+            // straight down for a stump, along the clip's own swing plane for a trunk.
+            var impact=tool.Find("ToolImpact");
+            Vector3 head=impact!=null?impact.localPosition*entry.scale:Vector3.forward*.5f;
+            Vector3 chest=leftArm!=null&&rightArm!=null?(leftArm.position+rightArm.position)*.5f:grip;
+            Vector3 toward=target-chest;
+            Vector3 normal=stumpStrike?transform.right:transform.TransformDirection(entry.actionPlaneNormal);
+            if(toward.sqrMagnitude>.0001f&&normal.sqrMagnitude>.001f)
+            {
+                toward.Normalize();
+                Vector3 face=Vector3.Cross(normal,toward);
+                if(face.sqrMagnitude>.001f)
+                {
+                    rotation=Quaternion.Slerp(rotation,Quaternion.LookRotation(toward,face),axeStrike);
+                    grip=Vector3.Lerp(grip,target-rotation*head,axeStrike);
+                }
+            }
+        }
         // Solve only arms after animation, preserving the clip's body, feet and swing.
         Quaternion wristRotation=rotation*Quaternion.Inverse(Quaternion.Euler(entry.handEuler));
         Quaternion leftRotation=leftHand!=null?leftHand.rotation:Quaternion.identity;

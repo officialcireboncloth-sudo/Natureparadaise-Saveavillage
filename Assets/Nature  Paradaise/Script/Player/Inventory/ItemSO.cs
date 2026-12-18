@@ -58,6 +58,15 @@ public enum AnimalMedicineLevel : byte
     Premium
 }
 
+/// <summary>Jenis umpan (selain level): Cacing untuk sungai/danau, Udang untuk laut, Pelet untuk kolam.</summary>
+public enum FishingBaitKind : byte
+{
+    None,
+    Worm,
+    Shrimp,
+    Pellet
+}
+
 /// <summary>Tingkat umpan pancing. None berarti item bukan bait.</summary>
 public enum FishingBaitLevel : byte
 {
@@ -93,6 +102,11 @@ public class ItemSO : ScriptableObject
     public int[] sellPricesByStars;
     [Tooltip("Item normal asal mutasi. Harga mutasi adalah 3x harga item ini pada bintang yang sama.")]
     public ItemSO mutationSourceItem;
+    [Tooltip("Item umum yang juga bisa dipenuhi item ini pada resep, bangunan, quest dan upgrade (mis. Kayu Oak untuk 'Kayu').")]
+    public ItemSO countsAs;
+
+    /// <summary>True when this item satisfies a requirement for <paramref name="required"/>, directly or as one of its kinds.</summary>
+    public bool Satisfies(ItemSO required) => required != null && (this == required || countsAs != null && countsAs == required);
 
     [Header("Inventory")]
     [Tooltip("Dipakai untuk sorting dan validasi fitur seperti eating atau tool selection.")]
@@ -107,7 +121,7 @@ public class ItemSO : ScriptableObject
     [Tooltip("Minta konfirmasi sebelum item dimasukkan ke Shipping Bin.")]
     public bool requiresSellConfirmation;
     [Tooltip("Jumlah maksimum dalam satu slot inventory.")]
-    [Min(1)] public int maxStack = 16;
+    [Min(1)] public int maxStack = 99;
     [Tooltip("Jika item ini diletakkan di hotbar, tool ini yang aktif. None untuk item biasa.")]
     public PlayerToolType equippedTool = PlayerToolType.None;
 
@@ -179,7 +193,9 @@ public class ItemSO : ScriptableObject
     [Tooltip("Auto: makanan matang/minuman ke kulkas; hasil tani mentah, seed, tools dan bahan ke storage rumah. Dapat diatur melalui storage_destination di Items.csv.")]
     public HomeStorageDestination storageDestination = HomeStorageDestination.Auto;
 
-    public int StackLimit => Mathf.Max(1, maxStack);
+    // Satu slot tas menampung maksimal 99 item yang sama (mis. 99 kayu); alat (maxStack 1) tetap 1 per slot.
+    public const int BagStackLimit = 99;
+    public int StackLimit => maxStack <= 1 ? 1 : BagStackLimit;
     public string Id => string.IsNullOrWhiteSpace(itemId) ? ItemCatalog.LegacyId(name) : itemId.Trim();
     [Header("Permanent Stamina Berry") ]
     public bool increasesStaminaTier;
@@ -214,6 +230,8 @@ public class ItemSO : ScriptableObject
     [Tooltip("Disiapkan untuk loot sampah fishing. 0.25 berarti peluang sampah berkurang 25%.")]
     [Range(0f, 1f)] public float baitJunkReduction;
     [Min(1)] public int requiredFishingLevel = 1;
+    [Tooltip("Jenis umpan: ikan yang menyukai jenis ini peluangnya x1,5.")]
+    public FishingBaitKind baitKind;
 
     public bool IsFishingBait => category == ItemCategory.Bait && fishingBaitLevel != FishingBaitLevel.None;
 

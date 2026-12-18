@@ -165,15 +165,15 @@ public sealed class PlayerWhistle : MonoBehaviour
     const float RowHeight = 60f;
     const float RowGap = 6f;
     const float CardPad = 12f;
-    static readonly Color CardColor = new(0.06f, 0.13f, 0.1f, 0.93f);
-    static readonly Color CardEdge = new(0.62f, 0.82f, 0.62f, 0.35f);
-    static readonly Color RowColor = new(1f, 1f, 1f, 0.05f);
-    static readonly Color PickColor = new(0.76f, 0.65f, 0.9f, 0.97f);
-    static readonly Color PickEdge = new(0.95f, 0.86f, 1f, 1f);
-    static readonly Color LightText = new(0.96f, 0.94f, 0.88f, 1f);
-    static readonly Color MutedText = new(0.66f, 0.76f, 0.7f, 1f);
-    static readonly Color DarkText = new(0.22f, 0.1f, 0.3f, 1f);
-    static readonly Color AvatarColor = new(0.98f, 0.94f, 0.85f, 1f);
+    static readonly Color CardColor = new(.985f, .955f, .90f, .96f);   // concept cream card
+    static readonly Color CardEdge = Color.clear;
+    static readonly Color RowColor = new(.93f, .87f, .78f, .55f);
+    static readonly Color PickColor = new(.70f, .84f, .64f, .95f);  // sage, like the hotbar selection
+    static readonly Color PickEdge = Color.clear;
+    static readonly Color LightText = new(.37f, .15f, .22f, 1f);   // plum ink on cream
+    static readonly Color MutedText = new(.56f, .40f, .42f, 1f);
+    static readonly Color DarkText = new(.30f, .12f, .18f, 1f);
+    static readonly Color AvatarColor = new(1f, .99f, .96f, 1f);
 
     int SlotCount => options.Count > 1 ? options.Count + 1 : options.Count;
 
@@ -256,9 +256,7 @@ public sealed class PlayerWhistle : MonoBehaviour
         card.anchorMin = card.anchorMax = new Vector2(1f, 0.5f);
         card.pivot = new Vector2(1f, 0.5f);
         card.anchoredPosition = new Vector2(-36f, 40f);
-        MainMenuRoundedImage surface = GameplayHUDStyle.Surface(card, CardColor, 18f);
-        surface.borderColor = CardEdge;
-        surface.borderWidth = 1.5f;
+        MainMenuRoundedImage surface = GameplayHUDStyle.HudCard(card, 20f, CardColor);
         surface.raycastTarget = false;
 
         RectTransform header = NewRect("Header", card);
@@ -323,7 +321,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             keyRect.pivot = new Vector2(0f, 0.5f);
             keyRect.sizeDelta = new Vector2(22f, 22f);
             keyRect.anchoredPosition = new Vector2(10f, 0f);
-            MainMenuRoundedImage keyBack = GameplayHUDStyle.Surface(keyRect, new Color(1f, 1f, 1f, 0.1f), 6f);
+            MainMenuRoundedImage keyBack = GameplayHUDStyle.Surface(keyRect, new Color(.37f, .15f, .22f, .10f), 6f);
             keyBack.raycastTarget = false;
             TMP_Text key = Text(keyRect, "", 13, TextAlignmentOptions.Center);
             Stretch(key.rectTransform);
@@ -366,12 +364,12 @@ public sealed class PlayerWhistle : MonoBehaviour
             row.root.anchoredPosition = new Vector2(0f, -i * (RowHeight + RowGap));
             bool picked = i == selected;
             row.back.color = picked ? PickColor : RowColor;
-            row.back.borderColor = picked ? PickEdge : new Color(1f, 1f, 1f, 0.08f);
-            row.back.borderWidth = picked ? 2f : 1f;
+            row.back.borderColor = Color.clear;
+            row.back.borderWidth = 0f;
             row.back.SetVerticesDirty();
-            row.keyBack.color = picked ? new Color(0.3f, 0.14f, 0.4f, 0.9f) : new Color(1f, 1f, 1f, 0.1f);
+            row.keyBack.color = picked ? new Color(.37f, .15f, .22f, .9f) : new Color(.37f, .15f, .22f, .10f);
             row.key.text = (i + 1).ToString();
-            row.key.color = picked ? LightText : MutedText;
+            row.key.color = picked ? Color.white : MutedText;
 
             string title, detail;
             Sprite art;
@@ -393,7 +391,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             row.name.text = title;
             row.name.color = picked ? DarkText : LightText;
             row.detail.text = detail;
-            row.detail.color = picked ? new Color(0.36f, 0.22f, 0.46f, 1f) : MutedText;
+            row.detail.color = picked ? new Color(.30f, .36f, .24f, 1f) : MutedText;
         }
 
         float listHeight = Mathf.Max(1, count) * (RowHeight + RowGap) - RowGap;

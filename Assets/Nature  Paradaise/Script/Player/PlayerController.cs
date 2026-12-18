@@ -217,6 +217,7 @@ public sealed class PlayerController : MonoBehaviour
         if(GetComponent<PlayerAnimalPush>()==null) gameObject.AddComponent<PlayerAnimalPush>();
         if (GetComponent<FootstepAudio>() == null)
             gameObject.AddComponent<FootstepAudio>();
+        if (GetComponent<FootprintTrail>() == null) gameObject.AddComponent<FootprintTrail>();
     }
 
     /// <summary>
@@ -294,6 +295,7 @@ public sealed class PlayerController : MonoBehaviour
         float targetSpeed = ResolveSpeed(mode, inputMagnitude);
         if (isCarrying) targetSpeed *= carrySpeedMultiplier;
         targetSpeed *= FatigueMovementMultiplier;
+        if (WadingLimit != null) targetSpeed *= WadingLimit.WaterDrag;
 
         planarVelocity = forwardJumpActive ? forwardJumpVelocity : direction.normalized * targetSpeed;
         if (facingDirection.sqrMagnitude > 0.001f)

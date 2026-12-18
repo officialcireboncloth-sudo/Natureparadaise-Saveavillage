@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Divine Crop Booster
   itemId: item.divine_crop_booster
+  inventoryIllustration: {fileID: 21300000, guid: 4f3f063ca5835893787e389c0de41952, type: 3}
+  icon: {fileID: 21300000, guid: 4f3f063ca5835893787e389c0de41952, type: 3}
   m_EditorClassIdentifier:
   itemName: Divine Crop Booster
   buyPrice: 2500

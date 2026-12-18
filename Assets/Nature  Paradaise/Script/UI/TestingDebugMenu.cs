@@ -237,10 +237,11 @@ public sealed class TestingDebugMenu : MonoBehaviour
         foreach (var tool in Enum.GetValues(typeof(PlayerToolType)).Cast<PlayerToolType>().Where(ToolProgression.HasUpgrade))
         {
             int level = status?.GetToolLevel(tool) ?? 1;
-            string upgrade = level < ToolProgression.MaxLevel ? $" → Lv.{level + 1}" : " · Maksimum";
+            int max = ToolProgression.MaxLevelFor(tool);
+            string upgrade = level < max ? $" → Lv.{level + 1}" : " · Maksimum";
             Action($"{PlayerToolHotbar.GetDisplayName(tool)} Lv.{level}{upgrade}",
                 () => { status.SetToolLevel(tool, level + 1); RefreshPage(); },
-                status != null && level < ToolProgression.MaxLevel);
+                status != null && level < max);
         }
     }
     void GrantMissingTools()

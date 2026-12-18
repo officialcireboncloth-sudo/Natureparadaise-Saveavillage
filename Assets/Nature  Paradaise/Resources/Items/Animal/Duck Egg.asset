@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Duck Egg
   itemId: item.duck_egg
+  inventoryIllustration: {fileID: 21300000, guid: 6443ab57a384d3c4e8cfaa7365b12560, type: 3}
+  icon: {fileID: 21300000, guid: 6443ab57a384d3c4e8cfaa7365b12560, type: 3}
   itemName: Duck Egg
   buyPrice: 0
   sellPrice: 150

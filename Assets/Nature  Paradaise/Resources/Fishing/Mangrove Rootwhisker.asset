@@ -24,6 +24,18 @@ MonoBehaviour:
   requiredBait: {fileID: 11400000, guid: 8a2222fa77ce4c8aa3bed87d47687002, type: 2}
   requiredSpotId: pulau-a-sungai-bakau
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 0
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Tepi Sungai Pulau A \xB7 05-08"
+  requiredOffering: {fileID: 11400000, guid: 956d4f51d38a4aaf98b6090e46f72217, type: 2}
   minimumCastPower: 0.67
   minimumBiteWait: 2
   maximumBiteWait: 5

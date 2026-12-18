@@ -9,7 +9,7 @@ using UnityEngine;
  [Min(2)] public int maximumLevel=ToolProgression.MaxLevel;
  public Sprite illustration;
  public List<BuildingLevelDefinition> upgrades=new();
- public int AvailableMaximumLevel => Mathf.Clamp(maximumLevel, 1, ToolProgression.MaxLevel);
+ public int AvailableMaximumLevel => Mathf.Clamp(maximumLevel, 1, ToolProgression.MaxLevelFor(item != null ? item.equippedTool : PlayerToolType.None));
  public BuildingLevelDefinition Next(int level) => level < AvailableMaximumLevel ? upgrades.Find(x => x != null && x.level == level + 1) : null;
 }
 [CreateAssetMenu(menuName="Game/Shop/Blacksmith Upgrade Catalog")]

@@ -37,7 +37,8 @@ public sealed class GameplayInfoPanel : MonoBehaviour
     int interactionFrame = -10;
     float interactionHeight = 54;
     const float Duration = 2.5f, Fade = .5f, Width = 640;
-    static readonly Color PickupPaper = new(.87f,.91f,.70f,.96f), PickupInk = new(.14f,.18f,.10f,1f);
+    static readonly Color PickupPaper = new(.87f,.91f,.70f,.96f), PickupCount = new(1f,.97f,.88f,1f);
+    const float PickupIcon = 60, PickupRow = 68, PickupEnter = .22f;
 
     public static RectTransform ActionRoot => Ensure().actionRoot;
     /// <summary>Shared subtle text outline for the background-free bottom HUD, including touch prompts.</summary>
@@ -124,6 +125,8 @@ public sealed class GameplayInfoPanel : MonoBehaviour
             var background=GameplayHUDStyle.Surface(rect,PickupPaper,22);background.enabled=false;
             var iconRect=GameplayHUDStyle.Rect("Item Icon",rect,new Vector2(0,.5f),new Vector2(0,.5f));iconRect.sizeDelta=new Vector2(36,36);iconRect.anchoredPosition=new Vector2(32,0);
             var icon=iconRect.gameObject.AddComponent<Image>();icon.preserveAspect=true;icon.raycastTarget=false;
+            // Soft drop shadow keeps a frameless item icon readable on bright grass or sand.
+            var iconShadow=iconRect.gameObject.AddComponent<Shadow>();iconShadow.effectColor=new Color(0,0,0,.38f);iconShadow.effectDistance=new Vector2(2,-3);
             var text=GameplayHUDStyle.Text("Notification",rect,"",24,Vector2.zero,Vector2.one);text.color=Color.white;text.textWrappingMode=TextWrappingModes.Normal;
             var plainTextMaterial=text.fontSharedMaterial;
             text.alignment=TextAlignmentOptions.Center;StyleMinimalText(text);
@@ -190,28 +193,37 @@ public sealed class GameplayInfoPanel : MonoBehaviour
             if(row.root.parent!=parent)row.root.SetParent(parent,false);
             row.root.anchorMin=row.root.anchorMax=pickup?new Vector2(0,1):new Vector2(.5f,0);
             row.root.pivot=pickup?new Vector2(0,1):new Vector2(.5f,0);
-            row.root.anchoredPosition=pickup?new Vector2(0,-itemRows++*48):new Vector2(0,actionHeight+(hasAction?4:0)+messageRows++*48);
-            row.background.enabled=pickup;
-            row.text.color=pickup?PickupInk:Color.white;
-            row.text.fontSharedMaterial=pickup?row.plainTextMaterial:minimalTextMaterial;
-            row.text.fontSizeMax=pickup?24:21;row.text.fontSizeMin=pickup?20:18;
+            // Item results: frameless PNG icon followed by "×n" (e.g. wood icon ×1), sliding in with a small pop.
+            float enter=pickup?Mathf.Clamp01(notice.age/PickupEnter):1;
+            float ease=1-(1-enter)*(1-enter);
+            row.root.anchoredPosition=pickup?new Vector2(-24*(1-ease),-itemRows++*PickupRow):new Vector2(0,actionHeight+(hasAction?4:0)+messageRows++*48);
+            row.background.enabled=false;
+            bool iconOnly=pickup&&notice.icon!=null;
+            row.text.color=pickup?PickupCount:Color.white;
+            row.text.fontSharedMaterial=minimalTextMaterial!=null?minimalTextMaterial:row.plainTextMaterial;
+            row.text.fontSizeMax=pickup?34:21;row.text.fontSizeMin=pickup?26:18;
             row.text.alignment=pickup?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center;
             row.text.textWrappingMode=pickup?TextWrappingModes.NoWrap:TextWrappingModes.Normal;
             row.icon.sprite=notice.icon;row.icon.enabled=notice.icon!=null;
-            row.text.text=pickup?$"{notice.item.itemName} <b>×{notice.amount}</b>":notice.message;
-            float padding=notice.icon!=null?60:16;
-            float pickupWidth=Mathf.Clamp(row.text.GetPreferredValues(row.text.text,width-padding-16,0).x+padding+16,Mathf.Min(280,width),Mathf.Min(400,width));
-            row.root.sizeDelta=new Vector2(pickup?pickupWidth:width,44);
-            row.icon.rectTransform.anchoredPosition=new Vector2(32,0);
-            row.text.rectTransform.offsetMin=new Vector2(padding,4);
-            row.text.rectTransform.offsetMax=new Vector2(-16,-4);
-            row.group.alpha=Mathf.Clamp01((notice.duration-notice.age)/Fade);
+            // Without an icon the name is the only way to tell what was gained, so keep it.
+            row.text.text=!pickup?notice.message:iconOnly?$"<b>×{notice.amount}</b>":$"{notice.item.itemName} <b>×{notice.amount}</b>";
+            float iconSize=pickup?PickupIcon:36;
+            row.icon.rectTransform.sizeDelta=new Vector2(iconSize,iconSize);
+            row.icon.rectTransform.anchoredPosition=new Vector2(pickup?iconSize*.5f:32,0);
+            float pop=pickup?1+.28f*Mathf.Sin(enter*Mathf.PI)*(1-enter*.5f):1;
+            row.icon.rectTransform.localScale=new Vector3(pop,pop,1);
+            float padding=notice.icon!=null?(pickup?iconSize+8:60):16;
+            float pickupWidth=Mathf.Min(row.text.GetPreferredValues(row.text.text,width-padding-16,0).x+padding+8,Mathf.Min(400,width));
+            row.root.sizeDelta=new Vector2(pickup?pickupWidth:width,pickup?PickupRow-4:44);
+            row.text.rectTransform.offsetMin=new Vector2(padding,pickup?0:4);
+            row.text.rectTransform.offsetMax=new Vector2(pickup?0:-16,pickup?0:-4);
+            row.group.alpha=Mathf.Clamp01((notice.duration-notice.age)/Fade)*(pickup?Mathf.Clamp01(enter*2.5f):1);
         }
         float height=actionHeight+messageRows*48+(hasAction&&messageRows>0?4:0);
         dock.sizeDelta=new Vector2(width,Mathf.Max(44,height));
         dock.anchoredPosition=new Vector2(0,ToolsTop()+12);
         dock.gameObject.SetActive(hasAction||messageRows>0);
-        pickupDock.sizeDelta=new Vector2(Mathf.Min(400,width),itemRows*48);
+        pickupDock.sizeDelta=new Vector2(Mathf.Min(400,width),itemRows*PickupRow);
         pickupDock.gameObject.SetActive(itemRows>0);
         AlignPickupResults();
         AlignSideNotice();

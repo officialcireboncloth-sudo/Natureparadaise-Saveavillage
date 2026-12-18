@@ -157,6 +157,8 @@ public sealed class WorldGatherable : MonoBehaviour
                 $"{gameObject.scene.name}:{kind}:{position.x:0.###}:{position.y:0.###}:{position.z:0.###}");
         }
         if (kind == GatherableKind.Grass) NormalizeGrassDrops();
+        // Broken rocks come back after about a month (30-day seasons), not a few days.
+        if (kind == GatherableKind.Rock) { minimumRespawnDays = Mathf.Max(minimumRespawnDays, 28); maximumRespawnDays = Mathf.Max(minimumRespawnDays, Mathf.Max(maximumRespawnDays, 31)); }
         currentDurability = Mathf.Max(1, maximumDurability);
     }
 
@@ -311,7 +313,22 @@ public sealed class WorldGatherable : MonoBehaviour
             else if (drop.item == AnimalCareCatalog.Load()?.fodder)
                 PlacedWorldItem.Spawn(drop.item, amount, transform.position + Vector3.up * 0.35f, Quaternion.identity, false);
             else
-                SpawnLoosePickup(drop.item, amount, transform.position + Vector3.up * 0.35f);
+            {
+                // Straight into the bag with the pickup notification, like wood; only what does not fit is dropped.
+                Inventory inventory = player != null ? player.GetComponent<Inventory>() : null;
+                int added = 0;
+                while (inventory != null && added < amount && inventory.Add(drop.item, 1)) added++;
+                if (added > 0)
+                {
+                    PlayerPickupNotification.ShowItem(inventory, drop.item, added);
+                    QuestEventHub.Publish(QuestObjectiveType.Collect, drop.item.name, added, drop.item);
+                }
+                if (added < amount)
+                {
+                    SpawnLoosePickup(drop.item, amount - added, transform.position + Vector3.up * 0.35f);
+                    if (inventory != null) SaveLoadFeedback.Instance?.ShowMessage("Tas penuh, sisa hasil panen jatuh di tanah");
+                }
+            }
         }
     }
 

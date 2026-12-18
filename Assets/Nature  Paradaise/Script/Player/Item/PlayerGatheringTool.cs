@@ -228,6 +228,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         {
             string treePrompt = AxeLevel < treeTarget.MinimumAxeLevel
                 ? "Level Axe belum cukup"
+                : !treeTarget.GrownEnoughToChop ? "Pohon masih kecil\n<size=17>Bisa ditebang saat sudah sedang/besar</size>"
                 : $"F: Tebang {(treeTarget.IsStump ? "Tunggul" : "Pohon")}\n<size=17>{treeTarget.ChopHitsRemaining(AxeLevel)} pukulan lagi</size>";
             WorldInteractionPrompt.Request(this, treeTarget.transform, treePrompt,
                 Vector3.Distance(transform.position, treeTarget.transform.position), treeTarget.PromptHeight);
@@ -379,6 +380,11 @@ public sealed class PlayerGatheringTool : MonoBehaviour
             SaveLoadFeedback.Instance?.ShowMessage("Level Axe belum cukup");
             return;
         }
+        if (!treeTarget.GrownEnoughToChop)
+        {
+            SaveLoadFeedback.Instance?.ShowMessage("Pohon masih kecil, tunggu sampai tumbuh");
+            return;
+        }
         var pending=treeTarget;
         PlayerToolApproach.For(this).Begin(this,()=>{
             var shape=pending.GetComponent<Collider>();return shape!=null?shape.ClosestPoint(transform.position+Vector3.up*.7f):pending.transform.position;
@@ -389,9 +395,8 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         int level = AxeLevel;
         if(level<pending.MinimumAxeLevel||!SpendStamina(pending.StaminaCostPerHit(level)))return;
         movement?.FaceTowardsInteraction(pending.transform.position);
-        var trunk=pending.GetComponent<Collider>();
-        Vector3 hitPoint=trunk!=null?trunk.ClosestPoint(transform.position+Vector3.up*.7f):pending.transform.position+Vector3.up*.6f;
-        GetComponent<PlayerHeldTools>()?.BeginWorkAction(PlayerToolType.Axe,hitPoint,.95f);
+        Vector3 hitPoint=AxeHitPoint(pending);
+        GetComponent<PlayerHeldTools>()?.BeginWorkAction(PlayerToolType.Axe,hitPoint,.95f,AxeContactTime);
         status?.PulseActivity(PlayerMovementState.ToolAction);
         TriggerAnimation(axeTrigger);
         StartCoroutine(AxeImpactRoutine(pending, level));
@@ -436,19 +441,61 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         EndTimedAction();
     }
 
+    // A faster wind-up and a short freeze as the blade bites give the swing its weight.
+    const float AxeSwingSpeed = 1.3f, AxeHitStop = .07f;
+    float AxeContactTime => axeImpactDelay / AxeSwingSpeed;
+    Animator axeAnimator;
+    float axeAnimatorSpeed = 1f;
+
+    /// <summary>Where the blade bites: into the trunk at chest height, or into the top of a stump.</summary>
+    Vector3 AxeHitPoint(WorldTree tree)
+    {
+        var collider=tree.GetComponent<Collider>();
+        if(collider==null)return tree.transform.position+Vector3.up*(tree.IsStump?.3f:.8f);
+        if(!tree.IsStump)return collider.ClosestPoint(transform.position+Vector3.up*.85f);
+        Bounds b=collider.bounds;
+        Vector3 toPlayer=transform.position-b.center;toPlayer.y=0f;
+        float radius=Mathf.Min(b.extents.x,b.extents.z);
+        Vector3 near=b.center+(toPlayer.sqrMagnitude>.0001f?toPlayer.normalized:Vector3.zero)*radius*.35f;
+        return new Vector3(near.x,b.max.y-.02f,near.z);
+    }
+
+    void SetAxeAnimatorSpeed(float speed)
+    {
+        if(axeAnimator==null)return;
+        axeAnimator.speed=speed;
+    }
+
+    void RestoreAxeAnimator()
+    {
+        if(axeAnimator!=null)axeAnimator.speed=axeAnimatorSpeed;
+        axeAnimator=null;
+    }
+
     IEnumerator AxeImpactRoutine(WorldTree pending, int level)
     {
         BeginTimedAction();
-        if(axeImpactDelay>0f) yield return new WaitForSeconds(axeImpactDelay);
+        RestoreAxeAnimator();
+        axeAnimator=movement!=null?movement.CharacterAnimator:null;
+        if(axeAnimator!=null){axeAnimatorSpeed=axeAnimator.speed;SetAxeAnimatorSpeed(axeAnimatorSpeed*AxeSwingSpeed);}
+        if(AxeContactTime>0f) yield return new WaitForSeconds(AxeContactTime);
+        bool hit=false;
         if(pending!=null && pending.IsAvailable)
         {
-            var collider=pending.GetComponent<Collider>();
-            Vector3 point=collider!=null?collider.ClosestPoint(transform.position+Vector3.up*.75f):pending.transform.position+Vector3.up*.6f;
+            bool stump=pending.IsStump;
+            Vector3 point=AxeHitPoint(pending);
             pending.Chop(level,point);
-            cameraFollow?.AddImpulse(0.07f,0.1f);
+            // Extra chips flying back toward the player and a firmer shake: the blade bites into wood.
+            Vector3 back=transform.position-point;back.y=stump?.6f:.25f;
+            FarmActionEffects.Burst(FarmEffect.Axe,point,back.normalized,.3f,3,false);
+            cameraFollow?.AddImpulse(stump?0.13f:0.15f,0.14f);
             if(treeTarget==pending && !pending.IsAvailable) treeTarget=null;
+            hit=true;
         }
+        if(hit){SetAxeAnimatorSpeed(0f);yield return new WaitForSeconds(AxeHitStop);}
+        SetAxeAnimatorSpeed(axeAnimatorSpeed);
         yield return new WaitForSeconds(Mathf.Max(0f,0.95f-axeImpactDelay));
+        RestoreAxeAnimator();
         EndTimedAction();
     }
 
@@ -471,6 +518,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
     {
         GetComponent<PlayerToolApproach>()?.Cancel(this);
         StopAllCoroutines();
+        RestoreAxeAnimator();
         if(sickleSweep!=null)sickleSweep.Cancel();
         movement?.ReleaseMovementLock(this);
         actionBusy = false;

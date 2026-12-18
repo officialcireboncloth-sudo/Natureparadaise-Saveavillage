@@ -11,31 +11,45 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
   m_Name: Mahi-mahi
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   fishId: fish.mahi_mahi
   item: {fileID: 11400000, guid: 2a92b2414784421bb5f2048043c3530b, type: 2}
   rarity: 2
   waterTypes: 8
   seasons: 15
-  weather: 2047
+  weather: 4095
   startHour: 0
   endHour: 24
   requiredRodLevel: 1
-  encounterWeight: 0.1
-  minimumBiteWait: 2
-  maximumBiteWait: 5
-  hookWindow: 1.2
-  catchZoneSize: 0.31
-  fishMoveSpeed: 0.46
-  progressGainPerSecond: 0.28
-  progressLossPerSecond: 0.14
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: AB-S01
+  homeIsland: AB
+  baseChance: 0.03
+  bestChance: 0.07
+  bestStartHour: 9
+  bestEndHour: 11
+  roamsAllIslands: 0
+  favoriteBait: 2
+  minimumWeightKg: 1.5
+  maximumWeightKg: 25
+  locationText: "Pulau AB \xB7 Selat Laut Lepas A-B"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 3.2
+  maximumBiteWait: 8
+  hookWindow: 1.25
+  catchZoneSize: 0.26
+  fishMoveSpeed: 0.54
+  progressGainPerSecond: 0.24
+  progressLossPerSecond: 0.15
   timeLimit: 24
-  minimumSizeCm: 42
-  maximumSizeCm: 140
-  pondMediumSizeCm: 70
-  pondLargeSizeCm: 112
-  pondJumboSizeCm: 154
+  minimumSizeCm: 43.57467
+  maximumSizeCm: 111.3056
+  pondMediumSizeCm: 63.89395
+  pondLargeSizeCm: 84.213234
+  pondJumboSizeCm: 101.145966
   pondSmallGrowthDays: 7
   pondMediumGrowthDays: 10
   pondLargeGrowthDays: 14
-  minimumCastPower: 0.67

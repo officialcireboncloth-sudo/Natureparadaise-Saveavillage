@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.jadecrest_ribbonfish
   itemName: Jadecrest Ribbonfish
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a03c58bab1f80ba49a3a258d4592b153, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

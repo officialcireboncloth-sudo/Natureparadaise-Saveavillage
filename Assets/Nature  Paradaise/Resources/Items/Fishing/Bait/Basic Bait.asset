@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Basic Bait
   m_EditorClassIdentifier:
   itemId: item.bait_basic
+  inventoryIllustration: {fileID: 21300000, guid: 2b709eb4886e670a798aa79fbceca358, type: 3}
+  icon: {fileID: 21300000, guid: 2b709eb4886e670a798aa79fbceca358, type: 3}
   itemName: Basic Bait Lv.1
   buyPrice: 40
   sellPrice: 8
