@@ -104,6 +104,8 @@ public class ItemSO : ScriptableObject
     public bool isKeyItem;
     [Tooltip("Blokir item ini dari seluruh sistem penjualan meskipun Sell Price lebih dari 0.")]
     public bool isNotSellable;
+    [Tooltip("Bunga langka bisa dijual dengan harga tetap atau diberikan kepada NPC yang memenuhi syarat.")]
+    public bool isRareFlower;
     [Tooltip("Minta konfirmasi sebelum item dimasukkan ke Shipping Bin.")]
     public bool requiresSellConfirmation;
     [Tooltip("Jumlah maksimum dalam satu slot inventory.")]
@@ -262,6 +264,8 @@ public class ItemSO : ScriptableObject
     {
         if (!CanSellAtMarket)
             return 0;
+
+        if (isRareFlower) return Mathf.Max(0, sellPrice);
 
         if (isMutatedCrop && mutationSourceItem != null && mutationSourceItem != this)
             return (int)System.Math.Min(int.MaxValue, 3L * mutationSourceItem.NormalSellPrice(qualityStars, fishSizeCm));

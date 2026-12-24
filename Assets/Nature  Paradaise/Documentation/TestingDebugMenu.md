@@ -14,8 +14,11 @@ Menu menghentikan simulasi dan input gameplay selama terbuka. Tombol yang membuk
 | Bangunan | Preview bangun gratis dari katalog, preview upgrade gratis, relokasi, preview level interior rumah saat berada di dalam rumah |
 | Progres & Aktivitas | Level desa, bypass requirement sesi, debug clues, toko/upgrade dan panel aktivitas yang tersedia di scene, mulai quest |
 | Save / Load | Pemilih slot yang sudah ada; autosave tetap terpisah |
+| Jamur & Bunga Langka | Tanggal aktif per karakter dan pickup tes di dekat player |
 
 Daftar mengikuti data dan komponen aktif yang sudah tersedia. Kolam, toko, aktivitas interior, dan preview rumah muncul dalam konteks scene yang sesuai. Sistem gameplay aslinya tetap memeriksa syarat, kapasitas dan lokasi. Tidak ada hewan contoh scene yang diaktifkan sebagai hewan gratis.
+
+Di Map, buka **F12 > Jamur & Bunga Langka** untuk melihat tanggal dan jam tiap jenis. Pilih satu yang belum dipungut untuk memunculkannya di dekat player, lalu tekan **E** atau tap **Ambil**. Pickup tes melewati jadwal, termasuk kesempatan jamur yang terlewat. Hasil pungutan mengikuti aturan biasa dan ikut tersimpan melalui save game. Jenis yang sudah pernah dipungut tidak bisa diambil lagi dari menu ini.
 
 Bangun gratis Barn/Coop tetap mengikuti proses tukang dan hari kerja. Setelah selesai, PropertySite langsung mendaftarkan AnimalHome serta pintu interior sebelum autosave, tanpa menunggu pemindaian berkala. Load bangunan yang sudah selesai juga memperbaiki komponen kandang yang belum tersimpan; tidak perlu demolish atau membangun ulang. Titik interaksi mengikuti Entrance pada exterior aktif. Pemindai husbandry bertahan ketika scene interior ditutup.
 

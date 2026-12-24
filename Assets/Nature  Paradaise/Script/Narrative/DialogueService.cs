@@ -66,6 +66,38 @@ public sealed class DialogueService : MonoBehaviour
     public event Action ConversationEnded;
     public event Action<string, bool> FlagChanged;
 
+    internal bool CanOfferRareFlower(DialogueSpeakerSO recipient) => RareFlowerProgress.CanReceive(recipient) &&
+        RareFlowerProgress.GetLove(recipient) < RareFlowerProgress.MaximumLove && playerInventory != null &&
+        playerInventory.slots.Exists(slot => slot?.item != null && slot.item.isRareFlower && slot.count > 0);
+
+    internal void OpenRareFlowerGift()
+    {
+        var recipient = CounterpartSpeaker;
+        if (!IsOpen || !CanOfferRareFlower(recipient)) return;
+
+        var inventory = playerInventory;
+        var actor = playerController;
+        var choices = new List<NPCGiftOption>();
+        for (int i = 0; i < inventory.slots.Count; i++)
+        {
+            var slot = inventory.slots[i];
+            if (slot?.item == null || !slot.item.isRareFlower || slot.count <= 0) continue;
+            choices.Add(new NPCGiftOption { item = slot.item, inventorySlot = i,
+                availableCount = slot.count, qualityStars = slot.qualityStars });
+        }
+
+        EndConversation();
+        NPCGiftUI panel = null;
+        panel = NPCGiftUI.Show(recipient, choices, request =>
+        {
+            bool accepted = RareFlowerProgress.TryGive(inventory, request, out string message);
+            panel.CompleteRequest(accepted, message);
+            if (!accepted) return;
+            actor?.PlayHandOverAnimation(false);
+            GameplayInfoPanel.Notify(message);
+        }, actor: actor);
+    }
+
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }

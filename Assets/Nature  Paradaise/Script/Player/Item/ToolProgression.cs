@@ -18,7 +18,7 @@ public static class ToolProgression
         return HasUpgrade(item.equippedTool) ? player?.GetToolLevel(item.equippedTool) ?? 1 : 0;
     }
 
-    public static bool IsForSale(ItemSO item) => item != null && item.sprinklerLevel <= MaxLevel;
+    public static bool IsForSale(ItemSO item) => item != null && !item.isRareFlower && item.sprinklerLevel <= MaxLevel;
 
     public static int HitDamage(int baseDamage, int level) => Mathf.Max(1, baseDamage) * Mathf.Clamp(level, 1, MaxLevel);
 

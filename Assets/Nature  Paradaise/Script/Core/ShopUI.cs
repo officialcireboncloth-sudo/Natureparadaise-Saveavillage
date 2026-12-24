@@ -318,6 +318,7 @@ public class ShopUI : MonoBehaviour
 
     void AddProduct(ItemSO item, bool selling)
     {
+        if (!selling && item != null && item.isRareFlower) return;
         // Catalog dan slot legacy dapat menunjuk item yang sama.
         if (visibleProducts.Exists(product => product.Item == item && product.Selling == selling)) return;
         if (item != null && visibleProducts.Count < 25)

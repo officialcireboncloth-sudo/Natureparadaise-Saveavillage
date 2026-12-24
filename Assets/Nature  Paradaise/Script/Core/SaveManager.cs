@@ -50,6 +50,9 @@ public class SaveManager : MonoBehaviour
         AquariumService.Clear();
         FishPondService.Clear();
         FishCollectionService.Clear();
+        RareMushroomProgress.Clear();
+        RareFlowerProgress.Clear();
+        ScheduledRarePickup.RefreshAfterSaveChange();
         WorldMapService.Instance?.ResetProgress();
     }
 
@@ -147,6 +150,8 @@ public class SaveManager : MonoBehaviour
         public List<GatherableSaveData> gatherables;
         public List<TerrainDetailGrassAreaSaveData> terrainDetailGrass;
         public List<TerrainShellSaveData> terrainShells;
+        public RareMushroomSaveData rareMushrooms;
+        public RareFlowerSaveData rareFlowers;
 
         // ITEM YANG DI-DROP/PLACE DAN KONDISI POHON/TUNGGUL
         public List<PlacedItemSaveData> placedItems;
@@ -477,6 +482,8 @@ public class SaveManager : MonoBehaviour
         data.terrainDetailGrass =
             TerrainDetailGrassManager.CaptureAll();
         data.terrainShells = TerrainShellSpawner.CaptureAll();
+        data.rareMushrooms = RareMushroomProgress.Capture();
+        data.rareFlowers = RareFlowerProgress.Capture();
 
         data.placedItems =
             PlacedWorldItem.CaptureAll();
@@ -736,6 +743,9 @@ public class SaveManager : MonoBehaviour
         TimeManager.Instance.day =
             data.day;
 
+        RareMushroomProgress.Restore(data.rareMushrooms);
+        RareFlowerProgress.Restore(data.rareFlowers);
+        ScheduledRarePickup.RefreshAfterSaveChange();
         SeasonVisualController.RefreshFromCalendar();
 
         WeatherSystem weatherSystem = WeatherSystem.Instance != null
@@ -887,6 +897,7 @@ public class SaveManager : MonoBehaviour
             if (data.hasStatusEffectSlots)
                 playerStatus?.RestoreStatusEffects(data.activeBuffs, data.activeDebuffs);
         }
+        else (playerStatus != null ? playerStatus : playerInv.GetComponent<PlayerStatusSystem>())?.ApplyStaminaTier();
 
         wateringCan.Restore(data.hasWateringCanState ? data.wateringCanWater : wateringCan.MaximumWater);
 

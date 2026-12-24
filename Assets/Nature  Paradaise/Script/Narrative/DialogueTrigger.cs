@@ -28,12 +28,19 @@ public sealed class DialogueTrigger : MonoBehaviour
     void Update()
     {
         if (playerInventory == null) playerInventory = FindFirstObjectByType<Inventory>();
-        if (playerInventory == null || DialogueService.Instance == null || DialogueService.Instance.IsOpen) return;
-        if (!PlayerInteractionTarget.Contains(playerInventory.transform, transform)) return;
+        if (!CanInteract()) return;
 
         float distance = Vector3.Distance(playerInventory.transform.position, transform.position);
-        WorldInteractionPrompt.Request(this, transform, promptText, distance, promptHeight);
-        if (!PlayerInteractionTarget.PressPrompt(this, interactKey)) return;
+        WorldInteractionPrompt.Request(this, transform, promptText, distance, promptHeight, Interact);
+        if (PlayerInteractionTarget.PressPrompt(this, interactKey)) Interact();
+    }
+
+    bool CanInteract() => isActiveAndEnabled && playerInventory != null && DialogueService.Instance != null &&
+        !DialogueService.Instance.IsOpen && PlayerInteractionTarget.Contains(playerInventory.transform, transform);
+
+    void Interact()
+    {
+        if (!CanInteract()) return;
 
         DialogueConversationSO selected = SelectConversation();
         if (selected == null)

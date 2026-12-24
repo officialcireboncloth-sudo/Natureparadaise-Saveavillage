@@ -5,7 +5,7 @@ Sumber: daftar kegiatan dan keputusan berry dari pengguna pada 14 Oktober 2026.
 ## File yang diedit
 
 - StaminaActions.csv: 20 kegiatan. `quantity` adalah jumlah kegiatan/jam game; `stamina_delta` adalah TOTAL pengurangan untuk jumlah tersebut. Nilai negatif berarti stamina berkurang. Contoh mencangkul: quantity=9, stamina_delta=-2. Mengubah nilai ke -4 berarti sembilan kegiatan mengurangi empat stamina. Jangan membaca -2 sebagai biaya per satu kegiatan.
-- StaminaLevels.csv: kapasitas maksimum empat tingkatan: 50, 75, 100, 150. Kolom `skill_requirement` kosong karena ambang skill belum diberikan; kosong bukan nol atau otomatis unlock.
+- StaminaLevels.csv: kapasitas reguler empat tingkatan: 50, 75, 90, 100. Kolom `skill_requirement` kosong karena ambang skill belum diberikan; kosong bukan nol atau otomatis unlock.
 - StaminaBerry.csv: satu berry menaikkan kapasitas maksimum secara permanen ke tingkat berikutnya, tanpa menunggu skill. `tiers_per_berry=1`. Berry bukan makanan pemulih stamina biasa. `current_stamina_refill` belum diisi karena efek pengisian stamina saat ini belum ditentukan. `consume_at_max_tier=FALSE` adalah default agar buah tidak terbuang pada tingkat terakhir.
 - StaminaBerrySources.csv: empat sumber yang diminta: pickup desa, supermarket, reward kebun dan reward desa. Semua memakai item_id yang sama; posisi, harga, jumlah dan syarat reward belum diberikan. Kolom kosong adalah slot data yang belum diisi, bukan nilai gratis/tanpa syarat.
 
@@ -15,13 +15,13 @@ Berlari: -5 untuk satu jam game berlari aktif; jangan mengurangi ketika player d
 
 Memancing memiliki biaya cast terpisah dari hasil: cast -2, lalu berhasil -2 ATAU tidak berhasil -1. Jangan menerapkan kedua biaya hasil pada sesi yang sama.
 
-Tingkatan kapasitas berbeda dari stamina yang sedang tersedia. Berry tidak menunggu syarat skill dan tidak menaikkan melewati 150 pada data sekarang. Semua sumber harus menggunakan item berry yang sama agar perilaku/ikon konsisten.
+Tingkatan kapasitas berbeda dari stamina yang sedang tersedia. Berry menaikkan tier reguler sampai 100 tanpa syarat skill. Semua sumber harus menggunakan item berry yang sama agar perilaku/ikon konsisten.
 
 ## Runtime aktif — 14 Oktober 2026
 
 StaminaBalance membaca tiga CSV pertama melalui TextAsset asli pada Resources/Player/Stamina Balance.asset. Angka CSV berlaku saat memulai Play berikutnya; tidak ada salinan CSV atau biaya Inspector lama yang harus disinkronkan. Menu Nature Paradise → Data CSV → Stamina → Validate Runtime CSV memeriksa data sebelum Play. StaminaBerrySources masih merupakan slot distribusi; berry belum diletakkan di map/toko/reward.
 
-Game baru selalu mulai dengan stamina 50. Skill dan berry memiliki tier tersimpan, dengan kapasitas memakai tier tertinggi: 50/75/100/150. Hook skill: PlayerStatusSystem.SetStaminaSkillTier(tier), tier 0–3; belum ada ambang XP otomatis karena nilainya belum diberikan. Berry menaikkan tier efektif satu tingkat secara permanen, menjaga stamina yang tersedia saat ini (tidak mengisi ulang). Pada 150 berry ditolak tanpa konsumsi. Save lama tanpa data tier dimigrasikan ke tier awal 50; save baru menyimpan tier skill dan berry.
+Game baru selalu mulai dengan stamina 50. Skill dan berry memiliki tier tersimpan, dengan kapasitas memakai tier tertinggi: 50/75/90/100. Hook skill: PlayerStatusSystem.SetStaminaSkillTier(tier), tier 0–3; belum ada ambang XP otomatis karena nilainya belum diberikan. Berry menaikkan tier efektif satu tingkat secara permanen, menjaga stamina yang tersedia saat ini (tidak mengisi ulang). Pada tier reguler tertinggi, berry tidak dikonsumsi. Save lama tanpa data tier dimigrasikan ke tier awal 50; save baru menyimpan tier skill dan berry. Setiap jenis jamur langka memberi bonus permanen sebesar 20% dari batas reguler saat pertama dipungut. Lima jamur menaikkan batas keseluruhan dari 100 ke 200.
 
 Aksi 9x/5x dibagi menjadi biaya pecahan per aksi sukses. Run -5 per satu jam game berlari aktif memakai durasi kalender TimeManager, tidak berkurang ketika diam/menu pause. Pohon/batu menghabiskan total sesuai ukuran, dibagi proporsional damage per pukulan sampai durability habis; tunggul dihitung sebagai resource terpisah. Pilihan Stamina Size di resource bisa Auto/Small/Large. Auto batu memakai durability >1 sebagai besar; Auto pohon memakai profil bernama Small sebagai kecil, lainnya dengan durability >3 sebagai besar. Isi override untuk prefab yang kategorinya berbeda. Sickle dihitung per ayunan; cangkul multi-tile dihitung per tile valid. Modifier cuaca yang sudah ada tetap berlaku di atas biaya dasar CSV.
 

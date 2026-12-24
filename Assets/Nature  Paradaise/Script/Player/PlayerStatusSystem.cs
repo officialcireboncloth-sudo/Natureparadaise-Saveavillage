@@ -149,7 +149,17 @@ public sealed class PlayerStatusSystem : MonoBehaviour
         staminaSkillTier=Mathf.Clamp(skillTier,0,StaminaBalance.Current.TierCount-1);
         staminaBerryTier=Mathf.Clamp(berryTier,0,StaminaBalance.Current.TierCount-1);ApplyStaminaTier();
     }
-    void ApplyStaminaTier() { maxStamina=StaminaBalance.Current.Maximum(StaminaTier);currentStamina=Mathf.Min(currentStamina,maxStamina);NotifyChanged(); }
+    internal float RareMushroomBonusPerItem => StaminaBalance.Current.Maximum(StaminaBalance.Current.TierCount - 1) * .20f;
+
+    float StaminaWithDiscoveries(int tier) =>
+        StaminaBalance.Current.Maximum(tier) + RareMushroomBonusPerItem * RareMushroomProgress.GatheredCount;
+
+    internal void ApplyStaminaTier()
+    {
+        maxStamina = StaminaWithDiscoveries(StaminaTier);
+        currentStamina = Mathf.Min(currentStamina, maxStamina);
+        NotifyChanged();
+    }
 
     public float MaxHealth => maxHealth;
     public float Health => currentHealth;
@@ -193,7 +203,7 @@ public sealed class PlayerStatusSystem : MonoBehaviour
     void Awake()
     {
         maxHealth = Mathf.Max(1f, maxHealth);
-        maxStamina = StaminaBalance.Current.Maximum(0);
+        maxStamina = StaminaWithDiscoveries(0);
         currentStamina = maxStamina;
         maxHunger = Mathf.Max(1f, maxHunger);
         currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);

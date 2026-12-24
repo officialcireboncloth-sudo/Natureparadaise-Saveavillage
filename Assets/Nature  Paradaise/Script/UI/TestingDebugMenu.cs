@@ -14,7 +14,7 @@ public sealed class TestingDebugMenu : MonoBehaviour
     public static TestingDebugMenu Instance { get; private set; }
     public static bool IsOpen => Instance != null && Instance.open;
     public static bool Available => PropertySite.DebugShortcutsEnabled;
-    public static readonly string[] Categories = { "Player", "Item & Tools", "Hewan", "Waktu & Cuaca", "Kebun & Kolam", "Bangunan", "Progres & Aktivitas", "Save / Load", "Gerobak Pasar", "Kesuburan Tanah", "Fishing", "Interior Toko" };
+    public static readonly string[] Categories = { "Player", "Item & Tools", "Hewan", "Waktu & Cuaca", "Kebun & Kolam", "Bangunan", "Progres & Aktivitas", "Save / Load", "Gerobak Pasar", "Kesuburan Tanah", "Fishing", "Interior Toko", "Jamur & Bunga Langka" };
     GameObject canvasObject, overlay, launcher;
     RectTransform rows;
     TMP_Text heading, feedback;
@@ -179,6 +179,7 @@ public sealed class TestingDebugMenu : MonoBehaviour
             case 9: SoilPage();break;
             case 10: FishingPage();break;
             case 11: ShopInteriorsPage();break;
+            case 12: RarePickupsPage();break;
         }
         Canvas.ForceUpdateCanvases(); scroll.verticalNormalizedPosition=1;
     }
@@ -223,6 +224,68 @@ public sealed class TestingDebugMenu : MonoBehaviour
         });
         Note("ON memilih ikan Rare atau Legendary dari pool spot. Syarat kemunculan dilewati dan sampah tidak diundi. Hook dan minigame tetap dimainkan.", 80);
         Note("OFF memakai peluang normal. Pengaturan ini hanya berlaku selama tes dan tidak masuk save.", 62);
+    }
+
+    void RarePickupsPage()
+    {
+        if (SceneTransitionManager.Instance?.IsInsideInterior == true)
+        {
+            Note("Keluar ke Map untuk mengetes jamur dan bunga langka.");
+            return;
+        }
+
+        var pickups = FindObjectsByType<ScheduledRarePickup>(FindObjectsSortMode.None)
+            .Where(spawn => spawn.PickupItem != null && spawn.PickupItem.worldPrefab != null)
+            .OrderBy(spawn => spawn.PickupItem.itemName)
+            .GroupBy(spawn => spawn is RareMushroomSpawn ? "Jamur Langka" : "Bunga Langka")
+            .OrderByDescending(group => group.Key)
+            .ToArray();
+        if (pickups.Length == 0)
+        {
+            Note("Titik jamur dan bunga langka belum tersedia di scene ini. Buka Map utama.");
+            return;
+        }
+
+        Note("Pilih jenis untuk memunculkan pickup di dekat player, lalu tekan E atau tap Ambil. Kalender tetap berjalan seperti biasa. Hasil pungutan ikut tersimpan saat kamu menyimpan game.", 78);
+        foreach (var group in pickups)
+        {
+            Note(group.Key, 36);
+            foreach (var spawn in group)
+            {
+                var terrain = spawn.GetComponentInParent<Terrain>();
+                string island = terrain != null ? " • " + terrain.name.Replace("Terrain_", "Pulau ") : "";
+                string label = $"{spawn.PickupItem.itemName}{island}\n{spawn.DescribeDebugSchedule()}";
+                Action(label, () => SpawnRarePickup(spawn), !spawn.HasBeenCollected);
+            }
+        }
+    }
+
+    void SpawnRarePickup(ScheduledRarePickup spawn)
+    {
+        if (player.HasMovementLockOtherThan(this))
+        {
+            feedback.text = "Selesaikan aksi player sebelum memunculkan pickup tes.";
+            return;
+        }
+
+        Vector3 feet = player.transform.position;
+        Vector3 forward = Vector3.ProjectOnPlane(player.FacingDirection, Vector3.up).normalized;
+        Vector3 point = feet + forward * 1.25f;
+        if (Physics.Raycast(point + Vector3.up * .75f, Vector3.down, out var ground, 1.5f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && ground.normal.y > .65f &&
+            !ground.transform.IsChildOf(player.transform))
+            point = ground.point;
+        else
+            point = feet + forward * .65f;
+
+        if (spawn == null || !spawn.TrySpawnForDebug(point + Vector3.up * .025f))
+        {
+            feedback.text = "Pickup tes tidak tersedia untuk item ini.";
+            return;
+        }
+
+        Close();
+        GameplayInfoPanel.Notify($"{spawn.PickupItem.itemName} muncul di dekatmu.");
     }
 
     void PlayerPage()

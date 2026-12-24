@@ -1,6 +1,8 @@
 # NPC gift UI
 
-UI-only preparation. The panel selects a gift and emits a request; it does not remove inventory, grant relationship points, enforce a calendar, increment weekly totals or write saves. NPC interaction/relationship rules will be connected later.
+The gift panel is connected to rare flowers through dialogue. Mina is enabled by default. Other eligible female NPCs can be enabled with **Accepts Rare Flowers** on their `DialogueSpeakerSO` asset.
+
+With a rare flower in the bag, open the NPC's dialogue and select **Beri Bunga** or press **G**. Giving one flower consumes it and adds 50 percentage points to that NPC's Love Progress, up to 100%. The NPC's progress and each flower's pickup status are stored in the game save.
 
 ## Editable assets
 
@@ -11,7 +13,7 @@ UI-only preparation. The panel selects a gift and emits a request; it does not r
 
 Menus: **Nature Paradise > UI > NPC Gift > Open Editable Prefab**, **Select Image Slots**, and **Preview in Play Mode**. Preview uses existing NPC/item assets and only reports a selected item; it grants no gifts. **Create or Update Editable Prefab** regenerates the layout; keep optional artwork in the theme and item/NPC assets rather than editing generated child image references before a rebuild.
 
-## Connecting the future service
+## Connecting another gift service
 
 End an active dialogue/modal first. Supply `NPCGiftOption` rows containing the original ItemSO, source inventory slot, available stack count, quality and caller-provided eligibility. Rows with a null item or zero count are not shown. Give each source slot its own row to retain quality/source identity.
 
@@ -35,4 +37,4 @@ A/D or arrows choose a gift, Enter requests confirmation, Esc/Batal closes. Clic
 
 Opening locks player movement, pauses the game clock/world, suppresses interaction prompts and hides the regular HUD/map launcher. Closing, disabling or destroying the panel releases its own locks and restores the previous time scale, cursor and map visibility. Existing external pause/movement tokens remain owned by their callers. Normal gameplay keys are blocked while this modal is open.
 
-Validation evidence is recorded in `Documentation/NPCGiftUI-2026-10-16/` outside the Unity Assets folder. No Map/NPC interaction installation or gift gameplay state is added by this task.
+The original panel preview remains available through the Editor menu.

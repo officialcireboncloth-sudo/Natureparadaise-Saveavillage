@@ -18,6 +18,8 @@ public sealed class DialogueSpeakerSO : ScriptableObject
     public string displayName = "NPC";
     [Tooltip("Aktifkan untuk speaker player, agar portrait selalu berada di sisi kiri.")]
     public bool isPlayer;
+    [Tooltip("Aktifkan untuk NPC perempuan yang dapat menerima bunga langka dan menyimpan Love Progress.")]
+    public bool acceptsRareFlowers;
     [Tooltip("Portrait NPC untuk panel dialog. Boleh kosong.")] public Sprite portrait;
     [Tooltip("Preset wajah per ekspresi. Preset kosong memakai portrait netral.")]
     public List<DialogueExpressionPortrait> expressions = new();

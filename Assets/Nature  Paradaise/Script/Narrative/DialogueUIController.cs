@@ -22,6 +22,7 @@ public sealed class DialogueUIController : MonoBehaviour
     GameObject runtimeCanvas, playerFallback, npcFallback;
     CanvasScaler scaler;
     TMP_Text roleText, hintText;
+    Button rareFlowerButton;
     ScrollRect scroll, bodyScroll;
     RectTransform safeArea, playerFrame, npcFrame, bodyViewport;
     Image playerPortrait;
@@ -60,6 +61,11 @@ public sealed class DialogueUIController : MonoBehaviour
 #endif
         if (GameplayInput.ConsumedThisFrame) return;
         if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
+        if (rareFlowerButton.gameObject.activeSelf && Input.GetKeyDown(KeyCode.G))
+        {
+            boundService.OpenRareFlowerGift();
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) FocusChoice(focusedChoice - 1);
         if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow)) FocusChoice(focusedChoice + 1);
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Confirm();
@@ -166,6 +172,8 @@ public sealed class DialogueUIController : MonoBehaviour
         scroll = viewport.gameObject.AddComponent<ScrollRect>(); scroll.horizontal = false; scroll.viewport = viewport; scroll.movementType = ScrollRect.MovementType.Clamped;
         choicesRoot = Rect("Choices", viewport, 0, 1, 1, 1); choicesRoot.pivot = new(.5f, 1); scroll.content = choicesRoot;
         continueButton = Button(panelRoot.transform, "Lanjut  >", .79f, .035f, .965f, .22f, Continue);
+        rareFlowerButton = Button(panelRoot.transform, Application.isMobilePlatform ? "Beri Bunga" : "Beri Bunga [G]",
+            .565f, .035f, .775f, .22f, () => boundService?.OpenRareFlowerGift());
         hintText = Text(panelRoot.transform, "", 18, .04f, .055f, .77f, .19f);
         hintText.color = new(.37f, .41f, .31f, 1);
         Button(safeArea, "Tutup", .88f, .92f, .97f, .985f, Close);
@@ -209,10 +217,19 @@ public sealed class DialogueUIController : MonoBehaviour
         PaintPortrait(portraitImage, npcFallback, npc, npcEmotion, !playerSpeaking);
         npcFrame.gameObject.SetActive(npc != null);
         speakerNameText.text = speaker != null ? speaker.displayName : "";
-        roleText.text = speaker != null ? speaker.roleDescription : "";
+        string role = speaker != null ? speaker.roleDescription : "";
+        if (RareFlowerProgress.CanReceive(npc))
+        {
+            string love = $"Love Progress {RareFlowerProgress.GetLove(npc)}%";
+            role = string.IsNullOrWhiteSpace(role) ? love : $"{role}  •  {love}";
+        }
+        roleText.text = role;
         bodyText.text = node.text;
         int count = boundService.VisibleChoices.Count;
         continueButton.gameObject.SetActive(count == 0); choicesRoot.parent.gameObject.SetActive(count > 0);
+        bool canGiveFlower = boundService.CanOfferRareFlower(npc);
+        rareFlowerButton.gameObject.SetActive(canGiveFlower);
+        hintText.rectTransform.anchorMax = new Vector2(canGiveFlower ? .55f : .77f, .19f);
         bodyViewport.anchorMin = new(.04f, .28f); bodyViewport.anchorMax = new(count > 0 ? .63f : .96f, .81f);
         hintText.text = Application.isMobilePlatform ? (count > 0 ? "Pilih jawaban" : "Ketuk Lanjut untuk meneruskan")
             : (count > 0 ? "W / S  Pilih    Enter  Konfirmasi    Esc  Tutup" : "E / Enter  Lanjut    Esc  Tutup");

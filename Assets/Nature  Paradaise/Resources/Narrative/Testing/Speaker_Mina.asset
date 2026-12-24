@@ -15,6 +15,7 @@ MonoBehaviour:
   speakerId: npc.mina.test
   displayName: Mina
   isPlayer: 0
+  acceptsRareFlowers: 1
   portrait: {fileID: 8266057451311152654, guid: c89526fab71898b4d820b9088e7a3d91, type: 3}
   expressions:
   - expression: 0

@@ -170,6 +170,13 @@ public sealed class WorldItemPickup : MonoBehaviour
         RebuildPickupHint();
     }
 
+    internal void SetDiscoveryClue(bool visible)
+    {
+        if (showPickupHint == visible) return;
+        showPickupHint = visible;
+        RebuildPickupHint();
+    }
+
     void Update()
     {
         if (pickupInProgress) return;
@@ -196,9 +203,10 @@ public sealed class WorldItemPickup : MonoBehaviour
         WorldInteractionPrompt.Request(
             this,
             transform,
-            $"{pickupKey} - Ambil {item?.itemName ?? "item"}",
+            Application.isMobilePlatform ? $"Ambil {item?.itemName ?? "item"}" : $"{pickupKey} - Ambil {item?.itemName ?? "item"}",
             distance,
-            promptHeight
+            promptHeight,
+            () => TryPickup()
         );
 
         if (PlayerInteractionTarget.PressPrompt(this, pickupKey))
