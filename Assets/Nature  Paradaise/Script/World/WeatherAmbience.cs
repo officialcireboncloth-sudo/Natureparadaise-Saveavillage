@@ -87,7 +87,8 @@ public sealed class WeatherAmbience : MonoBehaviour
         if (hour >= 19.5f || hour < 4.5f)
         {
             if (w == WeatherType.Cloudy) return Kind.None;
-            rate = 3.2f * scale; return Kind.Fireflies;
+            // In the haunted swamp and forest only a few pale wisps are left.
+            rate = Mathf.Lerp(3.2f, 1.1f, SpookyMood.Zone) * scale; return Kind.Fireflies;
         }
         if (hour >= 7f && hour < 17.5f)
         {
@@ -102,7 +103,7 @@ public sealed class WeatherAmbience : MonoBehaviour
         float angle = Range(0, Mathf.PI * 2), radius = Mathf.Sqrt(Range(.04f, 1)) * 9f;
         bool firefly = kind == Kind.Fireflies;
         Vector3 position = around + new Vector3(Mathf.Cos(angle) * radius, firefly ? Range(.3f, 1.6f) : Range(.5f, 2.6f), Mathf.Sin(angle) * radius);
-        Color tint = firefly ? new Color(.82f, 1f, .45f, .95f) : new Color(1f, .97f, .84f, .55f);
+        Color tint = firefly ? Color.Lerp(new Color(.82f, 1f, .45f, .95f), new Color(.5f, .95f, .9f, .8f), SpookyMood.Zone) : new Color(1f, .97f, .84f, .55f);
         motes.Emit(new ParticleSystem.EmitParams
         {
             position = position,

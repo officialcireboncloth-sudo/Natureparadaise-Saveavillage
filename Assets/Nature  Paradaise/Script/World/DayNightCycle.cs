@@ -425,6 +425,19 @@ public sealed class DayNightCycle : MonoBehaviour
         RenderSettings.ambientGroundColor = MaxColor(RenderSettings.ambientGroundColor, nightVisibilityFloor * .45f * (1 - daylight));
         ambient = RenderSettings.ambientSkyColor;
         RenderSettings.reflectionIntensity = Mathf.Lerp(nightReflectionIntensity, dayReflectionIntensity, daylight);
+        // The swamp of the wild island sinks below the usual readable night floor. Before the lightning,
+        // so a flash still lights up the whole scene.
+        float spooky = SpookyMood.Darkness;
+        if (spooky > 0f)
+        {
+            Color sink = Color.Lerp(Color.white, new Color(.6f, .74f, .74f), spooky);
+            sun.intensity *= Mathf.Lerp(1f, .7f, spooky);
+            RenderSettings.ambientSkyColor *= sink;
+            RenderSettings.ambientEquatorColor *= sink;
+            RenderSettings.ambientGroundColor *= sink;
+            RenderSettings.reflectionIntensity *= Mathf.Lerp(1f, .5f, spooky);
+            ambient = RenderSettings.ambientSkyColor;
+        }
         float lightning=WeatherSystem.Instance!=null?WeatherSystem.Instance.CurrentLightningFlash:0;
         if(lightning>0)
         {

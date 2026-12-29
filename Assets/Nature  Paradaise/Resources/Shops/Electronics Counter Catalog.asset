@@ -16,11 +16,12 @@ MonoBehaviour:
   displayName: TOKO ELEKTRONIK
   theme: {fileID: 11400000, guid: be74e25789ca9394c8b7c618ef39af5a, type: 2}
   tabs:
-  - title: Sprinkler
+  - title: Alat Elektronik
     background: {fileID: 0}
     sellInventory: 0
     items:
     - {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000065, type: 2}
     - {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000066, type: 2}
+    - {fileID: 11400000, guid: 8f8b3bd6486ccf841a45756f2ed7761a, type: 2}
     animals: []
   priceOverrides: []

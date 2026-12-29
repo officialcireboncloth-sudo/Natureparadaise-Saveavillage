@@ -262,6 +262,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             PlayerToolType.Shears => "Dekati domba lalu G: cukur bulu",
             PlayerToolType.Milker => "Dekati sapi/kambing lalu F / G: perah susu",
             PlayerToolType.Pitchfork => "E / tap: serok kotoran · 1 detik → Compost x1",
+            PlayerToolType.Flashlight => Flashlight.SwitchedOn ? "F: matikan senter" : "F: nyalakan senter",
             _ when item != null && item.IsAnimalMedicine => "Dekati hewan sakit lalu tekan F: Give Medicine",
             _ when item != null && item.IsFishingBait =>
                 fishingSystem != null && fishingSystem.EquippedBait == item

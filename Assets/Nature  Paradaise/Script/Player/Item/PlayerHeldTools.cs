@@ -212,6 +212,18 @@ public sealed class PlayerHeldTools : MonoBehaviour
     void PoseTool(Transform tool,PlayerToolVisualCatalog.Entry entry,bool usingTool,Vector3 target)
     {
         SnapToGrip(tool,entry,!usingTool);
+        if(entry.tool==PlayerToolType.Flashlight)
+        {
+            // Held out in front at waist height, pointing where the beam goes, whatever the arm animation does.
+            if(rightArm==null || rightForearm==null)return;
+            Quaternion aim=Quaternion.LookRotation(Flashlight.BeamDirection(transform),Vector3.up);
+            Quaternion wrist=aim*Quaternion.Inverse(Quaternion.Euler(entry.handEuler));
+            float arm=Vector3.Distance(rightArm.position,rightForearm.position)+Vector3.Distance(rightForearm.position,rightHand.position);
+            Vector3 hold=rightArm.position+(transform.forward*.8f-transform.up*.6f).normalized*arm*.8f;
+            SolveArm(rightArm,rightForearm,rightHand,hold,wrist);
+            tool.SetPositionAndRotation(rightHand.position+rightHand.rotation*(rightPalmOffset+entry.handPosition),aim);
+            return;
+        }
         if(entry.tool==PlayerToolType.Milker)
         {
             var care=AnimalController.CurrentCareAction;

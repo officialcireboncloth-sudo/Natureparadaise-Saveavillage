@@ -17,7 +17,8 @@ public enum PlayerToolType
     CropBooster,
     Shears,
     Pitchfork,
-    Milker
+    Milker,
+    Flashlight
 }
 
 [DisallowMultipleComponent]
@@ -159,6 +160,7 @@ public sealed class PlayerToolHotbar : MonoBehaviour
             PlayerToolType.Shears => "Shears",
             PlayerToolType.Pitchfork => "Garpu",
             PlayerToolType.Milker => "Milker",
+            PlayerToolType.Flashlight => "Senter",
             _ => "Tangan Kosong"
         };
     }
