@@ -164,6 +164,10 @@ public sealed class FishSpecies
     public int RequiredRodLevel { get; set; }
     public float MinSizeCm { get; set; }
     public float MaxSizeCm { get; set; }
+    /// <summary>Bait item the fish only bites on (legendary fish); empty = any bait.</summary>
+    public string RequiredBaitId { get; set; } = "";
+    /// <summary>Fishing spot id such as "pulau-b-muara" where the fish lives; empty = anywhere in its water.</summary>
+    public string RequiredSpotId { get; set; } = "";
 }
 
 public sealed class GameRelease

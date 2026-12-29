@@ -219,6 +219,7 @@ public sealed class DialogueService : MonoBehaviour
                     }
                     break;
                 case DialogueCommandType.AddGold: ScoreManager.Instance?.AddPoints(command.goldAmount, "dialogue_gold"); break;
+                case DialogueCommandType.SendMail: MailService.Send(command.mail); break;
                 case DialogueCommandType.HealPlayer:
                     playerController?.GetComponent<PlayerStatusSystem>()?.Heal(Mathf.Max(0, command.amount));
                     break;

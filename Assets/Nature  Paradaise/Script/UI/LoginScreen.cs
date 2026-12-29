@@ -8,25 +8,31 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Online-only gate shown over the main menu: login or register, then download the cloud saves.
-/// The menu underneath stays blocked until <see cref="IsReady"/>. Built entirely in code, so it
-/// needs no prefab and keeps a readable fallback without art.
+/// Online-only gate shown over the main menu: sign in with Google or with username and password (or register),
+/// then download the cloud saves. The menu underneath stays blocked until <see cref="IsReady"/>.
+/// Built in code in the Nature Connect look (cream paper, no outlines, Noto Sans), so it needs no prefab.
 /// </summary>
 public sealed class LoginScreen : MonoBehaviour
 {
     enum Mode { Login, Register }
 
-    static readonly Color ErrorColor = new(1f, .55f, .5f);
+    const float CardWidth = 600f, Pad = 50f, FieldHeight = 58f, FieldGap = 14f;
     static readonly Regex UsernamePattern = new("^[A-Za-z0-9_]{3,20}$");
 
     Action onReady;
     Mode mode = Mode.Login;
-    bool busy, remember = true, offlineEditor;
+    bool busy, remember = true, offlineEditor, googleWaiting, googleCancel;
+    /// <summary>Download link when this game version is too old to play online; then the card only offers the update.</summary>
+    string updateUrl, updateMessage;
 
+    RectTransform canvasRect, cardRect, content;
     GameObject backdrop, card, badge;
-    TMP_Text heading, status, rememberLabel, switchLabel, badgeText, serverLabel;
+    TMP_Text badgeText, status;
     TMP_InputField loginField, emailField, passwordField, confirmField;
-    Button primary, switchButton, rememberButton, offlineButton;
+    ConnectStyle.ButtonParts primary, google, switchLink;
+    Button rememberButton, offlineButton;
+    MainMenuRoundedImage rememberBox;
+    GameObject rememberCheck;
     readonly List<TMP_InputField> tabOrder = new();
 
     public static bool IsReady => OnlineSession.IsSignedIn && CloudSaveStore.Active != null;
@@ -50,6 +56,7 @@ public sealed class LoginScreen : MonoBehaviour
     async void Start()
     {
         if (IsReady) { Enter(); return; }
+        ShowForm(Mode.Login, null, false);
         if (!await VersionAllowed() || this == null) return;
 
         string ended = OnlineSession.PendingSignOutMessage;
@@ -67,7 +74,7 @@ public sealed class LoginScreen : MonoBehaviour
 
     void Update()
     {
-        if (busy || card == null || !card.activeSelf) return;
+        if (busy || card == null || !card.activeSelf || tabOrder.Count == 0) return;
         if (Input.GetKeyDown(KeyCode.Tab)) FocusNext(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? -1 : 1);
         else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Submit();
     }
@@ -76,14 +83,11 @@ public sealed class LoginScreen : MonoBehaviour
 
     [Serializable] sealed class VersionCheckDto { public string minimumVersion, latestVersion, downloadUrl; public bool updateRequired, updateAvailable; }
 
-    /// <summary>Download link when this game version is too old to play online; then the form only offers the update.</summary>
-    string updateUrl;
-
     /// <summary>
     /// Asks the server whether this build may still play. A server that cannot be reached is not treated
     /// as "outdated": the login itself will then report the connection problem.
     /// </summary>
-    async System.Threading.Tasks.Task<bool> VersionAllowed()
+    async Task<bool> VersionAllowed()
     {
         SetBusy("Memeriksa versi game…");
         var response = await ApiClient.Send("GET", $"/api/game/version-check?version={UnityEngine.Networking.UnityWebRequest.EscapeURL(Application.version)}&platform=windows");
@@ -92,12 +96,8 @@ public sealed class LoginScreen : MonoBehaviour
         if (!check.updateRequired) return true;
 
         updateUrl = string.IsNullOrEmpty(check.downloadUrl) ? OnlineConfig.BaseUrl + "/#/download" : check.downloadUrl;
-        ShowForm(Mode.Login, $"Versi game {Application.version} sudah tidak didukung. Unduh versi {check.latestVersion ?? check.minimumVersion} untuk bermain online.", true);
-        heading.text = "Perlu Update";
-        foreach (var field in new[] { loginField, emailField, passwordField, confirmField }) field.gameObject.SetActive(false);
-        rememberButton.gameObject.SetActive(false);
-        switchButton.gameObject.SetActive(false);
-        primary.GetComponentInChildren<TMP_Text>().text = "Unduh versi terbaru";
+        updateMessage = $"Versi game {Application.version} sudah tidak didukung. Unduh versi {check.latestVersion ?? check.minimumVersion} untuk bermain online.";
+        ShowForm(Mode.Login, updateMessage, true);
         return false;
     }
 
@@ -125,7 +125,29 @@ public sealed class LoginScreen : MonoBehaviour
 
         if (this == null) return;
         if (!response.Ok) { ShowForm(mode, response.Message, true); return; }
-        passwordField.text = confirmField.text = "";
+        passwordField.text = "";
+        if (confirmField != null) confirmField.text = "";
+        await DownloadSavesThenEnter();
+    }
+
+    /// <summary>Opens Google's sign-in page in the browser and waits for it; "Batal" stops the wait.</summary>
+    async void SignInWithGoogle()
+    {
+        if (busy || updateUrl != null) return;
+        googleWaiting = true; googleCancel = false;
+        SetBusy("Selesaikan login di browser yang terbuka…");
+        SetLink("Batal", true);
+
+        var response = await OnlineSession.GoogleSignIn(remember, () => googleCancel || this == null);
+        googleWaiting = false;
+        if (this == null) return;
+        if (!response.Ok)
+        {
+            if (googleCancel) ShowForm(mode, "Login Google dibatalkan.", false);
+            else if (response.ErrorCode == "google_disabled") ShowForm(mode, "Login dengan Google belum diaktifkan di server. Pakai username dan password dulu.", true);
+            else ShowForm(mode, response.Message, true);
+            return;
+        }
         await DownloadSavesThenEnter();
     }
 
@@ -186,6 +208,13 @@ public sealed class LoginScreen : MonoBehaviour
         Enter();
     }
 
+    void LinkClicked()
+    {
+        if (googleWaiting) { googleCancel = true; ShowStatus("Membatalkan…", false); return; }
+        if (busy) return;
+        ShowForm(mode == Mode.Login ? Mode.Register : Mode.Login, null, false);
+    }
+
     static string ValidateRegistration(string username, string email, string password, string confirm)
     {
         if (!UsernamePattern.IsMatch(username)) return "Username 3-20 karakter: huruf, angka, atau garis bawah (_).";
@@ -201,39 +230,25 @@ public sealed class LoginScreen : MonoBehaviour
 
     // ---------- View state ----------
 
+    /// <summary>Rebuilds the card for <paramref name="value"/> (or the update notice), keeping the typed username.</summary>
     void ShowForm(Mode value, string message, bool isError)
     {
         busy = false;
         mode = value;
-        bool register = mode == Mode.Register;
         SetGateVisible(true);
-
-        heading.text = register ? "Buat Akun Baru" : "Masuk ke Nature Paradise";
-        SetPlaceholder(loginField, register ? "Username" : "Username atau email");
-        emailField.gameObject.SetActive(register);
-        confirmField.gameObject.SetActive(register);
-        PlaceRow(loginField, .74f);
-        if (register) { PlaceRow(emailField, .64f); PlaceRow(passwordField, .54f); PlaceRow(confirmField, .44f); }
-        else PlaceRow(passwordField, .62f);
-        primary.GetComponentInChildren<TMP_Text>().text = register ? "Daftar" : "Masuk";
-        switchLabel.text = register ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
-        rememberLabel.text = remember ? "[x] Ingat saya di perangkat ini" : "[  ] Ingat saya di perangkat ini";
+        string keepLogin = loginField != null ? loginField.text : "";
+        BuildCard();
+        if (loginField != null) loginField.text = keepLogin;
         SetInteractable(true);
-
-        tabOrder.Clear();
-        tabOrder.Add(loginField);
-        if (register) tabOrder.Add(emailField);
-        tabOrder.Add(passwordField);
-        if (register) tabOrder.Add(confirmField);
-
         ShowStatus(message, isError);
-        Focus(loginField);
+        if (loginField != null) Focus(loginField);
     }
 
     void SetBusy(string message)
     {
         busy = true;
         SetGateVisible(true);
+        if (content == null) BuildCard();
         SetInteractable(false);
         ShowStatus(message, false);
     }
@@ -243,21 +258,36 @@ public sealed class LoginScreen : MonoBehaviour
     {
         backdrop.SetActive(gate);
         card.SetActive(gate);
-        if (offlineButton != null) offlineButton.gameObject.SetActive(gate);
+        if (offlineButton != null) offlineButton.transform.parent.gameObject.SetActive(gate);
         badge.SetActive(!gate);
     }
 
     void SetInteractable(bool value)
     {
-        foreach (var field in new[] { loginField, emailField, passwordField, confirmField }) field.interactable = value;
-        foreach (var button in new[] { primary, switchButton, rememberButton, offlineButton })
-            if (button != null) button.interactable = value;
+        foreach (var field in new[] { loginField, emailField, passwordField, confirmField })
+            if (field != null) field.interactable = value;
+        foreach (var parts in new[] { primary, google, switchLink })
+            if (parts != null) parts.button.interactable = value;
+        if (rememberButton != null) rememberButton.interactable = value;
+        if (offlineButton != null) offlineButton.interactable = value;
+        if (value) SetLink(LinkText(), true);
+    }
+
+    string LinkText() => updateUrl != null ? "" : mode == Mode.Register ? "Sudah punya akun? <b>Masuk</b>" : "Belum punya akun? <b>Daftar</b>";
+
+    void SetLink(string text, bool interactable)
+    {
+        if (switchLink == null) return;
+        switchLink.label.text = text;
+        switchLink.button.interactable = interactable;
+        switchLink.rect.gameObject.SetActive(!string.IsNullOrEmpty(text));
     }
 
     void ShowStatus(string message, bool isError)
     {
+        if (status == null) return;
         status.text = message ?? "";
-        status.color = isError ? ErrorColor : GameplayHUDStyle.Muted;
+        status.color = isError ? ConnectStyle.Red : ConnectStyle.Muted;
     }
 
     void FocusNext(int direction)
@@ -272,95 +302,212 @@ public sealed class LoginScreen : MonoBehaviour
         field.ActivateInputField();
     }
 
-    static void SetPlaceholder(TMP_InputField field, string value) => ((TMP_Text)field.placeholder).text = value;
+    void ToggleRemember()
+    {
+        remember = !remember;
+        PaintRemember();
+    }
 
+    void PaintRemember()
+    {
+        if (rememberBox == null) return;
+        rememberBox.color = remember ? ConnectStyle.Green : ConnectStyle.Line;
+        rememberCheck.SetActive(remember);
+    }
+
+#if UNITY_EDITOR
+    /// <summary>Capture test only: 0 login, 1 register with an error, 2 waiting for Google in the browser.</summary>
+    public void EditorPreview(int page)
+    {
+        updateUrl = null;
+        googleWaiting = false;
+        if (page == 1) { ShowForm(Mode.Register, "Format email tidak valid.", true); return; }
+        ShowForm(Mode.Login, null, false);
+        if (page == 2) { googleWaiting = true; SetBusy("Selesaikan login di browser yang terbuka…"); SetLink("Batal", true); }
+    }
+
+#endif
     // ---------- Construction ----------
 
     void Build()
     {
-        var canvasObject = new GameObject("Login Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasObject.transform.SetParent(transform, false);
-        var canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 500;
-        var scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = .5f;
-        Transform root = canvasObject.transform;
+        var canvas = ConnectStyle.Canvas(transform, "Login Canvas", 500);
+        canvasRect = (RectTransform)canvas.transform;
+        if (EventSystem.current == null) new GameObject("EventSystem_Login", typeof(EventSystem), typeof(StandaloneInputModule));
 
         // The backdrop swallows clicks so the main menu underneath cannot be used before login.
-        var backdropRect = GameplayHUDStyle.Rect("Backdrop", root, Vector2.zero, Vector2.one);
-        var backdropImage = backdropRect.gameObject.AddComponent<Image>();
-        backdropImage.color = new Color(.03f, .07f, .08f, .72f);
-        backdrop = backdropRect.gameObject;
+        var dim = ConnectStyle.Stretch("Backdrop", canvasRect);
+        ConnectStyle.Fill(dim, new Color(.05f, .08f, .04f, .72f), 0).raycastTarget = true;
+        backdrop = dim.gameObject;
 
-        var cardImage = CommerceUIStyle.Panel("Login Card", root, .34f, .13f, .32f, .74f, CommerceUIStyle.Ink);
-        cardImage.raycastTarget = true;
-        card = cardImage.gameObject;
-        Transform c = card.transform;
-
-        heading = CommerceUIStyle.Label("Heading", c, "", 34, .07f, .87f, .86f, .09f, true);
-        heading.alignment = TextAlignmentOptions.Center;
-
-        loginField = InputField(c, "Username atau email", false);
-        emailField = InputField(c, "Email", false);
-        passwordField = InputField(c, "Password", true);
-        confirmField = InputField(c, "Ulangi password", true);
-
-        rememberButton = CommerceUIStyle.Button("Remember", c, "", .07f, .37f, .86f, .065f);
-        rememberLabel = rememberButton.GetComponentInChildren<TMP_Text>();
-        rememberLabel.fontSize = rememberLabel.fontSizeMax = 19;
-        rememberLabel.alignment = TextAlignmentOptions.MidlineLeft;
-        rememberButton.GetComponent<Image>().color = Color.clear;
-        rememberButton.onClick.AddListener(() =>
-        {
-            remember = !remember;
-            rememberLabel.text = remember ? "[x] Ingat saya di perangkat ini" : "[  ] Ingat saya di perangkat ini";
-        });
-
-        status = CommerceUIStyle.Label("Status", c, "", 19, .07f, .27f, .86f, .09f);
-        status.alignment = TextAlignmentOptions.Center;
-        status.textWrappingMode = TextWrappingModes.Normal;
-
-        primary = CommerceUIStyle.Button("Primary", c, "Masuk", .07f, .17f, .86f, .085f, true);
-        primary.onClick.AddListener(Submit);
-
-        switchButton = CommerceUIStyle.Button("Switch Mode", c, "", .07f, .09f, .86f, .065f);
-        switchLabel = switchButton.GetComponentInChildren<TMP_Text>();
-        switchLabel.fontSize = switchLabel.fontSizeMax = 19;
-        switchLabel.color = CommerceUIStyle.Gold;
-        switchButton.GetComponent<Image>().color = Color.clear;
-        switchButton.onClick.AddListener(() => ShowForm(mode == Mode.Login ? Mode.Register : Mode.Login, null, false));
-
-        serverLabel = CommerceUIStyle.Label("Server", c, "Server: " + OnlineConfig.BaseUrl, 15, .07f, .02f, .86f, .05f);
-        serverLabel.color = GameplayHUDStyle.Muted;
-        serverLabel.alignment = TextAlignmentOptions.Center;
+        cardRect = GameplayHUDStyle.Rect("Login Card", canvasRect, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
+        cardRect.pivot = new Vector2(.5f, .5f);
+        var shadow = ConnectStyle.Stretch("Shadow", cardRect);
+        shadow.offsetMin = new Vector2(-4, -14); shadow.offsetMax = new Vector2(4, -2);
+        ConnectStyle.Fill(shadow, new Color(.03f, .06f, .02f, .30f), 36);
+        ConnectStyle.Fill(ConnectStyle.Stretch("Body", cardRect), ConnectStyle.Paper, 32).raycastTarget = true;
+        card = cardRect.gameObject;
 
 #if UNITY_EDITOR
         // Lets developers test the menu without the server; builds never get this button.
-        offlineButton = CommerceUIStyle.Button("Offline Editor", root, "Main offline (khusus Editor)", .02f, .02f, .2f, .06f);
+        var corner = GameplayHUDStyle.Rect("Offline Editor", canvasRect, Vector2.zero, Vector2.zero);
+        corner.pivot = Vector2.zero; corner.sizeDelta = new Vector2(360, 50); corner.anchoredPosition = new Vector2(24, 24);
+        var offline = ConnectStyle.Button("Offline", corner, 0, 0, 360, 50, "Main offline (khusus Editor)", ConnectStyle.Tone.Plain, fontSize: 18, radius: 25, serif: false);
+        offlineButton = offline.button;
         offlineButton.onClick.AddListener(PlayOfflineInEditor);
 #endif
 
-        var badgePanel = CommerceUIStyle.Panel("Account Badge", root, .70f, .925f, .285f, .06f, CommerceUIStyle.Ink);
-        badge = badgePanel.gameObject;
-        badgeText = CommerceUIStyle.Label("Account", badge.transform, "", 19, .04f, .1f, .64f, .8f);
-        badgeText.richText = true;
-        var signOut = CommerceUIStyle.Button("Sign Out", badge.transform, "Keluar", .70f, .14f, .27f, .72f);
-        signOut.onClick.AddListener(SignOut);
+        // Account pill, top right, once signed in.
+        var pill = GameplayHUDStyle.Rect("Account Badge", canvasRect, new Vector2(1, 1), new Vector2(1, 1));
+        pill.pivot = new Vector2(1, 1); pill.sizeDelta = new Vector2(540, 60); pill.anchoredPosition = new Vector2(-24, -20);
+        var pillShadow = ConnectStyle.Stretch("Shadow", pill);
+        pillShadow.offsetMin = new Vector2(-2, -6); pillShadow.offsetMax = new Vector2(2, -1);
+        ConnectStyle.Fill(pillShadow, new Color(.03f, .06f, .02f, .25f), 30);
+        ConnectStyle.Fill(ConnectStyle.Stretch("Body", pill), ConnectStyle.Paper, 30).raycastTarget = true;
+        ConnectStyle.Icon(pill, "dock_profil", MainMenuIcon.Kind.Person, ConnectStyle.GreenDeep, 20, 17, 26);
+        badgeText = ConnectStyle.Label("Account", pill, "", 18, 56, 0, 330, 60, ConnectStyle.Ink);
+        var signOut = ConnectStyle.Button("Sign Out", pill, 540 - 134, 10, 120, 40, "Keluar", ConnectStyle.Tone.Soft, fontSize: 18, radius: 20);
+        signOut.button.onClick.AddListener(SignOut);
+        badge = pill.gameObject;
         badge.SetActive(false);
-
-        ShowStatus(null, false);
     }
 
-    /// <summary>Places a field on the card; rows are laid out per mode so login has no empty gaps.</summary>
-    static void PlaceRow(TMP_InputField field, float y)
+    /// <summary>Lays out the card for the current mode; every control is rebuilt so no row leaves a gap.</summary>
+    void BuildCard()
     {
-        var rect = (RectTransform)field.transform;
-        rect.anchorMin = new Vector2(.07f, y);
-        rect.anchorMax = new Vector2(.93f, y + .08f);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        if (content != null) Destroy(content.gameObject);
+        content = ConnectStyle.Stretch("Content", cardRect);
+        loginField = emailField = passwordField = confirmField = null;
+        primary = google = switchLink = null;
+        rememberButton = null; rememberBox = null; rememberCheck = null;
+        tabOrder.Clear();
+
+        bool register = mode == Mode.Register, update = updateUrl != null;
+        float w = CardWidth - Pad * 2, y = 34;
+
+        // Brand line: leaf + "Nature Paradise".
+        var brand = ConnectStyle.Label("Brand", content, "Nature Paradise", 17, 0, y, 10, 26, ConnectStyle.GreenDeep, true);
+        brand.enableAutoSizing = false;
+        float brandWidth = brand.GetPreferredValues("Nature Paradise").x + 8;
+        float brandX = (CardWidth - brandWidth - 26) * .5f;
+        ConnectStyle.Icon(content, "daun_kecil", MainMenuIcon.Kind.Leaf, ConnectStyle.Green, brandX, y + 3, 20);
+        brand.rectTransform.sizeDelta = new Vector2(brandWidth, brand.rectTransform.sizeDelta.y);
+        brand.rectTransform.anchoredPosition = new Vector2(brandX + 26, brand.rectTransform.anchoredPosition.y);
+        y += 32;
+
+        string title = update ? "Perlu Update" : register ? "Buat Akun" : "Selamat Datang";
+        string subtitle = update ? "Versi baru sudah tersedia." : register ? "Satu akun untuk game dan portal Nature Connect."
+            : "Masuk untuk bermain dan menyimpan progres di cloud.";
+        ConnectStyle.Label("Title", content, title, 38, Pad, y, w, 54, ConnectStyle.Ink, true, false, TextAlignmentOptions.Center);
+        y += 56;
+        ConnectStyle.Label("Subtitle", content, subtitle, 18, Pad, y, w, 28, ConnectStyle.Muted, false, false, TextAlignmentOptions.Center);
+        y += 50;
+
+        if (update)
+        {
+            status = Status(y, 88);
+            y += 100;
+            primary = ConnectStyle.Button("Primary", content, Pad, y, w, 60, "Unduh versi terbaru", ConnectStyle.Tone.Primary, fontSize: 22, radius: 18);
+            primary.button.onClick.AddListener(Submit);
+            y += 80;
+            Finish(y);
+            return;
+        }
+
+        google = ConnectStyle.Button("Google", content, Pad, y, w, 62, register ? "Daftar dengan Google" : "Masuk dengan Google",
+            ConnectStyle.Tone.Plain, "logo_google", MainMenuIcon.Kind.Globe, 21, 18, 28);
+        google.fill.color = Color.white;
+        if (google.icon != null) google.icon.color = Color.white; // the logo keeps its own colours
+        google.button.onClick.AddListener(SignInWithGoogle);
+        y += 80;
+
+        // "atau" divider.
+        var or = ConnectStyle.Label("Or", content, "atau", 16, 0, y, CardWidth, 24, ConnectStyle.Muted, false, false, TextAlignmentOptions.Center);
+        or.enableAutoSizing = false;
+        float orHalf = or.GetPreferredValues("atau").x * .5f + 14;
+        ConnectStyle.Divider(content, Pad, y + 12, CardWidth * .5f - orHalf - Pad, ConnectStyle.LineSoft);
+        ConnectStyle.Divider(content, CardWidth * .5f + orHalf, y + 12, CardWidth * .5f - orHalf - Pad, ConnectStyle.LineSoft);
+        y += 40;
+
+        loginField = Field(ref y, register ? "Username" : "Username atau email", false, 254);
+        if (register) emailField = Field(ref y, "Email", false, 254);
+        passwordField = Field(ref y, "Password", true, 128);
+        if (register) confirmField = Field(ref y, "Ulangi password", true, 128);
+        y += 2;
+
+        // "Ingat saya" with a drawn check box.
+        var row = ConnectStyle.Button("Remember", content, Pad - 6, y, 330, 34, null, ConnectStyle.Tone.Ghost);
+        rememberButton = row.button;
+        rememberButton.onClick.AddListener(ToggleRemember);
+        var box = ConnectStyle.Px("Box", row.rect, 6, 4, 26, 26);
+        rememberBox = ConnectStyle.Fill(box, ConnectStyle.Green, 7);
+        rememberCheck = new GameObject("Check", typeof(RectTransform));
+        rememberCheck.transform.SetParent(box, false);
+        var checkRect = (RectTransform)rememberCheck.transform;
+        checkRect.anchorMin = Vector2.zero; checkRect.anchorMax = Vector2.one;
+        checkRect.offsetMin = checkRect.offsetMax = Vector2.zero;
+        Stroke(rememberCheck.transform, new Vector2(6, 13.5f), new Vector2(11, 18.5f), 3.2f);
+        Stroke(rememberCheck.transform, new Vector2(11, 18.5f), new Vector2(20, 8.5f), 3.2f);
+        ConnectStyle.Label("Remember Label", row.rect, "Ingat saya di perangkat ini", 17, 44, 0, 280, 34, ConnectStyle.Ink);
+        PaintRemember();
+        y += 44;
+
+        status = Status(y, 44);
+        y += 52;
+
+        primary = ConnectStyle.Button("Primary", content, Pad, y, w, 60, register ? "Daftar" : "Masuk", ConnectStyle.Tone.Primary, fontSize: 22, radius: 18);
+        primary.button.onClick.AddListener(Submit);
+        y += 74;
+        Finish(y);
+    }
+
+    /// <summary>Switch link, server line and the card height.</summary>
+    void Finish(float y)
+    {
+        switchLink = ConnectStyle.Button("Switch Mode", content, Pad, y, CardWidth - Pad * 2, 32, LinkText(), ConnectStyle.Tone.Ghost, fontSize: 17, serif: false);
+        switchLink.label.color = ConnectStyle.GreenDeep;
+        switchLink.button.onClick.AddListener(LinkClicked);
+        SetLink(LinkText(), true);
+        y += 40;
+        ConnectStyle.Label("Server", content, "Server: " + OnlineConfig.BaseUrl, 13, Pad, y, CardWidth - Pad * 2, 22, ConnectStyle.Muted,
+            false, false, TextAlignmentOptions.Center);
+        y += 22 + 28;
+        cardRect.sizeDelta = new Vector2(CardWidth, y);
+    }
+
+    TMP_Text Status(float y, float h)
+    {
+        var text = ConnectStyle.Label("Status", content, "", 16, Pad, y, CardWidth - Pad * 2, h, ConnectStyle.Muted, false, false, TextAlignmentOptions.Center);
+        text.enableAutoSizing = false;
+        text.textWrappingMode = TextWrappingModes.Normal;
+        text.overflowMode = TextOverflowModes.Overflow;
+        return text;
+    }
+
+    TMP_InputField Field(ref float y, string placeholder, bool password, int limit)
+    {
+        var field = ConnectStyle.Input(placeholder + " Field", content, Pad, y, CardWidth - Pad * 2, FieldHeight, placeholder, fontSize: 19);
+        // A soft sunk fill reads as a field on the paper card without any outline.
+        var fill = field.GetComponent<MainMenuRoundedImage>();
+        if (fill != null) fill.color = ConnectStyle.Card;
+        field.characterLimit = limit;
+        if (password) field.contentType = TMP_InputField.ContentType.Password;
+        field.ForceLabelUpdate();
+        tabOrder.Add(field);
+        y += FieldHeight + FieldGap;
+        return field;
+    }
+
+    /// <summary>A rounded white bar from <paramref name="a"/> to <paramref name="b"/> (pixels from the box's top-left).</summary>
+    static void Stroke(Transform parent, Vector2 a, Vector2 b, float thickness)
+    {
+        var rect = GameplayHUDStyle.Rect("Stroke", parent, new Vector2(0, 1), new Vector2(0, 1));
+        rect.pivot = new Vector2(.5f, .5f);
+        Vector2 d = b - a;
+        rect.sizeDelta = new Vector2(d.magnitude + thickness * .6f, thickness);
+        rect.anchoredPosition = new Vector2((a.x + b.x) * .5f, -(a.y + b.y) * .5f);
+        rect.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+        ConnectStyle.Fill(rect, Color.white, thickness * .5f);
     }
 
     /// <summary>Styled text field; also used by the Pasar Online menu.</summary>

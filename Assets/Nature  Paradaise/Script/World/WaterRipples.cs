@@ -25,8 +25,9 @@ public static class WaterRipples
     public static void Emit(Vector3 surface, float strength = 1f)
     {
         if (!Application.isPlaying) return;
-        // _Time.y in shaders is the time since the scene loaded.
-        ripples[next] = new Vector4(surface.x, surface.z, Time.timeSinceLevelLoad, Mathf.Clamp01(strength));
+        // URP feeds _Time.y from Time.time (not time since level load): after starting from the main menu the two
+        // differ by the time spent in the menu, which made every ring look already expired.
+        ripples[next] = new Vector4(surface.x, surface.z, Time.time, Mathf.Clamp01(strength));
         next = (next + 1) % Count;
         Shader.SetGlobalVectorArray(RipplesId, ripples);
     }

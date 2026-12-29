@@ -223,6 +223,7 @@ public class HUDManager : MonoBehaviour
         clockText.text = $"Hari {date}";
         if (seasonText != null) seasonText.text = GetSeasonLabel();
         if (timeOfDayText != null) timeOfDayText.text = $"{t.hour:00}:{t.minute:00}";
+        UpdateDayPhase(t.hour, t.minute);
 
         if (weatherDebugText != null)
         {
@@ -586,6 +587,48 @@ public class HUDManager : MonoBehaviour
             Destroy(runtimeCanvasRoot.GetComponentInParent<Canvas>().gameObject);
     }
 
+    // Top-right cluster, no big card: a round weather badge hanging off a glass date pill,
+    // the clock floating below it with a time-of-day tag and a thin day-progress track.
+    // Gold and Menu keep their own row under the cluster.
+    const float ClockClusterWidth = 404f, ClockClusterHeight = 118f;
+    TMP_Text dayPhaseText;
+    RectTransform dayProgressFill, dayProgressSun;
+
+    static RectTransform RightRect(string name, Transform parent, Vector2 position, Vector2 size)
+    {
+        var rect = GameplayHUDStyle.Rect(name, parent, Vector2.one, Vector2.one);
+        rect.pivot = Vector2.one;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
+    }
+
+    static void PlaceRight(TMP_Text text, Transform parent, Vector2 position, Vector2 size, float fontSize, TextAlignmentOptions alignment)
+    {
+        RectTransform rect = text.rectTransform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        rect.localScale = Vector3.one;
+        text.fontSize = fontSize;
+        text.enableAutoSizing = false;
+        text.alignment = alignment;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow;
+        text.raycastTarget = false;
+        text.richText = true;
+        text.margin = Vector4.zero;
+    }
+
+    /// <summary>Dark rim so light text stays readable over bright sky, sand and snow.</summary>
+    static void FloatingInk(TMP_Text text, float outline)
+    {
+        text.outlineWidth = outline;
+        text.outlineColor = new Color32(38, 24, 22, 210);
+        text.color = GameplayHUDStyle.TextColor;
+    }
+
     void ConfigureClockPanel(TMP_Text clock)
     {
         if (clock == null || runtimeCanvasRoot == null)
@@ -594,68 +637,79 @@ public class HUDManager : MonoBehaviour
         timePanelRoot = CreateRect("TimeWeatherPanel", runtimeCanvasRoot);
         timePanelRoot.anchorMin = timePanelRoot.anchorMax = new Vector2(1f, 1f);
         timePanelRoot.pivot = new Vector2(1f, 1f);
-        // Compact cream card, top-right: weather | day + season | clock. Gold and Menu sit on the row below.
         timePanelRoot.anchoredPosition = new Vector2(-20f, -20f);
-        timePanelRoot.sizeDelta = new Vector2(404f, 92f);
-        GameplayHUDStyle.HudCard(timePanelRoot, 18f);
-        var iconRect = CreateRect("Current Weather Icon", timePanelRoot);
-        iconRect.anchorMin = iconRect.anchorMax = new Vector2(0, 1);
-        iconRect.pivot = new Vector2(.5f, 1);
-        iconRect.anchoredPosition = new Vector2(52, -14);
-        iconRect.sizeDelta = new Vector2(36, 36);
+        timePanelRoot.sizeDelta = new Vector2(ClockClusterWidth, ClockClusterHeight);
+
+        // Date pill: season on the left, day number on the right.
+        var pill = RightRect("Date Pill", timePanelRoot, new Vector2(0f, -6f), new Vector2(296f, 48f));
+        GameplayHUDStyle.HudCard(pill, 24f, GameplayHUDStyle.HudGlass);
+        GameplayHUDStyle.Icon(pill, MainMenuIcon.Kind.Leaf, new Color(.66f, .84f, .48f, 1f), new Vector2(.135f, .26f), new Vector2(.205f, .74f));
+        seasonText = GameplayHUDStyle.Text("Season Name", pill, GetSeasonLabel(), 19, Vector2.zero, Vector2.zero);
+        PlaceRight(seasonText, pill, new Vector2(-108f, -6f), new Vector2(124f, 36f), 19f, TextAlignmentOptions.MidlineLeft);
+        seasonText.color = GameplayHUDStyle.TextColor;
+        var split = RightRect("Divider", pill, new Vector2(-98f, -12f), new Vector2(2f, 24f));
+        GameplayHUDStyle.Surface(split, new Color(1f, 1f, 1f, .28f), 1f).borderWidth = 0f;
+
+        PlaceRight(clock, pill, new Vector2(-18f, -6f), new Vector2(76f, 36f), 21f, TextAlignmentOptions.MidlineRight);
+        clock.fontStyle = FontStyles.Bold;
+        clock.color = GameplayHUDStyle.HudSelected;
+
+        // Round cream weather badge overlapping the pill's left end.
+        var badge = RightRect("Weather Badge", timePanelRoot, new Vector2(-268f, 0f), new Vector2(62f, 62f));
+        GameplayHUDStyle.HudCard(badge, 31f);
+        var iconRect = CreateRect("Current Weather Icon", badge);
+        iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(.5f, .5f);
+        iconRect.anchoredPosition = Vector2.zero;
+        iconRect.sizeDelta = new Vector2(40f, 40f);
         weatherIcon = iconRect.gameObject.AddComponent<WeatherHUDIcon>();
         weatherIcon.raycastTarget = false;
         weatherStatusText = GameplayHUDStyle.Text("Current Weather Name", timePanelRoot, "Memuat...", 15f, Vector2.zero, Vector2.zero);
-        ConfigureExistingText(weatherStatusText, timePanelRoot, new Vector2(8, -58), new Vector2(88, 24), 15);
-        weatherStatusText.alignment = TextAlignmentOptions.Center;
-        weatherStatusText.enableAutoSizing = true;
-        weatherStatusText.fontSizeMin = 12f;
-        weatherStatusText.fontSizeMax = 15f;
-        weatherStatusText.textWrappingMode = TextWrappingModes.NoWrap;
-        weatherStatusText.color = GameplayHUDStyle.HudInkSoft;
+        PlaceRight(weatherStatusText, timePanelRoot, new Vector2(-262f, -64f), new Vector2(74f, 22f), 15f, TextAlignmentOptions.Center);
+        FloatingInk(weatherStatusText, .22f);
         if (weatherArtwork == null)
             weatherArtwork = Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme");
-        foreach (float x in new[] { 102f, 276f })
-        {
-            var divider = CreateRect("Divider", timePanelRoot);
-            divider.anchorMin = divider.anchorMax = new Vector2(0, .5f);
-            divider.anchoredPosition = new Vector2(x, 0);
-            divider.sizeDelta = new Vector2(2, 50);
-            var line = GameplayHUDStyle.Surface(divider, new Color(.52f, .33f, .24f, .28f), 1f);
-            line.borderWidth = 0f;
-        }
 
-        RectTransform rect = clock.rectTransform;
-        rect.SetParent(timePanelRoot, false);
-        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(118f, -14f);
-        rect.sizeDelta = new Vector2(150f, 34f);
-        rect.localScale = Vector3.one;
-        clock.fontSize = 26f;
-        clock.enableAutoSizing = true;
-        clock.fontSizeMin = 20;
-        clock.fontSizeMax = 26;
-        clock.fontStyle = FontStyles.Bold;
-        clock.color = GameplayHUDStyle.HudInk;
-        clock.richText = true;
-        clock.alignment = TextAlignmentOptions.MidlineLeft;
-        clock.textWrappingMode = TextWrappingModes.NoWrap;
-        clock.raycastTarget = false;
-        clock.margin = Vector4.zero;
-        seasonText = GameplayHUDStyle.Text("Season Name", timePanelRoot, GetSeasonLabel(), 16, Vector2.zero, Vector2.zero);
-        ConfigureExistingText(seasonText, timePanelRoot, new Vector2(118, -50), new Vector2(150, 26), 18);
-        seasonText.alignment = TextAlignmentOptions.MidlineLeft;
-        seasonText.margin = Vector4.zero;
-        seasonText.color = GameplayHUDStyle.HudInkSoft;
-        timeOfDayText = GameplayHUDStyle.Text("Time Of Day", timePanelRoot, "06:00", 32, Vector2.zero, Vector2.zero);
-        ConfigureExistingText(timeOfDayText, timePanelRoot, new Vector2(284, -22), new Vector2(112, 48), 32);
-        timeOfDayText.alignment = TextAlignmentOptions.Center;
-        timeOfDayText.margin = Vector4.zero;
+        // Clock floating under the pill, with its time-of-day tag to the left.
+        timeOfDayText = GameplayHUDStyle.Text("Time Of Day", timePanelRoot, "06:00", 40, Vector2.zero, Vector2.zero);
+        PlaceRight(timeOfDayText, timePanelRoot, new Vector2(-10f, -54f), new Vector2(130f, 48f), 40f, TextAlignmentOptions.MidlineRight);
         timeOfDayText.fontStyle = FontStyles.Bold;
-        timeOfDayText.color = GameplayHUDStyle.HudInk;
+        FloatingInk(timeOfDayText, .2f);
+        dayPhaseText = GameplayHUDStyle.Text("Day Phase", timePanelRoot, "Pagi", 18, Vector2.zero, Vector2.zero);
+        PlaceRight(dayPhaseText, timePanelRoot, new Vector2(-146f, -64f), new Vector2(80f, 30f), 18f, TextAlignmentOptions.MidlineRight);
+        dayPhaseText.fontStyle = FontStyles.Bold;
+        FloatingInk(dayPhaseText, .24f);
+        dayPhaseText.color = GameplayHUDStyle.HudSelected;
+
+        // Day progress: 06:00 on the left to midnight on the right, a small sun riding the track.
+        var track = RightRect("Day Track", timePanelRoot, new Vector2(-14f, -106f), new Vector2(206f, 6f));
+        GameplayHUDStyle.Surface(track, new Color(.10f, .08f, .06f, .45f), 3f).borderWidth = 0f;
+        dayProgressFill = GameplayHUDStyle.Rect("Fill", track, Vector2.zero, new Vector2(0f, 1f));
+        GameplayHUDStyle.Surface(dayProgressFill, GameplayHUDStyle.HudSelected, 3f).borderWidth = 0f;
+        dayProgressSun = GameplayHUDStyle.Rect("Sun", track, new Vector2(0f, .5f), new Vector2(0f, .5f));
+        dayProgressSun.sizeDelta = new Vector2(14f, 14f);
+        GameplayHUDStyle.Surface(dayProgressSun, new Color(1f, .93f, .62f, 1f), 7f).borderWidth = 0f;
+
         RefreshWeatherIndicator();
         timePanelRoot.gameObject.AddComponent<GameplayPauseMenu>();
+    }
+
+    void UpdateDayPhase(int hour, int minute)
+    {
+        if (dayPhaseText != null)
+        {
+            string phase = hour < 5 ? "Malam" : hour < 11 ? "Pagi" : hour < 15 ? "Siang" : hour < 18 ? "Sore" : "Malam";
+            if (dayPhaseText.text != phase) dayPhaseText.text = phase;
+        }
+        if (dayProgressFill == null) return;
+        float minutes = hour * 60f + minute;
+        if (hour < 6) minutes += 24f * 60f;
+        float progress = Mathf.Clamp01((minutes - 360f) / 1080f);
+        dayProgressFill.anchorMax = new Vector2(progress, 1f);
+        if (dayProgressSun != null)
+        {
+            dayProgressSun.anchorMin = dayProgressSun.anchorMax = new Vector2(progress, .5f);
+            dayProgressSun.anchoredPosition = Vector2.zero;
+        }
     }
 
     static void ConfigureExistingText(

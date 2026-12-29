@@ -103,7 +103,7 @@ public sealed class ShippingBin : MonoBehaviour
     public void ConfirmDeposit() { if(!AwaitingConfirmation)return; int slot=confirmationSlot, amount=confirmationAmount; ClearConfirmation(); TryDeposit(slot,amount); }
     public void CancelDeposit() => ClearConfirmation();
 
-    public static bool BlocksWorldPointer => StorageChestUI.Instance != null && StorageChestUI.Instance.Bin != null;
+    public static bool BlocksWorldPointer => ShippingBinUI.IsOpen || StorageChestUI.Instance != null && StorageChestUI.Instance.Bin != null;
 
     void Awake()
     {
@@ -144,7 +144,7 @@ public sealed class ShippingBin : MonoBehaviour
         if (!PlayerInteractionTarget.Contains(playerInventory.transform, transform)) return;
         float distance = Vector3.Distance(playerInventory.transform.position, transform.position);
         WorldInteractionPrompt.Request(this, transform,
-            $"{interactKey}: Shipping Bin | {PendingItemCount} item | Est. {PendingEstimatedValue} G",
+            PendingItemCount>0?$"{interactKey}: Peti Panen  •  {PendingItemCount} barang  •  {PendingEstimatedValue:N0} G":$"{interactKey}: Peti Panen",
             distance, promptHeight, OpenFromPrompt);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey)) OpenPanel();
     }
@@ -288,12 +288,12 @@ public sealed class ShippingBin : MonoBehaviour
 
     public string BuildSummary()
     {
-        StringBuilder result = new("DAILY SHIPPING");
-        if (lastCropSales > 0) result.Append($"\nCrops: {lastCropSales:N0} G");
-        if (lastFishSales > 0) result.Append($"\nFish: {lastFishSales:N0} G");
-        if (lastAnimalProductSales > 0) result.Append($"\nAnimal Products: {lastAnimalProductSales:N0} G");
-        if (lastOtherSales > 0) result.Append($"\nOther: {lastOtherSales:N0} G");
-        result.Append($"\nTotal Sales: {lastShippingTotal:N0} G");
+        StringBuilder result = new("NOTA PETI PANEN");
+        if (lastCropSales > 0) result.Append($"\nHasil kebun: {lastCropSales:N0} G");
+        if (lastFishSales > 0) result.Append($"\nIkan: {lastFishSales:N0} G");
+        if (lastAnimalProductSales > 0) result.Append($"\nHasil ternak: {lastAnimalProductSales:N0} G");
+        if (lastOtherSales > 0) result.Append($"\nLainnya: {lastOtherSales:N0} G");
+        result.Append($"\nTotal diterima: {lastShippingTotal:N0} G");
         return result.ToString();
     }
 
@@ -323,8 +323,8 @@ public sealed class ShippingBin : MonoBehaviour
     public void OpenPanel()
     {
         if(panelOpen || GameplayPauseMenu.BlocksGameplayInput)return;
-        ResolveInventory();feedback=string.Empty;StorageChestUI.Show(this);
-        panelOpen=StorageChestUI.Instance!=null&&StorageChestUI.Instance.Bin==this;
+        ResolveInventory();feedback=string.Empty;ShippingBinUI.Show(this,playerInventory);
+        panelOpen=ShippingBinUI.Instance!=null&&ShippingBinUI.Instance.Bin==this;
         GetComponentInChildren<ShippingBinPresentation>(true)?.SetOpen(panelOpen);
     }
     public void ClosePanel()
@@ -332,6 +332,7 @@ public sealed class ShippingBin : MonoBehaviour
         panelOpen=false;ClearConfirmation();
         GetComponentInChildren<ShippingBinPresentation>(true)?.SetOpen(false);
         if(StorageChestUI.Instance!=null&&StorageChestUI.Instance.Bin==this)StorageChestUI.Instance.Close();
+        if(ShippingBinUI.Instance!=null&&ShippingBinUI.Instance.Bin==this)ShippingBinUI.Instance.Close();
         GameplayInput.ConsumeCurrentFrame();
     }
     void ClearConfirmation()

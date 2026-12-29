@@ -22,6 +22,7 @@ public sealed record CatalogImportResult(int Items, int ShopOverrides, int CafeO
 public sealed record PendingCatalogItem(string ItemId, string DisplayName, string Category, int BuyPrice, int SellPrice);
 public sealed record CatalogPendingResult(List<PendingCatalogItem> Items, string Directory);
 public sealed record CatalogAddNewResult(List<PendingCatalogItem> Added, int ShopOverrides, int CafeOffers, int Fish);
+public sealed record CatalogSyncResult(List<string> Added, List<string> Updated, int FishChanged);
 
 /// <summary>Reads the game's balance CSVs into the catalog tables. Admin price edits are overwritten.</summary>
 public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOptions> options, IWebHostEnvironment env, TimeProvider clock, ILogger<CatalogImporter> log)
@@ -60,19 +61,93 @@ public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOp
         var overrides = sheet.Overrides.Where(o => newIds.Contains(o.ItemId)).ToList();
         var cafeIds = (await db.CafeOffers.AsNoTracking().Select(o => o.OfferId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
         var cafe = sheet.Cafe.Where(o => newIds.Contains(o.ItemId) && !cafeIds.Contains(o.OfferId)).ToList();
-        var fishIds = (await db.Fish.AsNoTracking().Select(f => f.FishId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
-        var fish = sheet.Fish.Where(f => newIds.Contains(f.ItemId) && !fishIds.Contains(f.FishId)).ToList();
-
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.CatalogItems.AddRange(added);
         db.ShopPriceOverrides.AddRange(overrides);
         db.CafeOffers.AddRange(cafe);
-        db.Fish.AddRange(fish);
+        // The fish table has nothing admins edit, so it simply follows Fish.csv.
+        int fish = await ReplaceFishIfChangedAsync(sheet.Fish, ct);
         await db.SaveChangesAsync(ct);
         await db.EconomySettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.CatalogVersion, x => x.CatalogVersion + 1), ct);
         await transaction.CommitAsync(ct);
         log.LogInformation("Barang baru dari CSV ditambahkan: {Items}", string.Join(", ", newIds));
-        return new CatalogAddNewResult(added.Select(Pending).ToList(), overrides.Count, cafe.Count, fish.Count);
+        return new CatalogAddNewResult(added.Select(Pending).ToList(), overrides.Count, cafe.Count, fish);
+    }
+
+    /// <summary>
+    /// Brings the catalog in line with the game's current data sheet, run when the server starts:
+    /// new items are added with their sheet prices, existing items take the sheet's names, categories and
+    /// flags, and the fish table follows Fish.csv. Prices of existing items and everything admins set in the
+    /// panel are left alone.
+    /// </summary>
+    public async Task<CatalogSyncResult> SyncAsync(CancellationToken ct)
+    {
+        var sheet = ReadSheet();
+        var existing = await db.CatalogItems.ToDictionaryAsync(i => i.ItemId, ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+
+        var added = sheet.Items.Values.Where(i => !existing.ContainsKey(i.ItemId)).ToList();
+        var updated = new List<string>();
+        foreach (var item in sheet.Items.Values)
+            if (existing.TryGetValue(item.ItemId, out var current) && CopyGameFields(item, current, now))
+                updated.Add(item.ItemId);
+
+        var newIds = added.Select(i => i.ItemId).ToHashSet(StringComparer.Ordinal);
+        var cafeIds = (await db.CafeOffers.AsNoTracking().Select(o => o.OfferId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        db.CatalogItems.AddRange(added);
+        db.ShopPriceOverrides.AddRange(sheet.Overrides.Where(o => newIds.Contains(o.ItemId)));
+        db.CafeOffers.AddRange(sheet.Cafe.Where(o => newIds.Contains(o.ItemId) && !cafeIds.Contains(o.OfferId)));
+        int fish = await ReplaceFishIfChangedAsync(sheet.Fish, ct);
+        var result = new CatalogSyncResult(newIds.ToList(), updated, fish);
+        if (added.Count == 0 && updated.Count == 0 && fish == 0) return result;
+
+        await db.SaveChangesAsync(ct);
+        await db.EconomySettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.CatalogVersion, x => x.CatalogVersion + 1), ct);
+        await transaction.CommitAsync(ct);
+        log.LogInformation("Katalog disesuaikan dengan data game: {Added} barang baru ({AddedIds}), {Updated} barang diperbarui ({UpdatedIds}), {Fish} ikan berubah",
+            added.Count, string.Join(", ", newIds), updated.Count, string.Join(", ", updated), fish);
+        return result;
+    }
+
+    /// <summary>Copies what the game owns (not prices, not admin settings); true when something changed.</summary>
+    static bool CopyGameFields(CatalogItem sheet, CatalogItem current, DateTime now)
+    {
+        bool changed = current.DisplayName != sheet.DisplayName || current.Category != sheet.Category
+            || current.MaxStack != sheet.MaxStack || current.IsKeyItem != sheet.IsKeyItem
+            || current.IsNotSellable != sheet.IsNotSellable || current.IsMutatedCrop != sheet.IsMutatedCrop
+            || current.MutationSourceItemId != sheet.MutationSourceItemId;
+        if (!changed) return false;
+        current.DisplayName = sheet.DisplayName;
+        current.Category = sheet.Category;
+        current.MaxStack = sheet.MaxStack;
+        current.IsKeyItem = sheet.IsKeyItem;
+        current.IsNotSellable = sheet.IsNotSellable;
+        current.IsMutatedCrop = sheet.IsMutatedCrop;
+        current.MutationSourceItemId = sheet.MutationSourceItemId;
+        current.UpdatedAtUtc = now;
+        return true;
+    }
+
+    /// <summary>Replaces the fish table with the sheet's when they differ; returns how many entries were added, changed or removed.</summary>
+    async Task<int> ReplaceFishIfChangedAsync(List<FishSpecies> sheetFish, CancellationToken ct)
+    {
+        static string Key(FishSpecies f) => string.Join('|', f.FishId, f.ItemId, f.Rarity, f.WaterTypes, f.Seasons, f.Weather,
+            f.StartHour, f.EndHour, f.RequiredRodLevel, f.MinSizeCm.ToString(CultureInfo.InvariantCulture),
+            f.MaxSizeCm.ToString(CultureInfo.InvariantCulture), f.RequiredBaitId, f.RequiredSpotId);
+
+        var current = (await db.Fish.AsNoTracking().ToListAsync(ct)).Select(Key).ToHashSet(StringComparer.Ordinal);
+        var wanted = sheetFish.Select(Key).ToHashSet(StringComparer.Ordinal);
+        if (current.SetEquals(wanted)) return 0;
+
+        var currentIds = current.Select(k => k[..k.IndexOf('|')]).ToHashSet(StringComparer.Ordinal);
+        var wantedIds = wanted.Select(k => k[..k.IndexOf('|')]).ToHashSet(StringComparer.Ordinal);
+        int changed = wanted.Except(current).Count() + currentIds.Except(wantedIds).Count();
+
+        await db.Fish.ExecuteDeleteAsync(ct);
+        db.Fish.AddRange(sheetFish);
+        return changed;
     }
 
     static PendingCatalogItem Pending(CatalogItem i) => new(i.ItemId, i.DisplayName, i.Category, i.BuyPrice, i.SellPrice);
@@ -149,6 +224,7 @@ public sealed partial class CatalogImporter(GameDbContext db, IOptions<CatalogOp
                         WaterTypes = row.Get("water_types"), Seasons = row.Get("seasons"), Weather = row.Get("weather"),
                         StartHour = row.Int("start_hour"), EndHour = row.Int("end_hour"), RequiredRodLevel = row.Int("required_rod_level"),
                         MinSizeCm = row.Float("minimum_size_cm"), MaxSizeCm = row.Float("maximum_size_cm"),
+                        RequiredBaitId = row.Get("required_bait_id"), RequiredSpotId = row.Get("required_spot_id"),
                     });
         return new Sheet(items, overrides, cafe, fish, dir);
     }

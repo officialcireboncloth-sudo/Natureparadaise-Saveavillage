@@ -11,8 +11,13 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c3ea62c7f9e4d97a7eb631309e0a2e8, type: 3}
   m_Name: Cow Growth Profile
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   animalType: 4
+  variantId: animal.cow_dairy
+  productionEnabled: 1
+  purchaseSex: 1
+  sellOnlyAsAdult: 1
+  walkingSpeedMultiplier: 1
   salePrice:
     baseSellPrice: 4000
     bonusPerHeart: 0.1
@@ -48,7 +53,7 @@ MonoBehaviour:
     voiceClip: {fileID: 0}
   - stage: 6
     startsOnGrowthDay: 36
-    modelPrefab: {fileID: 1324212943872702015, guid: d976df1387d9a7240808c95276721b09, type: 3}
+    modelPrefab: {fileID: 7595609050834083269, guid: 27918849871c3f24d90c569d954a8917, type: 3}
     scale: {x: 0.78, y: 0.78, z: 0.78}
     localOffset: {x: 0, y: 0, z: 0}
     localEulerAngles: {x: 0, y: 0, z: 0}
@@ -56,14 +61,10 @@ MonoBehaviour:
     voiceClip: {fileID: 0}
   - stage: 7
     startsOnGrowthDay: 56
-    modelPrefab: {fileID: 1324212943872702015, guid: d976df1387d9a7240808c95276721b09, type: 3}
+    modelPrefab: {fileID: 7595609050834083269, guid: 27918849871c3f24d90c569d954a8917, type: 3}
     scale: {x: 0.9, y: 0.9, z: 0.9}
     localOffset: {x: 0, y: 0, z: 0}
     localEulerAngles: {x: 0, y: 0, z: 0}
     animatorController: {fileID: 0}
     voiceClip: {fileID: 0}
   conditionVisualSlots: []
-  variantId: animal.cow_dairy
-  productionEnabled: 1
-  purchaseSex: 1
-  sellOnlyAsAdult: 1

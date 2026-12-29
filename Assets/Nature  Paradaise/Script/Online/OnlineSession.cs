@@ -40,6 +40,35 @@ public static class OnlineSession
     public static Task<ApiResponse> Register(string username, string email, string password, bool remember) =>
         Authenticate("/api/auth/register", new RegisterBody { username = username, email = email, password = password, client = Client }, remember);
 
+    [Serializable] sealed class GoogleStartBody { public string client; }
+    [Serializable] sealed class GoogleStartDto { public string url, pollToken; public int expiresInSeconds, pollIntervalSeconds; }
+    [Serializable] sealed class GooglePollBody { public string pollToken; }
+
+    /// <summary>
+    /// "Masuk dengan Google": the server returns Google's sign-in page, which opens in the system browser;
+    /// the game then polls until the browser has finished (or <paramref name="cancelled"/> says to stop).
+    /// </summary>
+    public static async Task<ApiResponse> GoogleSignIn(bool remember, Func<bool> cancelled)
+    {
+        var start = await ApiClient.Send("POST", "/api/auth/google/start", new GoogleStartBody { client = Client });
+        if (!start.Ok) return start;
+        var started = start.Read<GoogleStartDto>();
+        Application.OpenURL(started.url);
+
+        var until = DateTime.UtcNow.AddSeconds(Mathf.Max(30, started.expiresInSeconds));
+        int interval = Mathf.Clamp(started.pollIntervalSeconds, 1, 10) * 1000;
+        while (DateTime.UtcNow < until)
+        {
+            await Task.Delay(interval);
+            if (cancelled != null && cancelled()) return ApiResponse.Failed("Login Google dibatalkan.");
+            var poll = await ApiClient.Send("POST", "/api/auth/google/poll", new GooglePollBody { pollToken = started.pollToken });
+            if (poll.status == 202 || poll.networkError) continue; // still in the browser, or a brief connection drop
+            if (poll.Ok) Accept(poll.Read<AuthResult>(), remember);
+            return poll;
+        }
+        return ApiResponse.Failed("Waktu login Google habis. Coba lagi.");
+    }
+
     /// <summary>Signs in with the refresh token remembered from an earlier "Ingat saya" login.</summary>
     public static async Task<ApiResponse> ResumeRemembered()
     {

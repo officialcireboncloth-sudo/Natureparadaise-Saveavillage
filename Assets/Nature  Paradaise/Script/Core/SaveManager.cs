@@ -48,6 +48,7 @@ public class SaveManager : MonoBehaviour
         AquariumService.Clear();
         FishPondService.Clear();
         FishCollectionService.Clear();
+        MailService.Restore(null);
         WorldMapService.Instance?.ResetProgress();
     }
 
@@ -177,6 +178,8 @@ public class SaveManager : MonoBehaviour
         // NARRATIVE: progres objective quest dan flag percakapan disimpan terpisah dari UI.
         public QuestSystemSaveData questSystem;
         public DialogueSystemSaveData dialogueSystem;
+        // KOTAK SURAT: surat cerita dan hadiah yang sudah datang, dibaca, dan diambil.
+        public MailSaveData mail;
         // MAP: discovery, marker unlock, waypoint, dan pilihan mini map.
         public WorldMapSaveData worldMap;
 
@@ -503,6 +506,7 @@ public class SaveManager : MonoBehaviour
         }
         data.questSystem = QuestService.Instance?.Capture();
         data.dialogueSystem = DialogueService.Instance?.Capture();
+        data.mail = MailService.Capture();
         data.worldMap = WorldMapService.Instance?.Capture();
 
         if (playerStatus != null)
@@ -851,6 +855,7 @@ public class SaveManager : MonoBehaviour
         // Inventory dan Village Level harus pulih lebih dahulu karena menjadi condition quest/dialogue.
         QuestService.Instance?.Restore(data.questSystem);
         DialogueService.Instance?.Restore(data.dialogueSystem);
+        MailService.Restore(data.mail);
         WorldMapService.Instance?.Restore(data.worldMap);
         // Development grants belong to a new-session loadout, never to restoration of saved inventory.
 

@@ -37,12 +37,17 @@ public static class EconomyStartup
             db.Treasury.Add(new VillageTreasury { Balance = 0, UpdatedAtUtc = clock.GetUtcNow().UtcDateTime });
         await db.SaveChangesAsync(ct);
 
-        if (await db.CatalogItems.AnyAsync(ct)) return;
         var importer = sp.GetRequiredService<CatalogImporter>();
-        try { await importer.ImportAsync(ct); }
+        // A catalog that exists is brought in line with the game's current data sheet (new items, names,
+        // fish); its prices stay as the admins set them.
+        try
+        {
+            if (await db.CatalogItems.AnyAsync(ct)) await importer.SyncAsync(ct);
+            else await importer.ImportAsync(ct);
+        }
         catch (FileNotFoundException error)
         {
-            log.LogWarning("Katalog kosong dan CSV tidak ditemukan: {Message}", error.Message);
+            log.LogWarning("CSV data game tidak ditemukan, katalog tidak disesuaikan: {Message}", error.Message);
         }
     }
 }

@@ -1,14 +1,17 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Bounded drop, splash and gust batches, sampled surface impacts and no per-drop physics.</summary>
+/// <summary>
+/// Bounded drop, splash and gust batches, sampled surface impacts and no per-drop physics.
+/// Each landing shows a small expanding ring plus one or two droplets that bounce up and fall back.
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class SoftRainEffect : MonoBehaviour
 {
     struct Impact { public Vector3 point, normal; public float time, alpha; }
     readonly Impact[] impacts = new Impact[256];
     readonly RaycastHit[] surfaceHits = new RaycastHit[16];
-    ParticleSystem drops, splashes, gusts;
+    ParticleSystem drops, splashes, gusts, droplets;
     float gustDebt;
     RainVisualProfile profile;
     int nextImpact;
@@ -29,6 +32,10 @@ public sealed class SoftRainEffect : MonoBehaviour
         gusts = CreateBatch("Soft directional wind gusts", profile.dropMaterial, true);
         var gustMain=gusts.main;gustMain.maxParticles=Application.isMobilePlatform?24:48;
         gusts.GetComponent<ParticleSystemRenderer>().lengthScale=12;
+        // Tiny bounce droplets: short streaks under gravity, hard-capped for phones.
+        droplets = CreateBatch("Splash droplets", profile.dropMaterial, true);
+        var dropletMain = droplets.main; dropletMain.maxParticles = Application.isMobilePlatform ? 48 : 96; dropletMain.gravityModifier = 1f;
+        var dropletRenderer = droplets.GetComponent<ParticleSystemRenderer>(); dropletRenderer.velocityScale = .035f; dropletRenderer.lengthScale = 1f;
     }
 
     ParticleSystem CreateBatch(string label, Material material, bool falling)
@@ -116,11 +123,20 @@ public sealed class SoftRainEffect : MonoBehaviour
                     startSize=.08f,startColor=(Color32)tint},1);
             }
             int cluster = Mathf.Min(8, Mathf.FloorToInt(emissionDebt));
+            bool flat = surface.normal.y > .85f;
             for (int j = 0; j < cluster; j++)
             {
                 emissionDebt -= 1;
-                // Reuse this sampled point, with staggered heights rather than inaccurate offset impacts.
-                EmitDrop(surface.point, surface.normal, camera, player, weather, mode, j == 0);
+                // One probe feeds a small patch: on flat ground the drops spread over a ~1.8 m disc instead of
+                // falling in one vertical line (the height error stays a few centimetres); slopes keep the exact point.
+                Vector3 landing = surface.point;
+                if (j > 0 && flat)
+                {
+                    float angle = Range(0, Mathf.PI * 2), radius = .9f * Mathf.Sqrt(Range(.05f, 1));
+                    landing += new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius);
+                }
+                // Three splashes per patch (two on the light setting) keep the ground lively within budget.
+                EmitDrop(landing, surface.normal, camera, player, weather, mode, j < (mode == 1 ? 2 : 3));
             }
         }
     }
@@ -164,11 +180,22 @@ public sealed class SoftRainEffect : MonoBehaviour
         {
             Impact impact = impacts[i];
             if (impact.time <= 0 || impact.time > elapsed) continue;
-            var tint = profile.waterTint; tint.a = impact.alpha;
+            // Ring: grows from a third of its size while fading; brighter than the drop so landings read on grass.
+            var tint = profile.waterTint; tint.a = Mathf.Min(.75f, impact.alpha * 1.7f);
             var emit = new ParticleSystem.EmitParams { position = impact.point, velocity = Vector3.zero,
-                startLifetime = Range(.18f, .3f), startSize = profile.splashSize * Range(.7f, 1.25f),
+                startLifetime = Range(.32f, .5f), startSize = profile.splashSize * Range(1.6f, 2.4f),
                 startColor = (Color32)tint };
             splashes.Emit(emit, 1);
+            // Bounce: one or two droplets hop 5–15 cm up and drop back.
+            int hops = GameplayUISettings.Current.rainEffects >= 2 ? 2 : 1;
+            var dropTint = profile.waterTint; dropTint.a = Mathf.Min(.8f, impact.alpha * 2f);
+            for (int h = 0; h < hops; h++)
+            {
+                float angle = Range(0, Mathf.PI * 2), side = Range(.25f, .7f);
+                droplets.Emit(new ParticleSystem.EmitParams { position = impact.point + Vector3.up * .02f,
+                    velocity = new Vector3(Mathf.Cos(angle) * side, Range(1f, 1.7f), Mathf.Sin(angle) * side),
+                    startLifetime = Range(.22f, .34f), startSize = profile.width * .55f, startColor = (Color32)dropTint }, 1);
+            }
             impacts[i] = default;
         }
     }
@@ -179,7 +206,7 @@ public sealed class SoftRainEffect : MonoBehaviour
 
     void Clear()
     {
-        drops?.Clear(); splashes?.Clear(); gusts?.Clear();gustDebt=0;
+        drops?.Clear(); splashes?.Clear(); gusts?.Clear(); droplets?.Clear(); gustDebt=0;
         System.Array.Clear(impacts, 0, impacts.Length);
         strength = emissionDebt = probeDebt = 0;
     }

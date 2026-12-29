@@ -41,6 +41,15 @@ public sealed class WetlandCatalog : ScriptableObject
     public GameObject boar;
     public GameObject crocodile;
 
+    [Header("Peaceful wildlife (see AmbientWildlife)")]
+    public GameObject deer;
+    public GameObject tapir;
+    public GameObject monitorLizard;
+    public GameObject python;
+    public GameObject heron;
+    public GameObject otter;
+    public GameObject turtle;
+
     static WetlandCatalog loaded;
     public static WetlandCatalog Load() => loaded != null ? loaded : loaded = Resources.Load<WetlandCatalog>("Wildlife/Wetland Catalog");
 }

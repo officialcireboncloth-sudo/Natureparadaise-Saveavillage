@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abe4d96f3e931b4b8754f239e9ebd30, type: 3}
+  m_Name: 02 Peti Panen
+  m_EditorClassIdentifier: 
+  letterId: mail.peti_panen
+  sender: Koperasi Desa
+  subject: Cara menjual lewat peti panen
+  body: 'Halo, petani baru!
+
+
+    Peti kayu di depan rumahmu adalah peti panen koperasi.
+    Masukkan hasil kebun, ikan, atau hasil ternak yang ingin dijual. Setiap pagi
+    pukul 06.00 petugas kami mengambil isinya dan uangnya langsung masuk ke dompetmu.
+
+
+    Selama
+    belum tidur, barang di peti masih bisa diambil kembali. Ini sedikit benih semangka
+    untuk dicoba.'
+  signOff: Hormat kami,
+  stationery: 2
+  itemRewards:
+  - item: {fileID: 11400000, guid: 3fa1884e8917430e8bec49b974587794, type: 2}
+    amount: 5
+    qualityStars: 0
+  goldReward: 0
+  autoDeliver: 1
+  deliverOnDay: 2
+  requiredFlag: 
+  requiredQuest: {fileID: 0}
+  setFlagOnRead: 

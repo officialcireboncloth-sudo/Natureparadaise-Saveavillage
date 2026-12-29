@@ -149,7 +149,7 @@ public sealed class HostileWildlife : MonoBehaviour
                          && BankOfFreshWater(p, wild, out Vector3 bank, out Vector3 waterSide)
                          && !NearFishingSpot(bank) && !Blocked(bank))
                 {
-                    // Some crocodiles bask on the bank, mouth open, tail to the water so they can slide back in.
+                    // Some crocodiles bask on the bank, mouth shut, tail to the water so they can slide back in.
                     occupied.Add(key);
                     Animal a = Make(Species.Crocodile, bank, h, key, 0f);
                     Vector3 face = waterSide - bank;
@@ -433,8 +433,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 break;
 
             case State.Bask:
-                // Lying still on the bank with the jaws gaping now and then; strikes when the player walks too close.
-                jaw = Mathf.Max(0f, Mathf.Sin(now * .35f + a.seed)) * .55f;
+                // Lying still on the bank, mouth shut; strikes when the player walks too close.
                 tail = Mathf.Sin(now * .5f + a.seed) * .15f;
                 if (PlayerAvailable() && distance < 4.8f && now >= a.cooldownUntil) Enter(a, State.Alert, now);
                 break;
@@ -443,7 +442,8 @@ public sealed class HostileWildlife : MonoBehaviour
                 // Rises from the water, turning to the player.
                 sink = Mathf.Lerp(a.basker ? 0f : HiddenSink, .12f, Mathf.Clamp01(t / .5f));
                 Turn(a, toPlayer, 260f, dt);
-                jaw = Mathf.Clamp01(t / .7f) * .35f;
+                // The mouth only starts to open once it is about to bite.
+                jaw = Mathf.Clamp01((t - .5f) / .3f) * .45f;
                 tail = Mathf.Sin(t * 14f) * .8f;
                 if (t > .8f)
                 {
@@ -460,7 +460,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 sink = Mathf.Lerp(.12f, 0f, k);
                 stride = 1f;
                 tail = Mathf.Sin(t * 30f);
-                jaw = k < .8f ? 1f : Mathf.Lerp(1f, 0f, (k - .8f) / .2f);
+                jaw = k < .3f ? Mathf.Lerp(.45f, 1f, k / .3f) : k < .75f ? 1f : Mathf.Clamp01(1f - (k - .75f) / .1f);
                 Vector3 next = Vector3.Lerp(a.position, a.target, Mathf.Clamp01(dt * 9f));
                 Step(a, next - a.position);
                 if (!a.hitDone && k > .75f)
@@ -486,6 +486,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 }
                 break;
         }
+        if (DebugJaw >= 0f) { jaw = DebugJaw; sink = 0f; }
         a.gait += dt * (1.5f + stride * 10f);
         a.rig?.Pose(a.gait, stride * .6f, -jaw * 6f, 0f, jaw, tail, now * .3f + a.seed);
 
@@ -594,6 +595,17 @@ public sealed class HostileWildlife : MonoBehaviour
     // A horse is a bigger target than a person on foot.
     static float HitReach(float onFoot) => Mount() != null ? onFoot + .7f : onFoot;
 
+    /// <summary>
+    /// Lets other animals (the python in <see cref="AmbientWildlife"/>) hurt the player the same way: HP and a knock back,
+    /// or the horse's love when riding. False when the player cannot be hit right now (fainted, in a cutscene).
+    /// </summary>
+    public static bool HurtPlayer(float amount, int horseLove, Vector3 direction, string message, string horseVerb)
+    {
+        if (instance == null || instance.player == null || !instance.PlayerAvailable()) return false;
+        instance.Hurt(amount, horseLove, direction, message, horseVerb);
+        return true;
+    }
+
     void Hurt(float amount, int horseLove, Vector3 direction, string message, string horseVerb)
     {
         PersonalAnimal horse = Mount();
@@ -635,6 +647,25 @@ public sealed class HostileWildlife : MonoBehaviour
     }
 
     // ---- Debug / tests ----
+
+    /// <summary>Test helper: 0..1 holds every crocodile's jaw at that opening and keeps it surfaced; -1 is normal play.</summary>
+    public static float DebugJaw = -1f;
+
+    /// <summary>Test helper: the head bone of the crocodile nearest to a point, and that animal's root.</summary>
+    public static Transform DebugCrocodileHead(Vector3 near, out Transform body)
+    {
+        body = null;
+        if (instance == null) return null;
+        Transform best = null;
+        float bestDistance = float.MaxValue;
+        foreach (Animal a in instance.animals)
+        {
+            if (a.species != Species.Crocodile || a.rig == null) continue;
+            float d = Flat(a.position - near);
+            if (d < bestDistance) { bestDistance = d; best = a.rig.HeadBone; body = a.root; }
+        }
+        return best;
+    }
 
     /// <summary>Test helper: puts a boar (on land) or a crocodile (in water) right here, ignoring the usual rules.</summary>
     public static bool DebugSpawn(bool boar, Vector3 at, float facing)

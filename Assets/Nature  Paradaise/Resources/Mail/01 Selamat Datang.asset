@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abe4d96f3e931b4b8754f239e9ebd30, type: 3}
+  m_Name: 01 Selamat Datang
+  m_EditorClassIdentifier: 
+  letterId: mail.selamat_datang
+  sender: Kepala Desa
+  subject: Selamat datang di desa
+  body: 'Selamat datang! Rumah di ujung jalan itu sekarang milikmu, lengkap dengan
+    kebun yang sudah lama menunggu tangan yang rajin.
+
+
+    Warga di sini saling
+    membantu. Kalau bingung, mampirlah ke balai desa atau sapa siapa saja yang kamu
+    temui di jalan.
+
+
+    Bersama surat ini aku titipkan sedikit benih kubis untuk
+    awal yang baik. Tanam, siram setiap pagi, dan lihat apa yang tumbuh.'
+  signOff: Salam hangat,
+  stationery: 0
+  itemRewards:
+  - item: {fileID: 11400000, guid: fca809e92df656a4fa355e0f085ad8fe, type: 2}
+    amount: 10
+    qualityStars: 0
+  goldReward: 200
+  autoDeliver: 1
+  deliverOnDay: 1
+  requiredFlag: 
+  requiredQuest: {fileID: 0}
+  setFlagOnRead: surat.selamat_datang_dibaca

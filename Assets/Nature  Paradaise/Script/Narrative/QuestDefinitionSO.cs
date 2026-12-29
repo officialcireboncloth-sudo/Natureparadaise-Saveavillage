@@ -25,6 +25,8 @@ public sealed class QuestDefinitionSO : ScriptableObject
     [Min(0)] public int goldReward;
     [Tooltip("Condition Point desa yang diberikan ketika quest selesai.")]
     [Min(0)] public int villageConditionReward;
+    [Tooltip("Surat yang dikirim ke Kotak Surat saat quest selesai (opsional).")]
+    public MailLetterSO mailOnComplete;
     public List<QuestItemReward> itemRewards = new();
 
     public string Id => string.IsNullOrWhiteSpace(questId) ? name : questId.Trim();

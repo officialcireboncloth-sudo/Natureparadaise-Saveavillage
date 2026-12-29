@@ -321,6 +321,12 @@ const tr = (map, arr) => {
   return list.map(v => map[v] || v).join(', ');
 };
 const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+// "pulau-b-teluk-dangkal" -> "Pulau B · Teluk Dangkal"
+export function fmtSpot(id) {
+  const m = /^pulau-([a-z])-(.+)$/.exec(id || '');
+  const words = (s) => s.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  return m ? `Pulau ${m[1].toUpperCase()} · ${words(m[2])}` : words(id || '');
+}
 export function fmtHours(start, end) {
   if ((start <= 0 && end >= 24) || start === end) return 'Sepanjang hari';
   const f = (x) => `${pad(x)}.${pad(Math.round((x % 1) * 60))}`;
@@ -381,6 +387,8 @@ export async function fishBook(view, ctx) {
         h('dt', null, 'Musim'), h('dd', null, tr(SEASON, f.seasons)),
         h('dt', null, 'Cuaca'), h('dd', null, tr(WEATHER, f.weather)),
         h('dt', null, 'Jam'), h('dd', null, fmtHours(f.startHour, f.endHour)),
+        f.spotId ? [h('dt', null, 'Lokasi'), h('dd', null, fmtSpot(f.spotId))] : null,
+        f.baitId ? [h('dt', null, 'Umpan'), h('dd', null, f.baitName || f.baitId)] : null,
         h('dt', null, 'Pancingan'), h('dd', null, f.requiredRodLevel > 1 ? `Level ${fmtNum(f.requiredRodLevel)} ke atas` : 'Pancingan dasar'),
         h('dt', null, 'Ukuran'), h('dd', null, `${fmtNum(f.minSizeCm)}–${fmtNum(f.maxSizeCm)} cm`),
         h('dt', null, 'Harga jual'), h('dd', null, f.maxSellPrice && f.maxSellPrice !== f.sellPrice ? `${fmtNum(f.sellPrice)}–${fmtGold(f.maxSellPrice)}` : fmtGold(f.sellPrice))),

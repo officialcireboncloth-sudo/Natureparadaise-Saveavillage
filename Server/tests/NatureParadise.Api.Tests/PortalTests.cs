@@ -64,7 +64,12 @@ public sealed class PortalTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(guides.Items.OrderBy(a => a.SortOrder).Select(a => a.Slug), guides.Items.Select(a => a.Slug));
 
         var fish = await client.GetFromJsonAsync<List<FishDto>>("/api/fish");
-        Assert.Equal(11, fish!.Count);
+        Assert.Equal(23, fish!.Count);
+        // Legendary fish name the bait and the fishing spot they need.
+        var eel = fish.Single(f => f.FishId == "fish.amethyst_rift_eel");
+        Assert.Equal(("item.bait_deluxe", "pulau-c-tebing-barat"), (eel.BaitId, eel.SpotId));
+        Assert.Equal("Deluxe Bait Lv.4", eel.BaitName);
+        Assert.Null(fish.Single(f => f.FishId == "fish.pike").BaitId);
         var pike = fish.Single(f => f.FishId == "fish.pike");
         Assert.Equal("Rare", pike.Rarity);
         Assert.Equal((6, 10), (pike.StartHour, pike.EndHour));

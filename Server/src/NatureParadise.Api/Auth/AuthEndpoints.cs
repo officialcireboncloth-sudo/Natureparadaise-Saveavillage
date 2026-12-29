@@ -28,6 +28,8 @@ public static class AuthEndpoints
             return Results.NoContent();
         });
 
+        GoogleSignInEndpoints.Map(app, auth);
+
         auth.MapPost("/logout-all", async (ClaimsPrincipal user, AuthService service, CancellationToken ct) =>
         {
             await service.LogoutEverywhereAsync(user.AccountId(), ct);

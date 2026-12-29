@@ -136,6 +136,46 @@ public sealed class CatalogEditingTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
+    public async Task Startup_sync_follows_the_game_sheet_but_keeps_admin_prices()
+    {
+        // A catalog made from an older sheet: an old name, an admin price, a missing item and an outdated fish.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+            await db.CatalogItems.Where(i => i.ItemId == "item.fishing_junk_tin_can")
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.DisplayName, "Tin Can").SetProperty(i => i.SellPrice, 7));
+            await db.CatalogItems.Where(i => i.ItemId == "item.coral_bastion").ExecuteDeleteAsync();
+            await db.Fish.Where(f => f.FishId == "fish.giant_fish_kompasp")
+                .ExecuteUpdateAsync(s => s.SetProperty(f => f.RequiredRodLevel, 1).SetProperty(f => f.RequiredBaitId, ""));
+        }
+
+        int version = (await Catalog()).Version;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var result = await scope.ServiceProvider.GetRequiredService<CatalogImporter>().SyncAsync(default);
+            Assert.Contains("item.coral_bastion", result.Added);
+            Assert.Contains("item.fishing_junk_tin_can", result.Updated);
+            Assert.Equal(1, result.FishChanged);
+
+            var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+            var tinCan = await db.CatalogItems.AsNoTracking().SingleAsync(i => i.ItemId == "item.fishing_junk_tin_can");
+            Assert.Equal(("Kaleng Bekas", 7), (tinCan.DisplayName, tinCan.SellPrice));
+            var giant = await db.Fish.AsNoTracking().SingleAsync(f => f.FishId == "fish.giant_fish_kompasp");
+            Assert.Equal((2, "item.bait_quality"), (giant.RequiredRodLevel, giant.RequiredBaitId));
+        }
+        int synced = (await Catalog()).Version;
+        Assert.True(synced > version);
+
+        // Already in line: nothing changes, so game clients do not download the catalog again.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var again = await scope.ServiceProvider.GetRequiredService<CatalogImporter>().SyncAsync(default);
+            Assert.Equal((0, 0, 0), (again.Added.Count, again.Updated.Count, again.FishChanged));
+        }
+        Assert.Equal(synced, (await Catalog()).Version);
+    }
+
+    [Fact]
     public void Daily_limits_reset_at_midnight_WIB()
     {
         // 16:59 UTC = 23:59 WIB, still the same day; 17:00 UTC = 00:00 WIB the next day.

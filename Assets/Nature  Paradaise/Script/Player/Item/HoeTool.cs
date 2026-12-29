@@ -833,6 +833,7 @@ public class FarmingTool : MonoBehaviour
 
     void PlayHoeImpactFeedback(Vector3 position)
     {
+        if (Camera.main != null && Camera.main.TryGetComponent(out TopDownCameraFollow follow)) follow.AddImpulse(.06f, .1f);
         if (hoeSound != null)
             GameAudio.PlayOneShot(audioSource, hoeSound, GameAudioBus.Main);
         if (controllerRumble && Gamepad.current != null)
@@ -860,6 +861,8 @@ public class FarmingTool : MonoBehaviour
         }
         if(changed>0)
         {
+            Vector3 swingFacing=movement!=null?movement.FacingDirection:transform.forward;
+            FarmActionEffects.SwingArc(transform.position+Vector3.up*.75f+swingFacing*.2f,swingFacing,true);
             PlayHoeImpactFeedback(effectPosition);
             RefreshIndicators(true);
             Debug.Log($"[FARMING] {changed} tile berhasil dicangkul ({activeTier}) pada frame impact.");

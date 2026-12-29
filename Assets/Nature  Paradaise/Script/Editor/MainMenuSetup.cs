@@ -31,7 +31,9 @@ public static class MainMenuSetup
         EnsureFolder(Path.GetDirectoryName(ScenePath)?.Replace('\\', '/'));
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (prefab == null || prefab.GetComponent<MainMenuController>().layoutVersion < 2) prefab = BuildPrefab();
-        if (new SerializedObject(prefab.GetComponent<MainMenuController>()).FindProperty("fishCollectionButton").objectReferenceValue == null)
+        // Layout 4 (Bake Settings) took the fish book out of the main menu on purpose.
+        if (prefab.GetComponent<MainMenuController>().layoutVersion < 4 &&
+            new SerializedObject(prefab.GetComponent<MainMenuController>()).FindProperty("fishCollectionButton").objectReferenceValue == null)
             prefab = AddFishCollectionButton();
         if (!File.Exists(ScenePath)) BuildScene(prefab);
         EnsureBuildSettings();

@@ -609,8 +609,18 @@ namespace NatureParadise.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("RequiredBaitId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<int>("RequiredRodLevel")
                         .HasColumnType("integer");
+
+                    b.Property<string>("RequiredSpotId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<string>("Seasons")
                         .IsRequired()

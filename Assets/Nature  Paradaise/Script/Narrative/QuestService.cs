@@ -245,6 +245,7 @@ public sealed class QuestService : MonoBehaviour
         if (quest.villageConditionReward > 0)
             VillageProgressionService.Instance?.AddConditionPoints(quest.villageConditionReward, $"Quest {quest.title}");
         state.status = QuestStatus.Completed;
+        if (quest.mailOnComplete != null) MailService.Send(quest.mailOnComplete);
         state.completionCount++;
         QuestChanged?.Invoke(quest, state.status);
         QuestCompleted?.Invoke(quest);

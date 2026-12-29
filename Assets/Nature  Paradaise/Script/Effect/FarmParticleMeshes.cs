@@ -15,14 +15,19 @@ public static class FarmParticleMeshes
         {
             int segments=shape==Shape.Swing?16:24;
             float arc=shape==Shape.Swing?Mathf.PI*.85f:Mathf.PI*2;
-            float thickness=shape==Shape.Swing?.018f:.025f;
             for(int i=0;i<=segments;i++)
             {
                 float angle=arc*i/segments-arc*.5f;
+                // The swing trail is a crescent: thick at its leading end, thinning to nothing behind the tool.
+                float t=(float)i/segments;
+                float thickness=shape==Shape.Swing?.11f*Mathf.Pow(t,1.4f)*Mathf.Sin(Mathf.PI*Mathf.Lerp(.08f,.92f,t)):.025f;
+                byte alpha=shape==Shape.Swing?(byte)(255*Mathf.Clamp01(t*1.6f)):(byte)255;
                 foreach(float radius in new[]{.5f-thickness,.5f})
-                {vertices.Add(new Vector3(Mathf.Sin(angle)*radius,0,Mathf.Cos(angle)*radius));colors.Add(Color.white);}
+                {vertices.Add(new Vector3(Mathf.Sin(angle)*radius,0,Mathf.Cos(angle)*radius));colors.Add(new Color32(255,255,255,alpha));}
                 if(i==0)continue;
                 int n=i*2;triangles.AddRange(new[]{n-2,n-1,n,n,n-1,n+1});
+                // Swing trails stand upright for overhead swings: draw the back side too.
+                if(shape==Shape.Swing)triangles.AddRange(new[]{n,n-1,n-2,n+1,n-1,n});
             }
         }
         else

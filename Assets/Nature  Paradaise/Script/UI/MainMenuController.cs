@@ -51,6 +51,8 @@ public sealed class MainMenuController : MonoBehaviour
     [SerializeField] Button loadButton;
     [SerializeField] Button settingsButton;
     [SerializeField] Button fishCollectionButton;
+    // "Muat Game": pick a save slot. The "Lanjutkan" button (loadButton) loads the newest save straight away.
+    [SerializeField] Button loadGameButton;
     [SerializeField] Button exitButton;
     [SerializeField] Button newGameButton;
     [SerializeField] Button playLoadButton;
@@ -78,10 +80,14 @@ public sealed class MainMenuController : MonoBehaviour
 
     bool loading;
     Vector2Int lastLayoutScreen;
+    MainMenuNatureLook look;
 
     void Awake()
     {
         ApplyEditableVisuals();
+        // Baked into the prefab by Nature Paradise > UI > Main Menu > Bake Nature Look.
+        if (TryGetComponent(out look)) look.Begin();
+        if (settingsPanel != null && settingsPanel.TryGetComponent(out MainMenuSettings settings)) settings.Begin();
         ApplyResponsiveLayout();
         BindButtons();
         BindSliders();
@@ -107,6 +113,7 @@ public sealed class MainMenuController : MonoBehaviour
     {
         lastLayoutScreen = new Vector2Int(Screen.width, Screen.height);
         if (!responsiveLayout || Screen.height <= 0) return;
+        if (look != null) return; // the baked layout is anchored to the safe-area corners
 
         bool mobile = (float)Screen.width / Screen.height < mobileAspectBreakpoint;
         if (cornerQuote != null) cornerQuote.SetActive(!mobile);
@@ -180,7 +187,8 @@ public sealed class MainMenuController : MonoBehaviour
         foreach (Button button in GetComponentsInChildren<Button>(true))
             button.onClick.AddListener(PlayClickSound);
         startButton?.onClick.AddListener(RequestNewGame);
-        loadButton?.onClick.AddListener(LoadGame);
+        loadButton?.onClick.AddListener(ContinueGame);
+        loadGameButton?.onClick.AddListener(LoadGame);
         creditsButton?.onClick.AddListener(() => Show(creditsPanel, creditsBackButton));
         creditsBackButton?.onClick.AddListener(ShowMain);
         languageButton?.onClick.AddListener(() => Show(settingsPanel, settingsBackButton));
@@ -213,7 +221,8 @@ public sealed class MainMenuController : MonoBehaviour
 
     public void ShowMain() => Show(mainPanel, startButton);
     public void ShowPlay() => Show(playPanel, newGameButton);
-    public void ShowSettings() => Show(settingsPanel, masterSlider);
+    // The Settings screen selects its own first tab.
+    public void ShowSettings() => Show(settingsPanel, null);
 
     void CycleGraphics()
     {
@@ -244,7 +253,9 @@ public sealed class MainMenuController : MonoBehaviour
         if (creditsPanel != null) creditsPanel.SetActive(panel == creditsPanel);
         if (loadButton != null) loadButton.interactable = SaveManager.SaveExists();
         if (playLoadButton != null) playLoadButton.interactable = SaveManager.SaveExists();
-        EventSystem.current?.SetSelectedGameObject(selection != null ? selection.gameObject : null);
+        if (loadGameButton != null) loadGameButton.interactable = SaveManager.SaveExists();
+        if (selection != null || panel != settingsPanel) EventSystem.current?.SetSelectedGameObject(selection != null ? selection.gameObject : null);
+        if (look != null) look.Refresh();
     }
 
     void Back()
@@ -313,6 +324,23 @@ public sealed class MainMenuController : MonoBehaviour
         RequestNewGame();
     }
 
+    /// <summary>"Lanjutkan": the most recently saved slot that can be loaded; the slot list when there is none.</summary>
+    void ContinueGame()
+    {
+        if (loading) return;
+        int newest = -1;
+        System.DateTime newestAt = System.DateTime.MinValue;
+        for (int slot = 1; slot <= SaveSlots.AutoSaveSlot; slot++)
+        {
+            SaveSlotInfo info;
+            try { info = SaveSlots.ReadInfo(slot); }
+            catch (System.Exception) { continue; }
+            if (info != null && info.canLoad && info.savedAt > newestAt) { newest = slot; newestAt = info.savedAt; }
+        }
+        if (newest < 0) { LoadGame(); return; }
+        StartCoroutine(Launch(true, newest));
+    }
+
     void LoadGame()
     {
         if (loading) return;
@@ -343,11 +371,13 @@ public sealed class MainMenuController : MonoBehaviour
             if (canvas != null) canvas.enabled = true;
             yield break;
         }
-        while (!operation.isDone) yield return null;
+        while (!operation.isDone) { LoadingScreen.Report(operation.progress * .65f); yield return null; }
+        LoadingScreen.Report(.7f);
         yield return null;
         yield return null;
         if (loadSave)
         {
+            LoadingScreen.Report(.8f);
             SaveManager manager = SaveManager.Instance != null ? SaveManager.Instance : FindFirstObjectByType<SaveManager>();
             manager?.LoadFromSlot(slot > 0 ? slot : SaveSlots.ActiveSlot);
             while (manager != null && manager.IsLoading) yield return null;

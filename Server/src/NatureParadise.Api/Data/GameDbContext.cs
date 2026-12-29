@@ -406,6 +406,8 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
             e.Property(f => f.WaterTypes).HasMaxLength(80);
             e.Property(f => f.Seasons).HasMaxLength(80);
             e.Property(f => f.Weather).HasMaxLength(80);
+            e.Property(f => f.RequiredBaitId).HasMaxLength(80);
+            e.Property(f => f.RequiredSpotId).HasMaxLength(80);
         });
 
         model.Entity<GameRelease>(e =>

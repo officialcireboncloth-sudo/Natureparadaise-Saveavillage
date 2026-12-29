@@ -434,6 +434,8 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         if(pending!=null && pending.IsAvailable)
         {
             pending.Hammer(this,level);
+            Vector3 swingFacing=movement!=null?movement.FacingDirection:transform.forward;
+            FarmActionEffects.SwingArc(transform.position+Vector3.up*.8f+swingFacing*.2f,swingFacing,true,1.4f);
             cameraFollow?.AddImpulse(0.09f,0.12f);
             if(target==pending && !pending.IsAvailable) target=null;
         }
@@ -488,6 +490,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
             // Extra chips flying back toward the player and a firmer shake: the blade bites into wood.
             Vector3 back=transform.position-point;back.y=stump?.6f:.25f;
             FarmActionEffects.Burst(FarmEffect.Axe,point,back.normalized,.3f,3,false);
+            FarmActionEffects.SwingArc(new Vector3(transform.position.x,point.y,transform.position.z),point-transform.position,false,1.6f);
             cameraFollow?.AddImpulse(stump?0.13f:0.15f,0.14f);
             if(treeTarget==pending && !pending.IsAvailable) treeTarget=null;
             hit=true;

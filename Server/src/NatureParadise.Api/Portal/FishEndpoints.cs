@@ -9,7 +9,8 @@ using NatureParadise.Api.Economy;
 namespace NatureParadise.Api.Portal;
 
 public sealed record FishDto(string FishId, string ItemId, string Name, string Rarity, string[] WaterTypes, string[] Seasons, string[] Weather,
-    int StartHour, int EndHour, int RequiredRodLevel, float MinSizeCm, float MaxSizeCm, int SellPrice, int MaxSellPrice);
+    int StartHour, int EndHour, int RequiredRodLevel, float MinSizeCm, float MaxSizeCm, int SellPrice, int MaxSellPrice,
+    string? BaitId, string? BaitName, string? SpotId);
 public sealed record FishCaughtDto(string FishId, int CaughtCount, float LargestSizeCm);
 public sealed record FishRecordDto(string FishId, string Username, float SizeCm);
 
@@ -26,7 +27,7 @@ public static class FishEndpoints
         app.MapGet("/api/fish", async (GameDbContext db, CancellationToken ct) =>
         {
             var fish = await db.Fish.AsNoTracking().ToListAsync(ct);
-            var ids = fish.Select(f => f.ItemId).ToList();
+            var ids = fish.Select(f => f.ItemId).Concat(fish.Select(f => f.RequiredBaitId).Where(b => b.Length > 0)).Distinct().ToList();
             var items = await db.CatalogItems.AsNoTracking().Where(i => ids.Contains(i.ItemId)).ToDictionaryAsync(i => i.ItemId, ct);
             var rarityOrder = new[] { "Common", "Uncommon", "Rare", "Legendary" };
             return Results.Ok(fish
@@ -37,7 +38,8 @@ public static class FishEndpoints
                     int maxPrice = item == null ? 0 : CatalogPricing.StarPrices(item).DefaultIfEmpty(item.SellPrice).Max();
                     return new FishDto(f.FishId, f.ItemId, item?.DisplayName ?? Prettify(f.FishId), f.Rarity,
                         Split(f.WaterTypes), Split(f.Seasons), Split(f.Weather), f.StartHour, f.EndHour, f.RequiredRodLevel,
-                        f.MinSizeCm, f.MaxSizeCm, item?.SellPrice ?? 0, Math.Max(maxPrice, item?.SellPrice ?? 0));
+                        f.MinSizeCm, f.MaxSizeCm, item?.SellPrice ?? 0, Math.Max(maxPrice, item?.SellPrice ?? 0),
+                        NullIfEmpty(f.RequiredBaitId), BaitName(items, f.RequiredBaitId), NullIfEmpty(f.RequiredSpotId));
                 }));
         });
 
@@ -92,6 +94,11 @@ public static class FishEndpoints
             return [];
         }
     }
+
+    static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
+
+    static string? BaitName(Dictionary<string, CatalogItem> items, string baitId) =>
+        baitId.Length == 0 ? null : items.TryGetValue(baitId, out var bait) ? bait.NameOverride ?? bait.DisplayName : Prettify(baitId.Replace("item.", "fish."));
 
     static string[] Split(string value) => value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 

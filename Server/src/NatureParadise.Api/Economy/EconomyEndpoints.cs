@@ -15,7 +15,7 @@ public sealed record PublicSettingsDto(int SalesTaxPercent, int ListingFeePercen
     int ListingHours, int MaxActiveListings, long StartingGold, int CatalogVersion);
 public sealed record BalanceDto(long Balance, long Treasury);
 public sealed record LedgerDto(long Id, long Amount, long BalanceAfter, string Reason, string? ItemId, int Quantity, string Status, string? RejectCode, string? Note, DateTime CreatedAtUtc);
-public sealed record MarketPriceDto(string ItemId, long? LowestActive, long? LastTrade, long? Average7d, int ActiveListings);
+public sealed record MarketPriceDto(string ItemId, long? LowestActive, long? LastTrade, long? Average7d, int ActiveListings, int Sold7d = 0);
 
 public static class EconomyEndpoints
 {
@@ -96,13 +96,14 @@ public static class EconomyEndpoints
                 .Select(t => new { t.ItemId, t.UnitPrice, t.Quantity, t.Id }).ToListAsync(ct);
             var byItem = trades.GroupBy(t => t.ItemId).ToDictionary(g => g.Key, g => (
                 Last: g.OrderByDescending(t => t.Id).First().UnitPrice,
-                Avg: (long)Math.Round(g.Sum(t => (double)t.UnitPrice * t.Quantity) / g.Sum(t => t.Quantity))));
+                Avg: (long)Math.Round(g.Sum(t => (double)t.UnitPrice * t.Quantity) / g.Sum(t => t.Quantity)),
+                Sold: g.Sum(t => t.Quantity)));
             var ids = active.Select(a => a.ItemId).Union(byItem.Keys);
             return Results.Ok(ids.Select(id =>
             {
                 var a = active.FirstOrDefault(x => x.ItemId == id);
                 bool traded = byItem.TryGetValue(id, out var t);
-                return new MarketPriceDto(id, a?.Lowest, traded ? t.Last : null, traded ? t.Avg : null, a?.Count ?? 0);
+                return new MarketPriceDto(id, a?.Lowest, traded ? t.Last : null, traded ? t.Avg : null, a?.Count ?? 0, traded ? t.Sold : 0);
             }).ToList());
         });
 

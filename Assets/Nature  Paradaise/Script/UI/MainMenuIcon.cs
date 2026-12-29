@@ -6,7 +6,8 @@ using UnityEngine.UI;
 public sealed class MainMenuIcon : MaskableGraphic
 {
     public enum Kind { Play, Sprout, Settings, People, Exit, Chevron, Globe, Monitor, Info, Heart, Energy, Sun, Coin, Drop,
-        Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf, Book, Fish, FishingHook, Bag, Trash }
+        Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf, Book, Fish, FishingHook, Bag, Trash,
+        Person, Chat, Store, Search, Tag, Box, Mail, Grid, Sparkle, Send, Cart, Fire, ChevronDown, Refresh, Plus, Minus, Star, ChevronLeft, ChevronRight }
     public Kind kind;
     VertexHelper mesh;
 
@@ -105,6 +106,67 @@ public sealed class MainMenuIcon : MaskableGraphic
             case Kind.Sun:
                 Disc(Vector2.zero, .22f);
                 for(int i=0;i<8;i++) { float a=i*Mathf.PI/4; Vector2 d=new(Mathf.Cos(a),Mathf.Sin(a)); Line(d*.30f,d*.44f,.035f); } break;
+            case Kind.Person:
+                Ring(new(0, .2f), .17f, .07f); Arc(new(0, -.42f), .34f, .07f, 0f, 180f); break;
+            case Kind.Chat:
+                Ring(new(0, .04f), .38f, .065f); Line(new(-.22f, -.24f), new(-.34f, -.44f), .07f); Line(new(-.34f, -.44f), new(-.02f, -.32f), .07f);
+                Disc(new(-.16f, .04f), .055f); Disc(new(0, .04f), .055f); Disc(new(.16f, .04f), .055f); break;
+            case Kind.Store:
+                Line(new(-.42f, .30f), new(.42f, .30f), .07f); Line(new(-.38f, .42f), new(.38f, .42f), .06f);
+                Line(new(-.42f, .30f), new(-.38f, .42f), .06f); Line(new(.42f, .30f), new(.38f, .42f), .06f);
+                for (int i = 0; i < 4; i++) Arc(new(-.315f + i * .21f, .30f), .105f, .06f, 180f, 360f);
+                Line(new(-.34f, .16f), new(-.34f, -.40f), .07f); Line(new(.34f, .16f), new(.34f, -.40f), .07f); Line(new(-.38f, -.40f), new(.38f, -.40f), .07f);
+                Line(new(-.12f, -.40f), new(-.12f, -.08f), .06f); Line(new(.12f, -.40f), new(.12f, -.08f), .06f); Line(new(-.12f, -.08f), new(.12f, -.08f), .06f); break;
+            case Kind.Search:
+                Ring(new(-.08f, .08f), .26f, .07f); Line(new(.11f, -.11f), new(.38f, -.38f), .09f); break;
+            case Kind.Tag:
+                Line(new(-.38f, .38f), new(.02f, .38f), .065f); Line(new(-.38f, .38f), new(-.38f, -.02f), .065f);
+                Line(new(.02f, .38f), new(.40f, 0f), .065f); Line(new(-.38f, -.02f), new(0f, -.40f), .065f); Line(new(0f, -.40f), new(.40f, 0f), .065f);
+                Ring(new(-.18f, .18f), .07f, .05f); break;
+            case Kind.Box:
+                Line(new(-.38f, .18f), new(.38f, .18f), .065f); Line(new(-.38f, .18f), new(-.38f, -.38f), .065f); Line(new(.38f, .18f), new(.38f, -.38f), .065f);
+                Line(new(-.38f, -.38f), new(.38f, -.38f), .065f); Line(new(-.38f, .18f), new(-.26f, .38f), .065f); Line(new(.38f, .18f), new(.26f, .38f), .065f);
+                Line(new(-.26f, .38f), new(.26f, .38f), .065f); Line(new(-.12f, 0f), new(.12f, 0f), .065f); break;
+            case Kind.Mail:
+                Line(new(-.42f, .28f), new(.42f, .28f), .065f); Line(new(-.42f, -.28f), new(.42f, -.28f), .065f);
+                Line(new(-.42f, .28f), new(-.42f, -.28f), .065f); Line(new(.42f, .28f), new(.42f, -.28f), .065f);
+                Line(new(-.40f, .26f), new(0f, -.04f), .06f); Line(new(.40f, .26f), new(0f, -.04f), .06f); break;
+            case Kind.Grid:
+                for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++)
+                {
+                    Vector2 c = new(-.2f + x * .4f, -.2f + y * .4f);
+                    Line(c + new Vector2(-.14f, -.14f), c + new Vector2(.14f, -.14f), .06f); Line(c + new Vector2(-.14f, .14f), c + new Vector2(.14f, .14f), .06f);
+                    Line(c + new Vector2(-.14f, -.14f), c + new Vector2(-.14f, .14f), .06f); Line(c + new Vector2(.14f, -.14f), c + new Vector2(.14f, .14f), .06f);
+                }
+                break;
+            case Kind.Sparkle:
+                Triangle(new(0, .44f), new(.1f, .04f), new(-.1f, .04f)); Triangle(new(0, -.44f), new(-.1f, -.04f), new(.1f, -.04f));
+                Triangle(new(.44f, 0), new(.04f, -.1f), new(.04f, .1f)); Triangle(new(-.44f, 0), new(-.04f, .1f), new(-.04f, -.1f));
+                Disc(Vector2.zero, .12f); Disc(new(.3f, .3f), .06f); break;
+            case Kind.Send:
+                Line(new(-.40f, .02f), new(.40f, .36f), .065f); Line(new(.40f, .36f), new(.10f, -.40f), .065f);
+                Line(new(-.40f, .02f), new(-.04f, -.06f), .065f); Line(new(-.04f, -.06f), new(.10f, -.40f), .065f); Line(new(-.04f, -.06f), new(.40f, .36f), .05f); break;
+            case Kind.Cart:
+                Line(new(-.44f, .32f), new(-.30f, .32f), .06f); Line(new(-.30f, .32f), new(-.20f, -.14f), .06f);
+                Line(new(-.24f, .16f), new(.40f, .16f), .06f); Line(new(.40f, .16f), new(.32f, -.14f), .06f); Line(new(-.20f, -.14f), new(.32f, -.14f), .06f);
+                Disc(new(-.14f, -.32f), .07f); Disc(new(.26f, -.32f), .07f); break;
+            case Kind.Fire:
+                Disc(new(0, -.16f), .26f); Triangle(new(-.25f, -.08f), new(.25f, -.08f), new(.04f, .44f)); Triangle(new(-.25f, -.08f), new(-.06f, .06f), new(-.22f, .22f)); break;
+            case Kind.ChevronDown: Line(new(-.28f, .13f), new(0, -.15f), .1f); Line(new(0, -.15f), new(.28f, .13f), .1f); Disc(new(0, -.15f), .05f); break;
+            case Kind.Refresh:
+                Arc(Vector2.zero, .32f, .07f, 40f, 330f); Triangle(new(.16f, .26f), new(.40f, .40f), new(.38f, .10f)); break;
+            case Kind.Plus: Line(new(-.32f, 0), new(.32f, 0), .12f); Line(new(0, -.32f), new(0, .32f), .12f); break;
+            case Kind.ChevronLeft: Line(new(.12f, .30f), new(-.16f, 0), .11f); Line(new(-.16f, 0), new(.12f, -.30f), .11f); Disc(new(-.16f, 0), .055f); break;
+            case Kind.ChevronRight: Line(new(-.12f, .30f), new(.16f, 0), .11f); Line(new(.16f, 0), new(-.12f, -.30f), .11f); Disc(new(.16f, 0), .055f); break;
+            case Kind.Minus: Line(new(-.32f, 0), new(.32f, 0), .12f); break;
+            case Kind.Star:
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = Mathf.PI / 2 + i * Mathf.PI * 2 / 5, l = a - Mathf.PI / 5, r = a + Mathf.PI / 5;
+                    Triangle(Vector2.zero, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * .44f, new Vector2(Mathf.Cos(l), Mathf.Sin(l)) * .19f);
+                    Triangle(Vector2.zero, new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * .19f, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * .44f);
+                }
+                break;
             case Kind.Coin: Disc(Vector2.zero,.40f); break;
             case Kind.Drop:
                 Disc(new(0,-.15f),.25f); Triangle(new(-.24f,-.05f),new(.24f,-.05f),new(0,.43f)); break;
@@ -150,6 +212,15 @@ public sealed class MainMenuIcon : MaskableGraphic
     void Disc(Vector2 c, float r)
     {
         for (int i = 0; i < 32; i++) { float a = i * Mathf.PI / 16, b = (i + 1) * Mathf.PI / 16; Triangle(c, c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, c + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r); }
+    }
+    void Arc(Vector2 c, float r, float width, float fromDeg, float toDeg)
+    {
+        int steps = Mathf.Max(4, Mathf.CeilToInt(Mathf.Abs(toDeg - fromDeg) / 11.25f));
+        for (int i = 0; i < steps; i++)
+        {
+            float a = Mathf.Lerp(fromDeg, toDeg, i / (float)steps) * Mathf.Deg2Rad, b = Mathf.Lerp(fromDeg, toDeg, (i + 1) / (float)steps) * Mathf.Deg2Rad;
+            Line(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, c + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r, width);
+        }
     }
     void Ring(Vector2 c, float r, float width)
     {

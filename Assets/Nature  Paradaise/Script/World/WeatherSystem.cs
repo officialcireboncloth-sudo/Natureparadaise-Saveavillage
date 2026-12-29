@@ -174,6 +174,7 @@ public sealed class WeatherSystem : MonoBehaviour
         }
         EnsureThunderAudioSource();
         stormWind=gameObject.AddComponent<StormWindPresentation>();
+        if(!TryGetComponent<WeatherAmbience>(out _))gameObject.AddComponent<WeatherAmbience>();
     }
 
     void OnEnable()

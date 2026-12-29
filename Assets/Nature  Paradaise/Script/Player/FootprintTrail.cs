@@ -13,7 +13,7 @@ public sealed class FootprintTrail : MonoBehaviour
     public int LivePrints { get { int n = 0; for (int i = 0; i < Max; i++) if (prints[i].life > 0f) n++; return n; } }
 
     static readonly bool Mobile = Application.isMobilePlatform;
-    static readonly bool Linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+    static bool Linear => QualitySettings.activeColorSpace == ColorSpace.Linear;
     static readonly int Max = Mobile ? 28 : 48;
     const float WalkStep = .5f, RunStep = .8f, SandLife = 14f, SnowLife = 30f, FadeTime = 5f;
     // Prints are a shadowed hollow: a darker, slightly cooler shade of the ground, never opaque.

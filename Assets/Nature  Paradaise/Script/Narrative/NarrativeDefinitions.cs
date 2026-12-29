@@ -63,7 +63,9 @@ public enum DialogueCommandType
     GiveItem,
     TakeItem,
     AddGold,
-    HealPlayer
+    HealPlayer,
+    /// <summary>Puts a letter in the player's mailbox (story or reward).</summary>
+    SendMail
 }
 
 [Serializable]
@@ -77,6 +79,7 @@ public sealed class DialogueCommand
     [Min(1)] public int amount = 1;
     public ItemSO item;
     public int goldAmount;
+    public MailLetterSO mail;
 }
 
 [Serializable]

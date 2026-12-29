@@ -22,6 +22,10 @@ services.Configure<SecurityOptions>(builder.Configuration.GetSection("Security")
 services.Configure<SaveOptions>(builder.Configuration.GetSection("Saves"));
 services.Configure<CatalogOptions>(builder.Configuration.GetSection("Catalog"));
 services.Configure<EconomyDefaults>(builder.Configuration.GetSection("Economy"));
+services.Configure<GoogleOptions>(builder.Configuration.GetSection("Google"));
+services.AddHttpClient("google", c => c.Timeout = TimeSpan.FromSeconds(15));
+services.AddSingleton<IGoogleCodeExchanger, GoogleCodeExchanger>();
+services.AddSingleton<GoogleSignInStore>();
 services.AddSingleton(TimeProvider.System);
 services.AddHttpContextAccessor();
 services.AddSingleton<AuditInterceptor>();

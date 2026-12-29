@@ -218,6 +218,7 @@ public sealed class PlayerController : MonoBehaviour
         if (GetComponent<FootstepAudio>() == null)
             gameObject.AddComponent<FootstepAudio>();
         if (GetComponent<FootprintTrail>() == null) gameObject.AddComponent<FootprintTrail>();
+        if (GetComponent<FootstepDust>() == null) gameObject.AddComponent<FootstepDust>();
     }
 
     /// <summary>

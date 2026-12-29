@@ -301,3 +301,10 @@ MonoBehaviour:
     solid: 0
   boar: {fileID: 959787804317112389, guid: 8de8c5d8f2ff470023462b7048293189, type: 3}
   crocodile: {fileID: 959787804317112389, guid: fd6f812425e41b0884786018931be98f, type: 3}
+  deer: {fileID: 959787804317112389, guid: f1108ffd40395afe469ca334e2bcb938, type: 3}
+  tapir: {fileID: 959787804317112389, guid: ede6907cf1e2e15968c72a209fa631b1, type: 3}
+  monitorLizard: {fileID: 959787804317112389, guid: edd232af5b7089f3833a30ba8c96dbef, type: 3}
+  python: {fileID: 959787804317112389, guid: 2da2ce260123026ecb6a216e993e086b, type: 3}
+  heron: {fileID: 959787804317112389, guid: 4c22987388d6a80f753f0bbb86aa2fd5, type: 3}
+  otter: {fileID: 959787804317112389, guid: 7ece56b96cec12adc75a80966f71412f, type: 3}
+  turtle: {fileID: 959787804317112389, guid: 5b0dc66658220a0ef7c5beb380748728, type: 3}

@@ -4,10 +4,16 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>Shared PC/touch companion commands, using the existing companion state and riding system.</summary>
+/// <summary>
+/// Shared PC/touch companion commands, using the existing companion state and riding system.
+/// Drawn in the Nature Connect look (cream paper, Noto Sans, no outlines) as a compact card on the left.
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class CompanionCommandPanel : MonoBehaviour
 {
+    const float W = 400f, Pad = 20f, RowH = 52f, RowGap = 8f;
+    static readonly Color Coral = new(.90f, .45f, .36f, 1f);
+
     static CompanionCommandPanel instance;
     public static bool IsOpen => instance != null && instance.open;
     PersonalAnimal companion;
@@ -18,9 +24,10 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     GameObject canvasObject, oldSelection;
     RectTransform safe, panel, heartFill;
     TMP_Text title, status, affection, footer, closeGuide;
+    Image statusDot;
     Button mountButton;
     readonly List<Button> commands = new();
-    readonly List<MainMenuRoundedImage> commandSurfaces = new();
+    readonly List<ConnectStyle.ButtonParts> commandParts = new();
     readonly List<GameObject> indicators = new();
     HUDManager hud;
     GameplayPauseMenu pauseMenu;
@@ -36,6 +43,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         instance = new GameObject("CompanionCommandPanel_Runtime").AddComponent<CompanionCommandPanel>();
         instance.Open(selected, selectedPlayer);
     }
+
     void Open(PersonalAnimal selected, PlayerController selectedPlayer)
     {
         companion = selected; player = selectedPlayer;
@@ -53,147 +61,184 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         if (mapCanvas != null) { mapWasVisible = mapCanvas.enabled; mapCanvas.enabled = false; }
         GameplayInput.ConsumeCurrentFrame();
     }
+
     void Build()
     {
-        canvasObject = new GameObject("CompanionCommandsCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        if(EventSystem.current==null)new GameObject("EventSystem_Companion",typeof(EventSystem),typeof(StandaloneInputModule));
-        var canvas = canvasObject.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 470;
-        var scaler = canvasObject.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f;
-        var backdrop = GameplayHUDStyle.Rect("Input Shield", canvasObject.transform, Vector2.zero, Vector2.one);
-        var shield = backdrop.gameObject.AddComponent<Image>(); shield.color = new Color(0,0,0,.08f); shield.raycastTarget = true;
-        safe = GameplayHUDStyle.Rect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one); safe.gameObject.AddComponent<SafeAreaFitter>();
+        canvasObject = ConnectStyle.Canvas(null, "CompanionCommandsCanvas", 470).gameObject;
+        if (EventSystem.current == null) new GameObject("EventSystem_Companion", typeof(EventSystem), typeof(StandaloneInputModule));
+        var shield = ConnectStyle.Stretch("Input Shield", canvasObject.transform).gameObject.AddComponent<Image>();
+        shield.color = new Color(0, 0, 0, .06f); shield.raycastTarget = true;
+        safe = ConnectStyle.Stretch("SafeArea", canvasObject.transform); safe.gameObject.AddComponent<SafeAreaFitter>();
+
         bool horse = companion.Species == CompanionSpecies.Horse;
-        panel = Fixed("Companion Panel", safe, new Vector2(0,.5f), Vector2.zero, new Vector2(560,horse?760:664));
-        panel.pivot = new Vector2(0,.5f);
-        var surface = GameplayHUDStyle.Surface(panel, theme.panel, 24); surface.borderColor = theme.border; surface.borderWidth = 2; surface.raycastTarget = true;
+        float rowsTop = 170f;
+        float rowsEnd = rowsTop + 3 * (RowH + RowGap) + (horse ? RowH + RowGap : 0);
+        float height = rowsEnd + 74f;
+
+        panel = GameplayHUDStyle.Rect("Companion Panel", safe, new Vector2(0, .5f), new Vector2(0, .5f));
+        panel.pivot = new Vector2(0, .5f);
+        panel.sizeDelta = new Vector2(W, height);
+        var shadow = ConnectStyle.Stretch("Shadow", panel);
+        shadow.offsetMin = new Vector2(-3, -9); shadow.offsetMax = new Vector2(3, -1);
+        ConnectStyle.Fill(shadow, new Color(.04f, .07f, .02f, .24f), 26);
+        ConnectStyle.Fill(ConnectStyle.Stretch("Body", panel), ConnectStyle.Paper, 24).raycastTarget = true;
+
+        // Header: species tile, name, status with a coloured dot, close.
+        var tile = ConnectStyle.Px("Species Tile", panel, Pad, Pad, 56, 56);
+        ConnectStyle.Fill(tile, ConnectStyle.Sage, 16);
         Sprite speciesArt = horse ? theme.horseIcon : companion.Species == CompanionSpecies.Cat ? theme.catIcon : theme.dogIcon;
-        Icon("Species Icon", panel, speciesArt, horse?MainMenuIcon.Kind.Horse:companion.Species==CompanionSpecies.Cat?MainMenuIcon.Kind.Cat:MainMenuIcon.Kind.Dog, new Vector2(30,-30),new Vector2(66,66));
-        title = Label("Name", panel, "", 36, new Vector2(116,-30),new Vector2(350,50),true);
-        status = Label("Status", panel, "", 22, new Vector2(116,-85),new Vector2(410,32)); status.color = theme.muted;
-        var close = MakeButton("Close", panel, new Vector2(484,-20), new Vector2(56,56), new Color(0,0,0,0), Close);
-        Icon("Close Icon", close.transform, null, MainMenuIcon.Kind.Close, new Vector2(10,-10),new Vector2(36,36));
-        Divider(-140);
-        var heart = Icon("Heart", panel, null, MainMenuIcon.Kind.Heart,new Vector2(32,-164),new Vector2(30,30));heart.color = theme.affection;
-        Label("Affection Label", panel, "Kedekatan", 26,new Vector2(78,-162),new Vector2(300,38),true);
-        var track = Fixed("Affection Track",panel,new Vector2(0,1),new Vector2(32,-218),new Vector2(328,20));GameplayHUDStyle.Surface(track,new Color(.48f,.53f,.42f,.55f),10);
-        heartFill = GameplayHUDStyle.Rect("Affection Fill",track,Vector2.zero,Vector2.one);GameplayHUDStyle.Surface(heartFill,theme.affection,10);
-        affection = Label("Affection Value",panel,"",22,new Vector2(380,-207),new Vector2(148,38));affection.alignment=TextAlignmentOptions.MidlineRight;
-        AddCommand("Follow", "Ikuti Saya", CompanionCommand.Follow, theme.followIcon, MainMenuIcon.Kind.Footsteps,0);
-        AddCommand("Stay", "Tunggu", CompanionCommand.Stay, theme.stayIcon, MainMenuIcon.Kind.Hand,1);
-        AddCommand("Home", horse?"Pulang ke Kandang":"Pulang ke Rumah", CompanionCommand.GoHome, theme.homeIcon, MainMenuIcon.Kind.Home,2);
-        if(horse)
+        Icon(tile, speciesArt, horse ? MainMenuIcon.Kind.Horse : companion.Species == CompanionSpecies.Cat ? MainMenuIcon.Kind.Cat : MainMenuIcon.Kind.Dog,
+            ConnectStyle.GreenDeep, 10, 10, 36);
+        title = ConnectStyle.Label("Name", panel, "", 25, 90, 20, W - 160, 32, ConnectStyle.Ink, true);
+        var dotRect = ConnectStyle.Px("Status Dot", panel, 91, 60, 9, 9);
+        statusDot = ConnectStyle.Fill(dotRect, ConnectStyle.Online, 4.5f);
+        status = ConnectStyle.Label("Status", panel, "", 16, 106, 50, W - 180, 28, ConnectStyle.Muted);
+        var close = ConnectStyle.Button("Close", panel, W - 56, 18, 40, 40, null, ConnectStyle.Tone.Ghost, "ic_tutup", MainMenuIcon.Kind.Close, iconSize: 24, radius: 20);
+        close.button.onClick.AddListener(Close);
+        ConnectStyle.Divider(panel, Pad, 94, W - 2 * Pad, ConnectStyle.LineSoft);
+
+        // Affection: label, value and a slim bar.
+        Icon(panel, null, MainMenuIcon.Kind.Heart, Coral, Pad, 110, 20);
+        ConnectStyle.Label("Affection Label", panel, "Kedekatan", 17, Pad + 28, 104, 160, 30, ConnectStyle.Ink, true);
+        affection = ConnectStyle.Label("Affection Value", panel, "", 15, W - Pad - 160, 104, 160, 30, ConnectStyle.Muted,
+            align: TextAlignmentOptions.MidlineRight);
+        var track = ConnectStyle.Px("Affection Track", panel, Pad, 142, W - 2 * Pad, 10);
+        ConnectStyle.Fill(track, ConnectStyle.Sunk, 5);
+        heartFill = GameplayHUDStyle.Rect("Affection Fill", track, Vector2.zero, Vector2.one);
+        ConnectStyle.Fill(heartFill, Coral, 5);
+
+        AddCommand("Follow", "Ikuti Saya", CompanionCommand.Follow, theme.followIcon, MainMenuIcon.Kind.Footsteps, 0, rowsTop);
+        AddCommand("Stay", "Tunggu", CompanionCommand.Stay, theme.stayIcon, MainMenuIcon.Kind.Hand, 1, rowsTop);
+        AddCommand("Home", horse ? "Pulang ke Kandang" : "Pulang ke Rumah", CompanionCommand.GoHome, theme.homeIcon, MainMenuIcon.Kind.Home, 2, rowsTop);
+        if (horse)
         {
-            mountButton = MakeButton("Mount",panel,new Vector2(30,-558),new Vector2(500,84),theme.mountRow,Mount);
-            Icon("Mount Icon",mountButton.transform,theme.mountIcon,MainMenuIcon.Kind.Saddle,new Vector2(26,-18),new Vector2(48,48));
-            Label("Mount Label",mountButton.transform,"Naik Kuda",27,new Vector2(104,-18),new Vector2(350,48),true);
+            var mount = ConnectStyle.Button("Mount", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 14);
+            Icon(mount.rect, theme.mountIcon, MainMenuIcon.Kind.Saddle, Color.white, 16, 12, 28);
+            ConnectStyle.Label("Mount Label", mount.rect, "Naik Kuda", 18, 58, 0, W - 140, RowH, Color.white, true);
+            mount.button.onClick.AddListener(Mount);
+            Selectable(mount.button);
+            mountButton = mount.button;
         }
-        float bottom = horse?668:572; Divider(-bottom);
-        footer = Label("Feedback",panel,"",18,new Vector2(32,-bottom-10),new Vector2(496,26));footer.color=theme.muted;footer.alignment=TextAlignmentOptions.Center;
-        var done=MakeButton("Close Footer",panel,new Vector2(170,-bottom-39),new Vector2(220,48),new Color(0,0,0,0),Close);
-        closeGuide=Label("Close Guide",done.transform,"",22,new Vector2(0,0),new Vector2(220,48));closeGuide.alignment=TextAlignmentOptions.Center;
+
+        footer = ConnectStyle.Label("Feedback", panel, "", 14, Pad, rowsEnd + 4, W - 2 * Pad, 24, ConnectStyle.Muted, align: TextAlignmentOptions.Center);
+        footer.textWrappingMode = TextWrappingModes.Normal;
+        var done = ConnectStyle.Button("Close Footer", panel, (W - 150) * .5f, rowsEnd + 30, 150, 34, null, ConnectStyle.Tone.Ghost, radius: 17);
+        done.button.onClick.AddListener(Close);
+        closeGuide = ConnectStyle.Label("Close Guide", done.rect, "", 15, 0, 0, 150, 34, ConnectStyle.Muted, align: TextAlignmentOptions.Center);
         SetNavigation();
     }
-    void AddCommand(string name,string caption,CompanionCommand command,Sprite artwork,MainMenuIcon.Kind kind,int index)
+
+    void AddCommand(string name, string caption, CompanionCommand command, Sprite artwork, MainMenuIcon.Kind kind, int index, float top)
     {
-        var button=MakeButton(name,panel,new Vector2(30,-270-index*96),new Vector2(500,84),theme.row,()=>Issue(command));
-        Icon(name+" Icon",button.transform,artwork,kind,new Vector2(26,-18),new Vector2(48,48));
-        Label(name+" Label",button.transform,caption,26,new Vector2(104,-18),new Vector2(340,48),true);
-        var dot=Fixed("Active Command",button.transform,new Vector2(0,1),new Vector2(452,-32),new Vector2(20,20));GameplayHUDStyle.Surface(dot,theme.active,10);
-        commands.Add(button);commandSurfaces.Add(button.GetComponent<MainMenuRoundedImage>());indicators.Add(dot.gameObject);
+        var parts = ConnectStyle.Button(name, panel, Pad, top + index * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Plain, radius: 14);
+        parts.icon = Icon(parts.rect, artwork, kind, ConnectStyle.IconInk, 16, 12, 28);
+        parts.label = ConnectStyle.Label(name + " Label", parts.rect, caption, 18, 58, 0, W - 160, RowH, ConnectStyle.Ink, true);
+        var dot = ConnectStyle.Px("Active Command", parts.rect, W - 2 * Pad - 30, (RowH - 10) * .5f, 10, 10);
+        ConnectStyle.Fill(dot, ConnectStyle.Green, 5);
+        parts.button.onClick.AddListener(() => Issue(command));
+        Selectable(parts.button);
+        commands.Add(parts.button); commandParts.Add(parts); indicators.Add(dot.gameObject);
     }
+
+    /// <summary>Keyboard/gamepad focus shows like hover.</summary>
+    static void Selectable(Button button)
+    {
+        var colors = button.colors; colors.selectedColor = colors.highlightedColor = new Color(.93f, .95f, .88f); button.colors = colors;
+    }
+
     void SetNavigation()
     {
-        var rows=new List<Button>(commands);if(mountButton!=null)rows.Add(mountButton);
-        for(int i=0;i<rows.Count;i++)rows[i].navigation=new Navigation{mode=Navigation.Mode.Explicit,selectOnUp=rows[(i+rows.Count-1)%rows.Count],selectOnDown=rows[(i+1)%rows.Count]};
+        var rows = new List<Button>(commands); if (mountButton != null) rows.Add(mountButton);
+        for (int i = 0; i < rows.Count; i++)
+            rows[i].navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = rows[(i + rows.Count - 1) % rows.Count], selectOnDown = rows[(i + 1) % rows.Count] };
     }
+
     void Issue(CompanionCommand command)
     {
-        if(!open || companion==null || !companion.IsTamed)return;
-        companion.SetCommand(command,player.transform);Close();
+        if (!open || companion == null || !companion.IsTamed) return;
+        companion.SetCommand(command, player.transform); Close();
     }
+
     void Mount()
     {
-        if(!open || companion==null || player==null)return;
-        if(companion.TryMount(player)){Close();return;}
-        footer.text="Belum bisa naik. Pastikan posisi dekat dan tangan bebas.";
+        if (!open || companion == null || player == null) return;
+        if (companion.TryMount(player)) { Close(); return; }
+        footer.text = "Belum bisa naik. Pastikan posisi dekat dan tangan bebas.";
     }
+
     void Update()
     {
-        if(!open)return;
-        if(companion==null || !companion.isActiveAndEnabled || !companion.IsTamed || player==null){Close();return;}
-        if(Time.frameCount==openedFrame || GameplayInput.ConsumedThisFrame)return;
-        if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.E)){Close();return;}
-        if(EventSystem.current!=null && EventSystem.current.currentSelectedGameObject==null &&
-            (Input.GetKeyDown(KeyCode.DownArrow)||Input.GetKeyDown(KeyCode.UpArrow)||Input.GetKeyDown(KeyCode.Tab)))
+        if (!open) return;
+        if (companion == null || !companion.isActiveAndEnabled || !companion.IsTamed || player == null) { Close(); return; }
+        if (Time.frameCount == openedFrame || GameplayInput.ConsumedThisFrame) return;
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.E)) { Close(); return; }
+        if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null &&
+            (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Tab)))
             EventSystem.current.SetSelectedGameObject(commands[0].gameObject);
     }
-    void LateUpdate(){if(open){Refresh();Fit();}}
+
+    void LateUpdate() { if (open) { Refresh(); Fit(); } }
+
     void Refresh()
     {
-        title.text=LocalizedName(companion);
-        status.text="Status: "+(companion.Command==CompanionCommand.Follow?"Mengikuti":companion.Command==CompanionCommand.GoHome?"Pulang":"Menunggu");
-        int points=Mathf.Clamp(companion.HeartPoints,0,1000);affection.text=$"{points} / 1000";heartFill.anchorMax=new Vector2(points/1000f,1);
-        for(int i=0;i<commands.Count;i++)
+        title.text = LocalizedName(companion);
+        var command = companion.Command;
+        status.text = command == CompanionCommand.Follow ? "Mengikuti kamu" : command == CompanionCommand.GoHome ? "Pulang" : "Menunggu";
+        statusDot.color = command == CompanionCommand.Follow ? ConnectStyle.Online : command == CompanionCommand.GoHome ? ConnectStyle.Gold : ConnectStyle.Offline;
+        int points = Mathf.Clamp(companion.HeartPoints, 0, 1000);
+        affection.text = $"{points} / 1000";
+        heartFill.anchorMax = new Vector2(points / 1000f, 1);
+        heartFill.gameObject.SetActive(points > 0);
+        for (int i = 0; i < commands.Count; i++)
         {
-            bool selected=companion.Command==(i==0?CompanionCommand.Follow:i==1?CompanionCommand.Stay:CompanionCommand.GoHome);
-            commandSurfaces[i].color=selected?theme.selectedRow:theme.row;commandSurfaces[i].borderColor=selected?theme.border:new Color(.52f,.61f,.46f,.22f);commandSurfaces[i].borderWidth=1;
+            bool selected = command == (i == 0 ? CompanionCommand.Follow : i == 1 ? CompanionCommand.Stay : CompanionCommand.GoHome);
+            var parts = commandParts[i];
+            ConnectStyle.Paint(parts, selected ? ConnectStyle.Tone.Soft : ConnectStyle.Tone.Plain);
+            parts.icon.color = selected ? ConnectStyle.GreenDeep : ConnectStyle.IconInk;
             indicators[i].SetActive(selected);
         }
-        closeGuide.text=Application.isMobilePlatform?"Tutup":"Esc   Tutup";
+        closeGuide.text = Application.isMobilePlatform ? "Tutup" : "Esc · Tutup";
     }
+
     static string LocalizedName(PersonalAnimal animal)
     {
-        string name=animal.DisplayName;
-        if(name=="Horse" || name=="Dog" || name=="Cat" || name=="Companion")
-            return animal.Species==CompanionSpecies.Horse?"Kuda":animal.Species==CompanionSpecies.Dog?"Anjing":animal.Species==CompanionSpecies.Cat?"Kucing":"Teman Hewan";
+        string name = animal.DisplayName;
+        if (name == "Horse" || name == "Dog" || name == "Cat" || name == "Companion")
+            return animal.Species == CompanionSpecies.Horse ? "Kuda" : animal.Species == CompanionSpecies.Dog ? "Anjing" : animal.Species == CompanionSpecies.Cat ? "Kucing" : "Teman Hewan";
         return name;
     }
+
     void Fit()
     {
-        float fit=Mathf.Min(1,Mathf.Min((safe.rect.width-48)/560,(safe.rect.height-48)/panel.sizeDelta.y));
-        panel.localScale=Vector3.one*Mathf.Max(.1f,fit);
-        panel.anchoredPosition=new Vector2(safe.rect.width<900?24:72,0);
+        float fit = Mathf.Min(1, Mathf.Min((safe.rect.width - 48) / W, (safe.rect.height - 48) / panel.sizeDelta.y));
+        panel.localScale = Vector3.one * Mathf.Max(.1f, fit);
+        panel.anchoredPosition = new Vector2(safe.rect.width < 900 ? 24 : 64, 0);
     }
+
     /// <summary>Releases only this panel's locks, allowing a successful horse mount to keep its own transition lock.</summary>
     public void Close()
     {
-        if(!open)return;open=false;if(instance==this)instance=null;
-        if(canvasObject!=null)canvasObject.SetActive(false);
-        player?.ReleaseMovementLock(this);TimeManager.Instance?.ReleasePause(this);WorldInteractionPrompt.ReleaseSuppression(this);
-        Cursor.visible=oldCursor;Cursor.lockState=oldLock;
-        hud?.SetModalContextVisible(false);pauseMenu?.SetModalContextVisible(false);
-        if(mapCanvas!=null)mapCanvas.enabled=mapWasVisible;
-        if(EventSystem.current!=null)EventSystem.current.SetSelectedGameObject(oldSelection);
-        GameplayInput.ConsumeCurrentFrame();Destroy(gameObject);
+        if (!open) return; open = false; if (instance == this) instance = null;
+        if (canvasObject != null) canvasObject.SetActive(false);
+        player?.ReleaseMovementLock(this); TimeManager.Instance?.ReleasePause(this); WorldInteractionPrompt.ReleaseSuppression(this);
+        Cursor.visible = oldCursor; Cursor.lockState = oldLock;
+        hud?.SetModalContextVisible(false); pauseMenu?.SetModalContextVisible(false);
+        if (mapCanvas != null) mapCanvas.enabled = mapWasVisible;
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(oldSelection);
+        GameplayInput.ConsumeCurrentFrame(); Destroy(gameObject);
     }
-    void OnDisable()=>Close();
-    void OnDestroy(){Close();if(canvasObject!=null)Destroy(canvasObject);if(ownsTheme&&theme!=null)Destroy(theme);if(instance==this)instance=null;}
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void Reset()=>instance=null;
-    RectTransform Fixed(string name,Transform parent,Vector2 anchor,Vector2 position,Vector2 size)
+
+    void OnDisable() => Close();
+    void OnDestroy() { Close(); if (canvasObject != null) Destroy(canvasObject); if (ownsTheme && theme != null) Destroy(theme); if (instance == this) instance = null; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => instance = null;
+
+    /// <summary>The theme's white artwork tinted to <paramref name="color"/>, or the drawn fallback icon.</summary>
+    static Graphic Icon(Transform parent, Sprite sprite, MainMenuIcon.Kind kind, Color color, float x, float y, float size)
     {
-        var rect=GameplayHUDStyle.Rect(name,parent,anchor,anchor);rect.pivot=new Vector2(0,1);rect.anchoredPosition=position;rect.sizeDelta=size;return rect;
+        var rect = ConnectStyle.Px(kind + " Icon", parent, x, y, size, size);
+        Graphic art;
+        if (sprite != null) { var image = rect.gameObject.AddComponent<Image>(); image.sprite = sprite; image.preserveAspect = true; art = image; }
+        else { rect.gameObject.AddComponent<CanvasRenderer>(); var vector = rect.gameObject.AddComponent<MainMenuIcon>(); vector.kind = kind; art = vector; }
+        art.color = color; art.raycastTarget = false; return art;
     }
-    TMP_Text Label(string name,Transform parent,string value,float size,Vector2 position,Vector2 dimensions,bool bold=false)
-    {
-        var rect=Fixed(name,parent,new Vector2(0,1),position,dimensions);var label=rect.gameObject.AddComponent<TextMeshProUGUI>();
-        label.font=TMP_Settings.defaultFontAsset;label.text=value;label.fontSize=size;label.enableAutoSizing=true;label.fontSizeMin=size*.8f;label.fontSizeMax=size;
-        label.fontStyle=bold?FontStyles.Bold:FontStyles.Normal;label.color=theme.text;label.alignment=TextAlignmentOptions.MidlineLeft;
-        label.textWrappingMode=TextWrappingModes.NoWrap;label.overflowMode=TextOverflowModes.Ellipsis;label.raycastTarget=false;return label;
-    }
-    Graphic Icon(string name,Transform parent,Sprite sprite,MainMenuIcon.Kind kind,Vector2 position,Vector2 size)
-    {
-        var rect=Fixed(name,parent,new Vector2(0,1),position,size);Graphic art;
-        if(sprite!=null){var image=rect.gameObject.AddComponent<Image>();image.sprite=sprite;image.preserveAspect=true;art=image;}
-        else{var vector=rect.gameObject.AddComponent<MainMenuIcon>();vector.kind=kind;art=vector;}
-        art.color=sprite!=null?Color.white:theme.text;art.raycastTarget=false;return art;
-    }
-    Button MakeButton(string name,Transform parent,Vector2 position,Vector2 size,Color color,UnityEngine.Events.UnityAction action)
-    {
-        var rect=Fixed(name,parent,new Vector2(0,1),position,size);var image=GameplayHUDStyle.Surface(rect,color,16);image.raycastTarget=true;
-        var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.navigation=new Navigation{mode=Navigation.Mode.None};
-        var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.18f,1.18f,1.12f);colors.selectedColor=colors.highlightedColor;colors.pressedColor=new Color(.82f,.91f,.76f);colors.fadeDuration=.1f;button.colors=colors;
-        button.onClick.AddListener(action);return button;
-    }
-    void Divider(float y){var line=Fixed("Divider",panel,new Vector2(0,1),new Vector2(30,y),new Vector2(500,1));line.gameObject.AddComponent<Image>().color=new Color(.72f,.78f,.61f,.16f);line.GetComponent<Image>().raycastTarget=false;}
 }
