@@ -42,7 +42,7 @@ internal static class DevLakeSpawn
 
     private static void Tick()
     {
-        if (DevHomeSpawn.Enabled) return; // "Play bangun di rumah" wins over the lake spawn.
+        if (DevHomeSpawn.Enabled || DevWildSpawn.Enabled) return; // "Play bangun di rumah" wins over the lake spawn.
         if (startedAt < 0 || !EditorApplication.isPlaying || EditorApplication.timeSinceStartup - startedAt < Delay) return;
         startedAt = -1;
         MoveToLake();

@@ -33,7 +33,9 @@ internal static class SickleCaptureTest
                 File.WriteAllText(Path.Combine(Folder, "ceksabit.txt"), "");
                 // The home spawn would carry the player indoors; switch it off for this run only.
                 SessionState.SetBool(HomeKey, DevHomeSpawn.Enabled);
+                SessionState.SetBool(HomeKey + ".Wild", DevWildSpawn.Enabled);
                 DevHomeSpawn.Enabled = false;
+                DevWildSpawn.Enabled = false;
                 SessionState.SetFloat(Key, 0f);
                 phase = 0;
                 EditorApplication.EnterPlaymode();
@@ -41,6 +43,7 @@ internal static class SickleCaptureTest
             else if (SessionState.GetFloat(Key, -1f) > 0f && !EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 DevHomeSpawn.Enabled = SessionState.GetBool(HomeKey, true);
+                DevWildSpawn.Enabled = SessionState.GetBool(HomeKey + ".Wild", true);
                 SessionState.EraseFloat(Key);
             }
             return;

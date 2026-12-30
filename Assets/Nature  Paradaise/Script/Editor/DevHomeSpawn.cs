@@ -24,13 +24,16 @@ internal static class DevHomeSpawn
     {
         EditorApplication.playModeStateChanged += change =>
         {
-            step = change == PlayModeStateChange.EnteredPlayMode && Enabled ? Step.Enter : Step.Idle;
+            step = change == PlayModeStateChange.EnteredPlayMode && Enabled && !DevWildSpawn.Wins ? Step.Enter : Step.Idle;
             sawLoading = false;
             playerSince = -1;
             stepSince = EditorApplication.timeSinceStartup;
         };
         EditorApplication.update += Tick;
     }
+
+    /// <summary>The automatic check of this spawn is running.</summary>
+    internal static bool Testing => SessionState.GetBool(TestKey, false);
 
     internal static bool Enabled
     {

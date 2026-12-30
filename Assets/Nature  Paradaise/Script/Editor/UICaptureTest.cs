@@ -34,13 +34,16 @@ internal static class UICaptureTest
                 SessionState.SetString(ModeKey, full ? "ui" : market ? "pasar" : loadingShot ? "loading" : "login");
                 File.WriteAllText(Path.Combine(Folder, "cekui.txt"), "");
                 SessionState.SetBool(HomeKey, DevHomeSpawn.Enabled);
+                SessionState.SetBool(HomeKey + ".Wild", DevWildSpawn.Enabled);
                 DevHomeSpawn.Enabled = false;
+                DevWildSpawn.Enabled = false;
                 SessionState.SetFloat(Key, 0f);
                 EditorApplication.EnterPlaymode();
             }
             else if (SessionState.GetFloat(Key, -1f) > 0f && !EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 DevHomeSpawn.Enabled = SessionState.GetBool(HomeKey, true);
+                DevWildSpawn.Enabled = SessionState.GetBool(HomeKey + ".Wild", true);
                 SessionState.EraseFloat(Key);
             }
             return;
