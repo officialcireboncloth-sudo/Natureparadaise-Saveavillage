@@ -23,8 +23,25 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
     - {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
     animals: []
+  - title: Berburu
+    background: {fileID: 0}
+    sellInventory: 0
+    items:
+    - {fileID: 11400000, guid: 0a3870a380cd68248b0ae19c967869c9, type: 2}
+    - {fileID: 11400000, guid: 6b86190c5f2518d4dbd75bc5c556015a, type: 2}
+    - {fileID: 11400000, guid: 6f77238deea06da4bb3593c295312cc6, type: 2}
+    - {fileID: 11400000, guid: df1077deaff140c458ff047f06f4fe72, type: 2}
+    animals: []
   priceOverrides:
   - item: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
     price: 50
+    defaultAmount: 1
+    maximumAmount: 99
+    qualityStars: 0
+    image: {fileID: 0}
   - item: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
     price: 50
+    defaultAmount: 1
+    maximumAmount: 99
+    qualityStars: 0
+    image: {fileID: 0}

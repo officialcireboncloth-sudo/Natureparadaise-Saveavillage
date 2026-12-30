@@ -20,15 +20,23 @@ public sealed class ProceduralRig
         /// <summary>Degrees the jaw bone turns up from the modelled pose to shut the mouth (models are often made gaping).</summary>
         public float jawClose;
         public Vector3 headTip;
+        /// <summary>Boar build: legs with knees. Degrees that bring each half leg from the modelled stride to standing, and how far the body rises for it.</summary>
+        public bool knees;
+        public readonly float[] upperFix = new float[4], lowerFix = new float[4];
+        public float lift;
     }
 
     // Bone order in the skinned mesh.
-    const int Body = 0, Head = 1, Jaw = 2, Tail1 = 3, Tail2 = 4, LegFL = 5, LegFR = 6, LegBL = 7, LegBR = 8, BoneCount = 9;
+    const int Body = 0, Head = 1, Jaw = 2, Tail1 = 3, Tail2 = 4, LegFL = 5, LegFR = 6, LegBL = 7, LegBR = 8, LowFL = 9, BoneCount = 13;
     static readonly Dictionary<(Mesh, Kind, float), Layout> Cache = new();
 
     readonly Transform[] bones = new Transform[BoneCount];
     readonly Quaternion[] rest = new Quaternion[BoneCount];
     Layout layout;
+    float easedStride, easedHead, easedYaw, easedPaw;
+
+    /// <summary>0..1: scraping the ground with a front hoof (only animals with knees).</summary>
+    public float Paw;
 
     /// <summary>1 when the head is at +X in model space, -1 at -X.</summary>
     public float HeadSign => layout.headSign;
@@ -57,8 +65,8 @@ public sealed class ProceduralRig
         if (Application.isPlaying) { Object.Destroy(renderer); Object.Destroy(filter); }
         else { Object.DestroyImmediate(renderer); Object.DestroyImmediate(filter); }
 
-        string[] names = { "Body", "Head", "Jaw", "Tail1", "Tail2", "LegFL", "LegFR", "LegBL", "LegBR" };
-        int[] parent = { -1, Body, Head, Body, Tail1, Body, Body, Body, Body };
+        string[] names = { "Body", "Head", "Jaw", "Tail1", "Tail2", "LegFL", "LegFR", "LegBL", "LegBR", "LowFL", "LowFR", "LowBL", "LowBR" };
+        int[] parent = { -1, Body, Head, Body, Tail1, Body, Body, Body, Body, LegFL, LegFR, LegBL, LegBR };
         for (int i = 0; i < BoneCount; i++)
         {
             var bone = new GameObject(names[i]).transform;
@@ -90,21 +98,59 @@ public sealed class ProceduralRig
     public void Pose(float gait, float stride, float headPitch, float headYaw, float jaw, float tail, float breathe)
     {
         float s = layout.headSign;
+        // The states behind this switch at once; the body takes a moment.
+        if (Application.isPlaying && layout.knees)
+        {
+            float dt = Time.deltaTime, soft = 1f - Mathf.Exp(-9f * dt);
+            stride = easedStride = Mathf.MoveTowards(easedStride, stride, dt * 3.6f);
+            headPitch = easedHead = Mathf.Lerp(easedHead, headPitch, soft);
+            headYaw = easedYaw = Mathf.Lerp(easedYaw, headYaw, soft);
+            easedPaw = Mathf.MoveTowards(easedPaw, Paw, dt * 5f);
+        }
         float swing = 32f * stride;
         // Diagonal pairs move together (trot): front-left with back-right.
         SetPitch(LegFL, Mathf.Sin(gait) * swing);
         SetPitch(LegBR, Mathf.Sin(gait) * swing);
         SetPitch(LegFR, Mathf.Sin(gait + Mathf.PI) * swing);
         SetPitch(LegBL, Mathf.Sin(gait + Mathf.PI) * swing);
+        if (layout.knees) { Walk(gait, stride, breathe); goto front; }
         // Body: bob with each step and a slow breath.
         bones[Body].localPosition = layout.bonePositions[Body] + Vector3.up * (Mathf.Abs(Mathf.Sin(gait)) * .035f * stride * layout.height
                                                                                + Mathf.Sin(breathe * Mathf.PI * 2f) * .006f * layout.height);
         bones[Body].localRotation = rest[Body] * Quaternion.AngleAxis(Mathf.Sin(gait * 2f) * 2f * stride, Vector3.forward * s);
+        front:
         bones[Head].localRotation = rest[Head] * Quaternion.AngleAxis(headYaw * s, Vector3.up) * Quaternion.AngleAxis(-headPitch, Vector3.forward * s);
         // jaw 0 shuts the mouth (even when the model was made gaping), 1 opens it a little past the modelled pose.
         bones[Jaw].localRotation = rest[Jaw] * Quaternion.AngleAxis(Mathf.Lerp(layout.jawClose, -8f, Mathf.Clamp01(jaw)), Vector3.forward * s);
         bones[Tail1].localRotation = rest[Tail1] * Quaternion.AngleAxis(tail * 14f, Vector3.up);
         bones[Tail2].localRotation = rest[Tail2] * Quaternion.AngleAxis(tail * 22f, Vector3.up);
+    }
+
+    // Trot with folding knees; faster it becomes a gallop: front and hind pair in turn, the back rocking between them.
+    void Walk(float gait, float stride, float breathe)
+    {
+        float gallop = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.6f, .95f, stride));
+        float swing = Mathf.Lerp(30f * Mathf.Sqrt(Mathf.Max(0f, stride)), 40f, gallop), fold = Mathf.Lerp(46f * Mathf.Sqrt(Mathf.Max(0f, stride)), 68f, gallop);
+        for (int leg = 0; leg < 4; leg++)
+        {
+            bool front = leg < 2, left = leg % 2 == 0;
+            float trot = front == left ? 0f : Mathf.PI, run = (front ? 0f : Mathf.PI * .9f) + (left ? 0f : .55f);
+            float phase = gait + Mathf.Lerp(trot, run, gallop);
+            float upper = Mathf.Sin(phase) * swing, lower = -Mathf.Max(0f, Mathf.Cos(phase)) * fold;
+            if (leg == 0 && easedPaw > 0f)
+            {
+                // Lifted forward, then dragged back over the ground.
+                float k = Mathf.Repeat(Time.time * 2.1f, 1f), pull = k < .4f ? Mathf.SmoothStep(0f, 1f, k / .4f) : 1f - Mathf.SmoothStep(0f, 1f, (k - .4f) / .6f);
+                upper = Mathf.Lerp(upper, -22f + 52f * pull, easedPaw);
+                lower = Mathf.Lerp(lower, -(k < .4f ? Mathf.Sin(k / .4f * Mathf.PI) * 60f : 0f) - 8f, easedPaw);
+            }
+            SetPitch(LegFL + leg, upper + layout.upperFix[leg]);
+            SetPitch(LowFL + leg, lower + layout.lowerFix[leg]);
+        }
+        float bob = Mathf.Lerp(Mathf.Abs(Mathf.Sin(gait)) * .03f * stride, Mathf.Max(0f, Mathf.Sin(gait + .6f)) * .09f, gallop) - .035f * easedPaw;
+        bones[Body].localPosition = layout.bonePositions[Body] + Vector3.up * (layout.lift + (bob + Mathf.Sin(breathe * Mathf.PI * 2f) * .008f) * layout.height);
+        float rock = Mathf.Lerp(Mathf.Sin(gait * 2f) * 1.5f * stride, Mathf.Sin(gait + .9f) * 7f, gallop) - 4f * easedPaw;
+        bones[Body].localRotation = rest[Body] * Quaternion.AngleAxis(rock, Vector3.forward * layout.headSign) * Quaternion.AngleAxis(Mathf.Sin(gait) * 2f * stride * (1f - gallop), Vector3.right);
     }
 
     void SetPitch(int bone, float degrees) =>
@@ -186,7 +232,10 @@ public sealed class ProceduralRig
             Vector3 centre = counts[leg] > 0 ? sums[leg] / counts[leg]
                 : new Vector3(XAt(leg < 2 ? legTo - .08f : legFrom + .08f), legTop, zMid + (leg % 2 == 0 ? 1f : -1f) * halfWidth * .6f);
             positions[LegFL + leg] = new Vector3(centre.x, legTop, centre.z);
+            positions[LowFL + leg] = new Vector3(centre.x, Mathf.Lerp(legTop, yMin, .5f), centre.z);
         }
+        var result = new Layout();
+        if (kind == Kind.Boar) Knees(result, v, positions, (p, u) => IsLeg(p, u) ? LegOf(p, u) - LegFL : -1, U, legTop, s);
 
         // The open mouth: the widest empty wedge seen from the jaw hinge. Below its middle is the lower jaw.
         float jawSplit = 0f, jawClose = 0f;
@@ -202,6 +251,13 @@ public sealed class ProceduralRig
             float u = U(p);
             if (IsLeg(p, u))
             {
+                if (result.knees)
+                {
+                    int leg = LegOf(p, u), shin = leg + LowFL - LegFL;
+                    float soft = (legTop - yMin) * .09f;
+                    weights[i] = Two(shin, Mathf.InverseLerp(positions[shin].y + soft, positions[shin].y - soft, p.y), leg);
+                    continue;
+                }
                 // Cow legs blend into the body over their top tenth, so the hip and shoulder do not tear.
                 weights[i] = cow ? Two(LegOf(p, u), Mathf.InverseLerp(legTop, legTop - height * .1f, p.y), Body) : One(LegOf(p, u));
                 continue;
@@ -246,7 +302,52 @@ public sealed class ProceduralRig
             if (u > best) { best = u; tip = p; }
         }
         tip.y = positions[Head].y;
-        return new Layout { skinned = skinned, bonePositions = positions, headSign = s, length = length, height = height, headTip = tip, jawClose = jawClose };
+        result.skinned = skinned; result.bonePositions = positions; result.headSign = s; result.length = length;
+        result.height = height; result.headTip = tip; result.jawClose = jawClose;
+        return result;
+    }
+
+    /// <summary>
+    /// Finds the knee and hoof of every leg. These models are made in the middle of a step, so the angles that put each
+    /// half leg under the body are kept: standing still then looks like standing.
+    /// </summary>
+    static void Knees(Layout layout, Vector3[] v, Vector3[] positions, System.Func<Vector3, float, int> legOf, System.Func<Vector3, float> u, float legTop, float s)
+    {
+        float drop = 0f;
+        for (int leg = 0; leg < 4; leg++)
+        {
+            float bottom = float.MaxValue;
+            foreach (Vector3 p in v) if (legOf(p, u(p)) == leg) bottom = Mathf.Min(bottom, p.y);
+            if (bottom == float.MaxValue) return;
+            float length = legTop - bottom;
+            Vector3 hip = Vector3.zero, knee = Vector3.zero, hoof = Vector3.zero;
+            int hips = 0, knees = 0, hooves = 0;
+            foreach (Vector3 p in v)
+            {
+                if (legOf(p, u(p)) != leg) continue;
+                float down = (legTop - p.y) / length;
+                if (down < .22f) { hip += p; hips++; }
+                else if (down is > .4f and < .62f) { knee += p; knees++; }
+                else if (down > .86f) { hoof += p; hooves++; }
+            }
+            if (hips == 0 || knees == 0 || hooves == 0) return;
+            hip /= hips; knee /= knees; hoof /= hooves;
+            hip.y = legTop;
+            hoof.y = bottom;
+            positions[LegFL + leg] = hip;
+            positions[LowFL + leg] = knee;
+            Vector3 a = knee - hip, b = hoof - knee;
+            // Degrees each half leans towards the head; a hind leg keeps a little of its bend.
+            float upper = Mathf.Atan2(a.x * s, -a.y) * Mathf.Rad2Deg, lower = Mathf.Atan2(b.x * s, -b.y) * Mathf.Rad2Deg;
+            float wantUpper = leg < 2 ? 1f : 9f, wantLower = leg < 2 ? -1f : -8f;
+            layout.upperFix[leg] = Mathf.Clamp(wantUpper - upper, -50f, 50f);
+            layout.lowerFix[leg] = Mathf.Clamp(wantLower - lower - layout.upperFix[leg], -70f, 70f);
+            drop += (new Vector2(a.x, a.y).magnitude * Mathf.Cos(wantUpper * Mathf.Deg2Rad) + new Vector2(b.x, b.y).magnitude * Mathf.Cos(wantLower * Mathf.Deg2Rad)) * .25f;
+        }
+        float ground = float.MaxValue;
+        foreach (Vector3 p in v) ground = Mathf.Min(ground, p.y);
+        layout.lift = Mathf.Clamp(drop - (legTop - ground), -.12f * (legTop - ground), .25f * (legTop - ground));
+        layout.knees = true;
     }
 
     /// <summary>

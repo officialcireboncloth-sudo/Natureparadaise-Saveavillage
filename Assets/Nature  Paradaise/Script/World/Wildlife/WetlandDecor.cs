@@ -26,7 +26,8 @@ public sealed class WetlandDecor : MonoBehaviour
         public Transform root;
         public Vector3 position;
         public float yaw, seed;
-        public bool floating;
+        public bool floating, soft;
+        public Vector2 lean, leanSpeed; // swing after the player brushed past
     }
 
     static WetlandDecor instance;
@@ -72,6 +73,13 @@ public sealed class WetlandDecor : MonoBehaviour
         if (zonesFound) return;
         zonesFound = true;
         swamps.Clear();
+        swamps.AddRange(FindSwamps());
+    }
+
+    /// <summary>Boxes around the swamp water of the open scenes; also used by the road planner in the editor.</summary>
+    public static List<Bounds> FindSwamps()
+    {
+        var found = new List<Bounds>();
         foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
         {
             // The swamp may be one submesh of a bigger water mesh (Sungai_Pulau_C: river + M_Rawa), so test each material.
@@ -85,9 +93,10 @@ public sealed class WetlandDecor : MonoBehaviour
                 if (!FishingWaterSurface.TryGetWaterType(m, out _)) continue;
                 Bounds b = mesh != null && i < mesh.subMeshCount ? ToWorld(mesh.GetSubMesh(i).bounds, r.transform) : r.bounds;
                 b.Expand(new Vector3(16f, 0f, 16f));
-                swamps.Add(b);
+                found.Add(b);
             }
         }
+        return found;
     }
 
     /// <summary>World-space boxes around the swamp water (with its banks), for tests and spawners.</summary>
@@ -147,6 +156,8 @@ public sealed class WetlandDecor : MonoBehaviour
             patches[key] = Populate(x, z);
         }
 
+        Sway(centre, Mathf.Min(Time.deltaTime, .04f));
+
         // Floating plants ride the ripples a little (on phones every third frame: the motion is tiny).
         if (Time.frameCount % BobEvery != 0) return;
         float now = Time.time;
@@ -155,6 +166,26 @@ public sealed class WetlandDecor : MonoBehaviour
                 if (p.floating)
                     p.root.SetPositionAndRotation(p.position + Vector3.up * (Mathf.Sin(now * .8f + p.seed) * .008f),
                         Quaternion.Euler(0f, p.yaw + Mathf.Sin(now * .25f + p.seed) * 5f, 0f));
+    }
+
+    /// <summary>Swamp plants lean away from the legs and swing back (their material has no vertex bending).</summary>
+    void Sway(Vector3 legs, float dt)
+    {
+        const float Reach = 1.15f;
+        foreach (var pair in patches)
+            foreach (Placed p in pair.Value)
+            {
+                if (!p.soft) continue;
+                Vector2 away = new(p.position.x - legs.x, p.position.z - legs.z);
+                float d = away.magnitude;
+                bool near = d < Reach && Mathf.Abs(p.position.y - legs.y) < 1.2f;
+                if (!near && p.lean == Vector2.zero) continue;
+                Vector2 want = near ? (away / Mathf.Max(d, .1f) + new Vector2(PlantTouch.Along.x, PlantTouch.Along.z)) * (24f * (1f - d / Reach)) : Vector2.zero;
+                p.leanSpeed += ((want - p.lean) * 95f - p.leanSpeed * 5.5f) * dt;
+                p.lean += p.leanSpeed * dt;
+                if (!near && p.lean.sqrMagnitude < .02f && p.leanSpeed.sqrMagnitude < .5f) p.lean = p.leanSpeed = Vector2.zero;
+                p.root.rotation = Quaternion.Euler(p.lean.y, 0f, -p.lean.x) * Quaternion.Euler(0f, p.yaw, 0f);
+            }
     }
 
     void QueueCells(Vector3 centre)
@@ -288,7 +319,7 @@ public sealed class WetlandDecor : MonoBehaviour
         float yaw = Unit(h, 6) * 360f;
         go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
         go.transform.localScale = Vector3.one * Mathf.Lerp(piece.minScale, piece.maxScale, Unit(h, 14));
-        placed.Add(new Placed { prefab = piece.prefab, root = go.transform, position = at, yaw = yaw, seed = Unit(h, 10) * 10f, floating = piece.floating });
+        placed.Add(new Placed { prefab = piece.prefab, root = go.transform, position = at, yaw = yaw, seed = Unit(h, 10) * 10f, floating = piece.floating, soft = !piece.solid && !piece.floating });
         placedCount++;
     }
 
@@ -301,6 +332,7 @@ public sealed class WetlandDecor : MonoBehaviour
         {
             go = Instantiate(piece.prefab, transform);
             go.name = piece.prefab.name;
+            TreeVeil.Add(go.transform);
             Bounds local = default;
             bool any = false;
             foreach (var filter in go.GetComponentsInChildren<MeshFilter>())

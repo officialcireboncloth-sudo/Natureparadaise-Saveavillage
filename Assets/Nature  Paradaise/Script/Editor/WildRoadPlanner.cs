@@ -10,7 +10,7 @@ using UnityEngine;
 // benches, flowers and stones along the way. Reads the scene only; terrain and scene stay as they are.
 // Report: jalanpulauc.txt. Deterministic: the same map gives the same plan.
 [InitializeOnLoad]
-internal static class WildRoadPlanner
+internal static partial class WildRoadPlanner
 {
     const string Root = "Assets/Nature  Paradaise", PlanPath = Root + "/Resources/World/Wild Road Plan.asset";
     const string Toon = Root + "/Pack/Toon Series/Toon Farm Pack/Prefabs/", Meadow = Root + "/Art/StylizedMeadow/Prefabs/", Swamp = Root + "/mesh/World/DekorRawa/";
@@ -25,6 +25,7 @@ internal static class WildRoadPlanner
         public float space;                 // free distance to other pieces
         public float cluster;               // 0 = even, 1 = only in patches
         public bool small = true, flower, post, box;
+        public bool own, fades;             // keeps the model's own colliders; see-through in front of the player
         public int first;
     }
 
@@ -34,17 +35,14 @@ internal static class WildRoadPlanner
     static readonly Kind Slab = new() { prefabs = new[] { Swamp + "BatuPijakan.prefab" }, size = 1.5f, vary = .15f, small = false };
     static readonly Kind[] Edge =
     {
-        new() { prefabs = Letters(Toon + "Vegetation/Grass/TFP_Flowers_Patch_01", "ABCD"), size = 1f, near = .3f, reach = 1.6f, chance = .22f, space = .9f, cluster = .8f, flower = true },
-        new() { prefabs = Letters(Toon + "Vegetation/Grass/TFP_Flowers_Patch_02", "ABCD"), size = 1f, near = .3f, reach = 1.8f, chance = .16f, space = .9f, cluster = .8f, flower = true },
-        new() { prefabs = new[] { Meadow + "Flowers_White.prefab", Meadow + "Flowers_Yellow.prefab" }, size = .9f, near = .4f, reach = 2.4f, chance = .18f, space = .8f, cluster = .7f, flower = true },
-        new() { prefabs = new[] { Meadow + "Grass_Rosette_A.prefab", Meadow + "Grass_Rosette_B.prefab", Meadow + "Grass_Rosette_C.prefab" }, size = 1f, near = .2f, reach = 2f, chance = .3f, space = .8f, cluster = .3f },
-        new() { prefabs = new[] { Meadow + "Bush_Round_A.prefab", Meadow + "Bush_Round_B.prefab" }, size = 1.4f, near = 1.6f, reach = 3.2f, chance = .05f, space = 1.8f, cluster = .4f, small = false },
-        new() { prefabs = new[] { Toon + "Vegetation/Grass/TFP_Leafy_Plant_01A.prefab", Toon + "Vegetation/Grass/TFP_Leafy_Plant_03A.prefab" }, size = 1.1f, near = .9f, reach = 2.6f, chance = .06f, space = 1.4f, cluster = .4f },
-        new() { prefabs = new[] { Toon + "Vegetation/Rocks/TFP_Rocks_01A.prefab", Toon + "Vegetation/Rocks/TFP_Rocks_02A.prefab", Toon + "Vegetation/Rocks/TFP_Rocks_03A.prefab" }, size = .55f, vary = .35f, near = 0f, reach = .5f, chance = .16f, space = .7f, cluster = .3f },
-        new() { prefabs = new[] { Swamp + "BatuSusun.prefab" }, size = .8f, near = .5f, reach = 1.2f, chance = .008f, space = 3f, small = false },
-        new() { prefabs = new[] { Swamp + "JamurJingga.prefab" }, size = .7f, near = .7f, reach = 2.2f, chance = .02f, space = 1.5f },
-        new() { prefabs = new[] { Swamp + "Serasah.prefab" }, size = 1.2f, near = -.4f, reach = 1.4f, chance = .05f, space = 1.2f },
+        new() { prefabs = new[] { KitPath("Rumput Tinggi"), KitPath("Rumput Daun") }, vary = .2f, near = .1f, reach = 1.6f, chance = .22f, space = .6f, cluster = .5f },
+        new() { prefabs = new[] { KitPath("Tanaman Daun A"), KitPath("Tanaman Daun B") }, vary = .2f, near = .6f, reach = 2.4f, chance = .07f, space = .9f, cluster = .4f },
     };
+
+    // Trees with colour, from the same farm pack as the rest: mostly blossom, a little plain pink and fresh green between.
+    static readonly Kind Blossom = new() { prefabs = new[] { Toon + "Vegetation/Trees/TFP_Orchard_Tree_01A_Stage_1.prefab" }, vary = .14f, size = 5.8f, post = true, small = false };
+    static readonly Kind Rosy = new() { prefabs = new[] { Toon + "Vegetation/Trees/TFP_Orchard_Tree_01A_Stage_2.prefab" }, vary = .14f, size = 5.4f, post = true, small = false };
+    static readonly Kind Fresh = new() { prefabs = new[] { Toon + "Vegetation/Trees/TFP_Beech_Tree_02D.prefab", Toon + "Vegetation/Trees/TFP_Beech_Tree_03D.prefab" }, vary = .12f, size = 5.2f, post = true, small = false };
 
     static string[] Letters(string path, string letters) => letters.Select(l => $"{path}{l}.prefab").ToArray();
 
@@ -86,10 +84,12 @@ internal static class WildRoadPlanner
         // Trees that stand in the scene itself, such as the palms in the rivers.
         sceneTrees = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
             .Where(r => r.bounds.size.y > 2.5f && !r.name.Contains("Leafy_Plant") && r.bounds.size.x < 14f && r.bounds.size.z < 14f && r.GetComponentInParent<Terrain>() == null)
-            .Select(r => (r.name, new Vector2(r.transform.position.x, r.transform.position.z))).ToList();
+            .Select(r => (r.name, new Vector2(r.transform.position.x, r.transform.position.z)))
+            .OrderBy(t => t.Item2.x).ThenBy(t => t.Item2.y).ThenBy(t => t.name, System.StringComparer.Ordinal).ToList(); // found in any order; the layout must not depend on it
         trees.AddRange(sceneTrees.Select(t => t.at));
         Physics.SyncTransforms();
 
+        BuildKit();
         plan = AssetDatabase.LoadAssetAtPath<WildRoadPlan>(PlanPath);
         if (plan == null)
         {
@@ -97,8 +97,9 @@ internal static class WildRoadPlanner
             plan = ScriptableObject.CreateInstance<WildRoadPlan>();
             AssetDatabase.CreateAsset(plan, PlanPath);
         }
-        plan.bridges.Clear(); plan.models.Clear(); plan.pieces.Clear();
-        foreach (Kind kind in new[] { Lamp, Sign, Bench, Slab }.Concat(Edge))
+        plan.bridges.Clear(); plan.models.Clear(); plan.pieces.Clear(); plan.strokes.Clear(); plan.trail.Clear(); plan.stones.Clear();
+        plan.dirtLayer = dirt; plan.grassLayer = 0; decks.Clear();
+        foreach (Kind kind in new[] { Lamp, Sign, Bench, Slab, Blossom, Rosy, Fresh, Fence, Bush, Toadstool, Wood, Vine, Board, Pebble }.Concat(Edge).Concat(Bunches).Concat(Shrubs))
         {
             kind.first = plan.models.Count;
             foreach (string path in kind.prefabs)
@@ -106,16 +107,29 @@ internal static class WildRoadPlanner
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (prefab == null) log.AppendLine("TIDAK ADA " + path);
                 else log.AppendLine($"{prefab.name}: ukuran {SizeOf(prefab).size}, skala {prefab.transform.localScale}, putar {prefab.transform.eulerAngles}");
-                plan.models.Add(new WildRoadPlan.Model { prefab = prefab, small = kind.small, flower = kind.flower, post = kind.post, box = kind.box });
+                plan.models.Add(new WildRoadPlan.Model { prefab = prefab, small = kind.small, flower = kind.flower, blossom = kind == Blossom || kind == Rosy, tree = kind.fades || kind == Blossom || kind == Rosy || kind == Fresh, fence = kind.own, post = kind.post, box = kind.box, perches = kind.flower || kind == Edge[0] ? Perches(prefab) : null });
             }
         }
 
         List<List<Vector2>> roads = Trace(out List<Vector2> junctions, out List<(Vector2 at, Vector2 outward)> ends);
         log.AppendLine($"jalan {roads.Count}, panjang {roads.Sum(Length):0} m, simpang {junctions.Count}, ujung {ends.Count}");
         Bridges(ends);
+        foreach (var deck in decks) Straighten(roads, deck.end, deck.outward, deck.tip);
+        List<Vector2> trail = Trail(ends);
+        if (trail != null) roads.Add(trail);
         foreach (Vector2 j in junctions) Signpost(j);
         foreach (var road in roads) Lamps(road);
+        Summit();
+        Grove();
+        plan.trees = trees.Select(Ground).ToList();
+        Fences(roads, junctions);
+        Boards(roads);
         foreach (var road in roads) Dress(road);
+        Forest(roads);
+        Stones(roads);
+        Savanna();
+        Drifts(roads);
+        Cover();
         EditorUtility.SetDirty(plan);
         AssetDatabase.SaveAssetIfDirty(plan);
         foreach (var g in plan.pieces.GroupBy(p => plan.models[p.model].prefab.name)) log.AppendLine($"  {g.Key} x{g.Count()}");
@@ -282,7 +296,7 @@ internal static class WildRoadPlanner
     static Vector3 Ground(Vector2 p)
     {
         var at = new Vector3(p.x, 0f, p.y);
-        at.y = terrain.SampleHeight(at) + origin.y;
+        at.y = plan.Shaped(p, terrain.SampleHeight(at) + origin.y);
         return at;
     }
 
@@ -397,8 +411,8 @@ internal static class WildRoadPlanner
             Vector3 middle = (from + to) * .5f + Vector3.up * .03f;
             plan.bridges.Add(new WildRoadPlan.Bridge { position = middle - turn * Vector3.Scale(new Vector3(mesh.center.x, 0f, mesh.center.z), scale), rotation = turn, scale = scale });
             for (float t = first - 2f; t <= last + 2f; t += 1f) taken.Add((a + d * t, 2.9f));
-            for (float t = 0f; t < first - 2.4f; t += 1.25f) Slabs(a + d * t, d);
-            for (float t = gap; t > last + 2.4f; t -= 1.25f) Slabs(a + d * t, d);
+            decks.Add((a + d * (first - 2f), -d, ends[i].at));
+            decks.Add((a + d * (last + 2f), d, ends[j].at));
             log.AppendLine($"JEMBATAN {from} -> {to} bentang {span:0.0} skala {scale}");
         }
         foreach (var end in ends) log.AppendLine($"ujung jalan {end.at} arah {end.outward}");
@@ -464,7 +478,7 @@ internal static class WildRoadPlanner
                 if (Next() > chance) continue;
                 Vector2 p = at + out2 * (edge + Mathf.Lerp(kind.near, kind.reach, Next())) + along * (Next() - .5f);
                 if ((kind.near >= 0f && Dirt(p) > .4f) || !Free(p, kind.space * .5f)) continue;
-                Put(kind, p, Next() * 360f, kind.space * .5f, true);
+                Put(kind, p, Next() * 360f, kind.space * .5f, LiesFlat(kind)); // plants grow upright, only stones and litter follow the slope
             }
         }
     }

@@ -314,7 +314,7 @@ public sealed partial class TerrainLayerVegetation : MonoBehaviour
         if (!Application.isPlaying) { UnityEditor.EditorUtility.SetDirty(data); UnityEditor.EditorUtility.SetDirty(this); }
 #endif
     }
-    static bool Blocked(Vector3 point, TerrainVegetationExclusion[] exclusions, FieldArea[] fields)
+    public static bool Blocked(Vector3 point, TerrainVegetationExclusion[] exclusions, FieldArea[] fields)
     {
         foreach (var exclusion in exclusions) if (exclusion.Contains(point)) return true;
         foreach (var field in fields)

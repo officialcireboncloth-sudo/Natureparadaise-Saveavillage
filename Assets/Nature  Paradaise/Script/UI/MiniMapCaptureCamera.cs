@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Foto tegak lurus dari atas untuk minimap, hanya di sekitar pemain dan dengan resolusi tinggi, jadi minimap
@@ -14,7 +15,8 @@ public sealed class MiniMapCaptureCamera : MonoBehaviour
     /// <summary>Lebar dan tinggi area yang difoto, dalam meter.</summary>
     public const float Span = 210f;
     const float RecaptureDistance = 22f;
-    const float RefreshSeconds = 4f;
+    // Setiap foto menggambar seluruh area sekali lagi: di HP lebih jarang selama pemain tidak berpindah jauh.
+    static float RefreshSeconds => PhoneView.Active ? 12f : 4f;
 
     static MiniMapCaptureCamera instance;
 
@@ -50,6 +52,7 @@ public sealed class MiniMapCaptureCamera : MonoBehaviour
     {
         captureCamera = gameObject.AddComponent<Camera>();
         captureCamera.enabled = false;
+        if (PhoneView.Active) captureCamera.GetUniversalAdditionalCameraData().renderShadows = false;
         captureCamera.orthographic = true;
         captureCamera.clearFlags = CameraClearFlags.SolidColor;
         captureCamera.allowHDR = false;
@@ -79,7 +82,7 @@ public sealed class MiniMapCaptureCamera : MonoBehaviour
         Vector2 moved = new(player.x - frontCentre.x, player.z - frontCentre.z);
         bool stale = front < 0 || moved.magnitude > RecaptureDistance || Time.unscaledTime - lastCapture > RefreshSeconds;
         if (!stale) return;
-        int resolution = Application.isMobilePlatform ? 512 : 896;
+        int resolution = PhoneView.Active ? 512 : 896;
         int back = front == 0 ? 1 : 0;
         if (buffers[back] == null || buffers[back].width != resolution)
         {

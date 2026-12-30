@@ -31,6 +31,7 @@ Shader "Nature Paradise/Meadow Vegetation"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         float4 _NP_StormWind;
+        #include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _TextureSample_ST;
             float _WindStrength, _WindSpeed;
@@ -72,7 +73,7 @@ Shader "Nature Paradise/Meadow Vegetation"
             bendPosition.xz += float2(sin(phase), cos(phase * .83)) * _WindStrength * heightWeight * heightWeight;
             float3 windOS=TransformWorldToObjectDir(_NP_StormWind.xyz,false);
             bendPosition.xz+=windOS.xz*_NP_StormWind.w*(.04+.045*sin(phase*1.3))*heightWeight*heightWeight;
-            VertexPositionInputs p = GetVertexPositionInputs(bendPosition);
+            VertexPositionInputs p = GetVertexPositionInputs(bendPosition + NP_PlantTouchOS(input.positionOS.xyz, 1));
             o.positionCS = p.positionCS; o.positionWS = p.positionWS;
             o.normalWS = TransformObjectToWorldNormal(input.normalOS);
             o.uv = TRANSFORM_TEX(input.uv,_TextureSample);

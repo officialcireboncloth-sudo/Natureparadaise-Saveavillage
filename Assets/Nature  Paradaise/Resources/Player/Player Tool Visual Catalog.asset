@@ -199,3 +199,45 @@ MonoBehaviour:
     carryDirection: {x: 0, y: -0.75, z: 0.66}
     actionPlaneNormal: {x: 0, y: 0, z: 0}
     levelVisuals: []
+  - id: Bow
+    tool: 14
+    prefab: {fileID: 6413073935196083371, guid: 0875c9633a0d4c244b8b7ea97dece2cb, type: 3}
+    handPosition: {x: 0, y: 0, z: 0}
+    handEuler: {x: 0, y: -90, z: 90}
+    carryHandEuler: {x: 0, y: -90, z: 90}
+    scale: 1
+    workGrip: 0
+    twoHandsDuringAction: 0
+    twoHandsWhileCarrying: 0
+    secondHandGrip: {x: 0, y: 0, z: 0.25}
+    carryDirection: {x: 0, y: -0.75, z: 0.66}
+    actionPlaneNormal: {x: 0, y: 0, z: 0}
+    levelVisuals: []
+  - id: Spear
+    tool: 15
+    prefab: {fileID: 3259266837050439311, guid: b458bac5fff8e6146a0b42a6caf4f3a4, type: 3}
+    handPosition: {x: 0, y: 0, z: 0}
+    handEuler: {x: 0, y: -90, z: 90}
+    carryHandEuler: {x: 0, y: -90, z: 90}
+    scale: 1
+    workGrip: 0
+    twoHandsDuringAction: 0
+    twoHandsWhileCarrying: 0
+    secondHandGrip: {x: 0, y: 0, z: 0.25}
+    carryDirection: {x: 0, y: -0.75, z: 0.66}
+    actionPlaneNormal: {x: 0, y: 0, z: 0}
+    levelVisuals: []
+  - id: Slingshot
+    tool: 16
+    prefab: {fileID: 5392005062922330875, guid: b533c9a9bdcdc1347b2bbc540dee8019, type: 3}
+    handPosition: {x: 0, y: 0, z: 0}
+    handEuler: {x: 0, y: -90, z: 90}
+    carryHandEuler: {x: 0, y: -90, z: 90}
+    scale: 1
+    workGrip: 0
+    twoHandsDuringAction: 0
+    twoHandsWhileCarrying: 0
+    secondHandGrip: {x: 0, y: 0, z: 0.25}
+    carryDirection: {x: 0, y: -0.75, z: 0.66}
+    actionPlaneNormal: {x: 0, y: 0, z: 0}
+    levelVisuals: []

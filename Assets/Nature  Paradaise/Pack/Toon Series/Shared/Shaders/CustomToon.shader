@@ -4,6 +4,9 @@ Shader "Toon/CustomToon"
 {
 	Properties
 	{
+		[HideInInspector] _NP_Veil("Terlihat saat menutupi pemain (TreeVeil)", Range(0,1)) = 1
+		[HideInInspector] _NPSrc("", Float) = 1
+		[HideInInspector] _NPDst("", Float) = 0
 		[MainTexture] _TextureSample( "Texture Sample", 2D ) = "white" {}
 		_TextureRamp( "Texture Ramp", 2D ) = "white" {}
         // Nature Paradise: preserve tint on project-authored materials.
@@ -189,7 +192,7 @@ Shader "Toon/CustomToon"
 			Name "Forward"
 			Tags { "LightMode"="UniversalForward" }
 
-			Blend One Zero, One Zero
+			Blend [_NPSrc] [_NPDst], One OneMinusSrcAlpha
 			ZWrite On
 			ZTest LEqual
 			Offset 0 , 0
@@ -367,6 +370,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -985,9 +989,9 @@ Shader "Toon/CustomToon"
 				#endif
 
 				#if defined( ASE_OPAQUE_KEEP_ALPHA )
-					return half4( color.rgb, color.a );
+					return half4( color.rgb, _NP_Veil );
 				#else
-					return half4( color.rgb, OutputAlpha( color.a, isTransparent ) );
+					return half4( color.rgb, _NP_Veil );
 				#endif
 			}
 			ENDHLSL
@@ -1080,6 +1084,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -1385,6 +1390,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -1685,6 +1691,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -2116,6 +2123,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -2531,6 +2539,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -2959,6 +2968,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -3544,6 +3554,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -3821,6 +3832,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;
@@ -4112,6 +4124,7 @@ Shader "Toon/CustomToon"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TextureSample_ST;
             float4 _Color;
 			float _AlphaClip;

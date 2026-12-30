@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 /// Kamera top-down yang mengikuti player secara halus, menyesuaikan framing untuk aspect ratio
 /// layar kecil, dan menyediakan impulse ringan untuk feedback tool.
 /// </summary>
-public sealed class TopDownCameraFollow : MonoBehaviour
+public sealed partial class TopDownCameraFollow : MonoBehaviour
 {
     [Header("Target")]
     [SerializeField] Transform target;
@@ -46,10 +46,16 @@ public sealed class TopDownCameraFollow : MonoBehaviour
     [Header("Follow")]
     [SerializeField, Min(0f)] float smoothTime = 0.15f;
     [SerializeField, Min(0.1f)] float maximumFollowSpeed = 60f;
+    [Tooltip("Kehalusan naik turun kamera. Lebih besar = tonjolan tanah dan langkah kuda makin tidak terasa.")]
+    [SerializeField, Min(0f)] float verticalSmoothTime = 0.6f;
     [SerializeField] bool snapToTargetOnEnable = true;
 
     Camera cachedCamera;
-    Vector3 followVelocity;
+    Vector3 focus;
+    float heightVelocity, viewDistance, distanceVelocity;
+    Vector2 followVelocity;
+    Transform mountParent;
+    PersonalAnimal mount;
     int cachedScreenWidth = -1;
     int cachedScreenHeight = -1;
     float baseOrthographicSize;
@@ -67,6 +73,8 @@ public sealed class TopDownCameraFollow : MonoBehaviour
     float impulseDuration;
     float impulseStrength;
 
+    /// <summary>The smoothed point the picture is centred on.</summary>
+    public Vector3 Focus => focus;
     public Transform Target => target;
     public int ZoomIndex => zoomIndex;
     public float CurrentZoomSize => baseOrthographicSize;
@@ -98,6 +106,7 @@ public sealed class TopDownCameraFollow : MonoBehaviour
 
     void OnDisable()
     {
+        if (thirdPerson) LeaveThirdPerson();
         // Mengembalikan nilai scene agar Enter Play Mode tanpa domain reload tidak meninggalkan
         // ukuran hasil adaptasi di Inspector setelah Play dihentikan.
         if (cachedCamera != null && sceneOrthographicSize > 0f)
@@ -109,18 +118,19 @@ public sealed class TopDownCameraFollow : MonoBehaviour
 
     void OnEnable()
     {
-        followVelocity = Vector3.zero;
+        ResetFollow();
         // Interior cameras replace this transform and projection while follow is disabled.
         ApplyFixedRotation();
         RefreshProjection(true);
 
         if (snapToTargetOnEnable && target != null)
-            transform.position = GetDesiredPosition();
+            SnapToTarget();
     }
 
     void Update()
     {
         if (GameplayPauseMenu.BlocksGameplayInput) return;
+        SwitchView();
         if (!allowPlayerZoom || zoomLevels == null || zoomLevels.Length == 0)
             return;
 
@@ -159,40 +169,63 @@ public sealed class TopDownCameraFollow : MonoBehaviour
 
     void LateUpdate()
     {
-        if (GameplayPauseMenu.IsOpen) return;
+        if (GameplayPauseMenu.IsOpen) { ReleaseCursor(); return; }
+        if (ThirdPersonFrame()) return;
         RefreshProjection(false);
 
         if (target == null)
             return;
 
-        Vector3 desiredPosition = GetDesiredPosition();
-
-        // Retreat along the view ray immediately when zoom widens. Orthographic screen framing
-        // is unchanged, and smoothing cannot expose the sea underneath clipped foreground terrain.
-        float retreat=Vector3.Dot(transform.position-desiredPosition,transform.forward);
-        if(retreat>0f)
-        {
-            transform.position-=transform.forward*retreat;
-            followVelocity-=transform.forward*Vector3.Dot(followVelocity,transform.forward);
-        }
-
+        Vector3 wanted = FocusPoint();
         if (smoothTime <= 0f)
         {
-            transform.position = desiredPosition;
-            followVelocity = Vector3.zero;
+            SnapToTarget();
             ApplyImpulseOffset();
             return;
         }
 
-        transform.position = Vector3.SmoothDamp(
-            transform.position,
-            desiredPosition,
-            ref followVelocity,
-            smoothTime,
-            maximumFollowSpeed,
-            Time.deltaTime
-        );
+        float dt = Time.deltaTime;
+        Vector2 flat = Vector2.SmoothDamp(new Vector2(focus.x, focus.z), new Vector2(wanted.x, wanted.z), ref followVelocity, smoothTime, maximumFollowSpeed, dt);
+        // Height is followed more softly than the way ahead: bumps and hoof beats must not shake the picture. Real climbs
+        // and falls are caught up with sooner, so the player never leaves the middle of the screen.
+        float gap = Mathf.Abs(wanted.y - focus.y);
+        float ease = Mathf.Lerp(verticalSmoothTime, Mathf.Min(smoothTime, verticalSmoothTime), Mathf.InverseLerp(1.3f, 4f, gap));
+        focus = new Vector3(flat.x, Mathf.SmoothDamp(focus.y, wanted.y, ref heightVelocity, ease, maximumFollowSpeed, dt), flat.y);
+
+        // Retreat along the view ray immediately when zoom widens, come back gently. Orthographic screen framing
+        // is unchanged, and smoothing cannot expose the sea underneath clipped foreground terrain.
+        float safe = SafeFollowDistance(focus);
+        if (safe >= viewDistance) { viewDistance = safe; distanceVelocity = 0f; }
+        else viewDistance = Mathf.SmoothDamp(viewDistance, safe, ref distanceVelocity, .5f, maximumFollowSpeed, dt);
+        transform.position = focus - transform.forward * viewDistance;
         ApplyImpulseOffset();
+    }
+
+    void ResetFollow()
+    {
+        followVelocity = Vector2.zero;
+        heightVelocity = distanceVelocity = 0f;
+    }
+
+    void SnapToTarget()
+    {
+        if (thirdPerson) { focus = FocusPoint(); lookYaw = target.eulerAngles.y; return; }
+        focus = FocusPoint();
+        viewDistance = SafeFollowDistance(focus);
+        transform.position = focus - transform.forward * viewDistance;
+    }
+
+    /// <summary>What the camera looks at. A rider hangs on the spine bone of the horse, which bounces with every stride:
+    /// then the horse itself is followed, not the saddle.</summary>
+    Vector3 FocusPoint()
+    {
+        Transform parent = target.parent;
+        if (parent != mountParent)
+        {
+            mountParent = parent;
+            mount = parent != null ? target.GetComponentInParent<PersonalAnimal>() : null;
+        }
+        return (mount != null ? mount.transform.position + Vector3.up * .4f : target.position) + focusOffset;
     }
 
     /// <summary>Mengganti target kamera dan opsional langsung memindahkan framing tanpa smoothing.</summary>
@@ -201,10 +234,10 @@ public sealed class TopDownCameraFollow : MonoBehaviour
         target = newTarget;
         RefreshProjection(true);
         hasGroundProbe = false;
-        followVelocity = Vector3.zero;
+        ResetFollow();
 
         if (snapImmediately && target != null)
-            transform.position = GetDesiredPosition();
+            SnapToTarget();
     }
 
     /// <summary>Mengganti framing per scene tanpa menulis nilai prefab kamera dunia.</summary>
@@ -215,8 +248,8 @@ public sealed class TopDownCameraFollow : MonoBehaviour
         distance=Mathf.Max(1f,nextDistance);
         hasGroundProbe=false;
         RefreshProjection(true);
-        followVelocity=Vector3.zero;
-        if(snapImmediately && target!=null) transform.position=GetDesiredPosition();
+        ResetFollow();
+        if(snapImmediately && target!=null) SnapToTarget();
     }
 
     /// <summary>Zoom mendekat satu tingkat. Bisa dipanggil tombol UI mobile.</summary>
@@ -260,12 +293,6 @@ public sealed class TopDownCameraFollow : MonoBehaviour
         transform.position += transform.right * random.x + transform.up * random.y;
     }
 
-    Vector3 GetDesiredPosition()
-    {
-        Vector3 focusPoint = target.position + focusOffset;
-        return focusPoint - transform.forward * SafeFollowDistance(focusPoint);
-    }
-
     float SafeFollowDistance(Vector3 focus)
     {
         float size=cachedCamera.orthographicSize,aspect=cachedCamera.aspect;
@@ -307,6 +334,7 @@ public sealed class TopDownCameraFollow : MonoBehaviour
 
     void ApplyFixedRotation()
     {
+        if (thirdPerson) return;
         bool interior = IsInterior;
         transform.rotation = Quaternion.Euler(
             interior ? pitch : outdoorPitch,
@@ -316,6 +344,7 @@ public sealed class TopDownCameraFollow : MonoBehaviour
 
     void RefreshProjection(bool force)
     {
+        if (thirdPerson) return;
         int screenWidth = Screen.width;
         int screenHeight = Screen.height;
         bool interior = IsInterior;
@@ -393,7 +422,7 @@ public sealed class TopDownCameraFollow : MonoBehaviour
         ApplyFixedRotation();
 
         if (!Application.isPlaying && target != null)
-            transform.position = GetDesiredPosition();
+            SnapToTarget();
     }
 #endif
 }

@@ -4,6 +4,11 @@ Shader "Toon/CustomToonVegetation"
 {
 	Properties
 	{
+		[HideInInspector] _NP_Veil("Terlihat saat menutupi pemain (TreeVeil)", Range(0,1)) = 1
+		[HideInInspector] _NPSrc("", Float) = 1
+		[HideInInspector] _NPDst("", Float) = 0
+		_TouchSway("Goyang saat tersentuh (0 = pohon, kaku)", Range(0,1)) = 1
+		_Blossom("Bunga cerah (hanya pohon pink)", Range(0,1)) = 0
 		_TextureSample( "Texture Sample", 2D ) = "white" {}
 		_TextureRamp( "Texture Ramp", 2D ) = "white" {}
 		_WindNoiseTexture( "Wind Noise Texture", 2D ) = "white" {}
@@ -190,7 +195,7 @@ Shader "Toon/CustomToonVegetation"
 			Name "Forward"
 			Tags { "LightMode"="UniversalForward" }
 
-			Blend One Zero, One Zero
+			Blend [_NPSrc] [_NPDst], One OneMinusSrcAlpha
 			ZWrite On
 			ZTest LEqual
 			Offset 0 , 0
@@ -368,7 +373,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -501,7 +509,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -739,6 +747,9 @@ Shader "Toon/CustomToonVegetation"
 				
 
 				float3 BaseColor = ( ( float4( temp_output_55_0 , 0.0 ) * tex2DNode50 ) + tex2DNode50 + ( ( tex2DNode50 * staticSwitch45 ) * ( tex2D( _TextureRamp, temp_cast_3 ) * ( ( temp_output_40_0 * max( max( break62.r, break62.g ), break62.b ) ) + max( max( break65.x, break65.y ), break65.z ) ) ) ) ).rgb;
+				// Lifts the petals out of the dark; worked out from the texture alone, so night stays night. The bark is too dark to count.
+				float3 petal = max( tex2DNode50.rgb, .01 );
+				BaseColor *= lerp( 1, pow( petal, .55 ) * float3( 1.45, 1.06, 1.24 ) / petal, _Blossom * smoothstep( .06, .2, petal.r ) );
 				float3 Normal = float3(0, 0, 1);
 				float3 Specular = 0.5;
 				float Metallic = 0;
@@ -998,9 +1009,9 @@ Shader "Toon/CustomToonVegetation"
 				#endif
 
 				#if defined( ASE_OPAQUE_KEEP_ALPHA )
-					return half4( color.rgb, color.a );
+					return half4( color.rgb, _NP_Veil );
 				#else
-					return half4( color.rgb, OutputAlpha( color.a, isTransparent ) );
+					return half4( color.rgb, _NP_Veil );
 				#endif
 			}
 			ENDHLSL
@@ -1095,7 +1106,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -1165,7 +1179,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
 				#else
@@ -1423,7 +1437,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -1490,7 +1507,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -1744,7 +1761,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -1897,7 +1917,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2187,7 +2207,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -2340,7 +2363,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2616,7 +2639,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -2682,7 +2708,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3062,7 +3088,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -3200,7 +3229,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3661,7 +3690,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -3736,7 +3768,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3961,7 +3993,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -4036,7 +4071,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -4275,7 +4310,10 @@ Shader "Toon/CustomToonVegetation"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
+			float _TouchSway, _Blossom;
 			float4 _TextureSample_ST;
 			float _WindJitter;
 			float _WindScroll;
@@ -4342,7 +4380,7 @@ Shader "Toon/CustomToonVegetation"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) ) * _TouchSway;
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;

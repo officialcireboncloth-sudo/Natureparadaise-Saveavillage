@@ -556,6 +556,7 @@ public sealed class PersonalAnimal : MonoBehaviour
         mountedMoveDirection = transform.forward;
         mountedGrounded = true;
         mountedAirborneSince = 0f;
+        LeaveDeepWater();
         mountedLastSafePosition = transform.position;
         command = CompanionCommand.Stay;
     }
@@ -763,6 +764,19 @@ public sealed class PersonalAnimal : MonoBehaviour
                 for(int i=0;i<count;i++){var hit=ExitColliders[i];if(hit==null||hit.transform.IsChildOf(transform)||hit.transform.IsChildOf(player.transform)||hit.bounds.max.y<=point.y+.05f)continue;blocked=true;break;}
                 if(blocked)continue;destination=point;side=candidateSide;return true;
             }
+        // On a hillside neither side is level: any free ground around the horse will do, so nobody is stuck in the saddle.
+        for(float reach=offset;reach<=offset+2f;reach+=.5f)
+            for(int i=0;i<12;i++)
+            {
+                Vector3 point=transform.position+Quaternion.Euler(0f,i*30f,0f)*transform.right*(riderSideSign*reach);
+                if(!TryMountedGround(point,out point)||Mathf.Abs(point.y-transform.position.y)>reach*1.7f)continue;
+                if(player.WadingLimit!=null&&!player.WadingLimit.CanStandAt(point))continue;
+                int count=Physics.OverlapCapsuleNonAlloc(point+Vector3.up*(radius+.3f),point+Vector3.up*Mathf.Max(radius+.3f,height-radius),radius*.8f,ExitColliders,MountedSurfaceLayers,QueryTriggerInteraction.Ignore);
+                bool blocked=count==ExitColliders.Length;
+                for(int k=0;k<count&&!blocked;k++){var hit=ExitColliders[k];blocked=hit!=null&&hit is not TerrainCollider&&!hit.transform.IsChildOf(transform)&&!hit.transform.IsChildOf(player.transform);}
+                if(blocked)continue;
+                destination=point;side=i<=3||i>=9?riderSideSign:-riderSideSign;return true;
+            }
         destination=default;side=riderSideSign;return false;
     }
     static void SetHorseAnimationMirror(PlayerController player,bool mirrored)
@@ -924,13 +938,17 @@ public sealed class PersonalAnimal : MonoBehaviour
         mountTransitionBusy=false;
     }
 
+    /// <summary>Test helper: jumps in the next frame.</summary>
+    public static bool DebugJump;
+
     void UpdateMounted()
     {
         WorldInteractionPrompt.RequestClean(this, transform, "E: Turun dari " + DisplayName, 0f, 1.8f);
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E)) { Dismount(); return; }
         bool blocked=GameplayInput.BlocksMovement;
         UpdateMountedMovement(blocked?Vector3.zero:mountedPlayer.ReadWorldMovementDirection(),
-            !blocked&&mountedPlayer.IsSprintInputHeld,GameplayInput.GetKeyDown(KeyCode.Space));
+            !blocked&&mountedPlayer.IsSprintInputHeld,GameplayInput.GetKeyDown(KeyCode.Space)||DebugJump);
+        DebugJump=false;
     }
 
     // Keyboard and touch share the same movement/jump step; Shift is held, never toggled.
@@ -957,18 +975,19 @@ public sealed class PersonalAnimal : MonoBehaviour
         PlayerWadingLimit limit = mountedPlayer.WadingLimit;
         if (limit != null)
             horizontalTarget = transform.position + limit.LimitTravel(transform.position,
-                horizontalTarget - transform.position, PlayerDimensions.StepOffset, transform);
+                horizontalTarget - transform.position, PlayerDimensions.StepOffset, transform, MountedDepth);
         // The horse is long: its chest must have footing too, or it walks off a cliff edge or a pier and its front
         // half hangs over the water. Probe ahead of the body for ground at most a step-down below, not under deep water.
         if (horizontalDelta.sqrMagnitude > 0.000001f && !MountedFrontHasFooting(horizontalTarget, mountedMoveDirection.normalized, limit))
             horizontalTarget = new Vector3(transform.position.x, horizontalTarget.y, transform.position.z);
+        horizontalTarget = PushOut(horizontalTarget);
         bool hasGround = TryMountedGround(horizontalTarget, out Vector3 ground);
-        if (hasGround && transform.position.y <= ground.y + 0.08f && mountedVerticalVelocity <= 0f)
+        if (hasGround && transform.position.y <= ground.y + (mountedGrounded ? 0.35f : 0.08f) && mountedVerticalVelocity <= 0f)
         {
             mountedGrounded = true;
             mountedVerticalVelocity = 0f;
             horizontalTarget.y = ground.y;
-            mountedLastSafePosition = horizontalTarget;
+            if (limit == null || limit.CanStandAt(horizontalTarget, MountedDepth)) mountedLastSafePosition = horizontalTarget;
             mountedAirborneSince = 0f;
         }
         else
@@ -995,12 +1014,26 @@ public sealed class PersonalAnimal : MonoBehaviour
                 horizontalTarget.y = ground.y;
                 mountedVerticalVelocity = 0f;
                 mountedGrounded = true;
-                mountedLastSafePosition = horizontalTarget;
+                if (limit == null || limit.CanStandAt(horizontalTarget, MountedDepth)) mountedLastSafePosition = horizontalTarget;
                 mountedAirborneSince = 0f;
             }
         }
 
         transform.position = horizontalTarget;
+        if (limit != null && mountedGrounded && limit.WaterDepth(horizontalTarget) > MountedDepth + .3f)
+        {
+            // Slid or jumped in after all: back to where the horse could last stand.
+            if (mountedDeepSince <= 0f) mountedDeepSince = Time.time;
+            else if (Time.time - mountedDeepSince > .4f)
+            {
+                mountedDeepSince = 0f;
+                transform.position = mountedLastSafePosition;
+                LeaveDeepWater();
+                mountedLastSafePosition = transform.position;
+                mountedCurrentSpeed = 0f;
+            }
+        }
+        else mountedDeepSince = 0f;
         if (!mountedGrounded && mountedVerticalVelocity <= 0f &&
             (transform.position.y < mountedLastSafePosition.y - mountedFallRecoveryDistance ||
              (!hasGround && mountedAirborneSince > 0f && Time.time - mountedAirborneSince >= mountedFallRecoveryDelay)))
@@ -1078,15 +1111,38 @@ public sealed class PersonalAnimal : MonoBehaviour
     /// Ground check khusus mount. Berbeda dari pathfinding, collider di samping tidak
     /// membatalkan terrain yang valid sehingga kuda tetap bisa mendarat dekat object.
     /// </summary>
-    const float MountedFrontReach = 0.85f, MountedMaxStepDown = 0.9f;
+    // The water may reach the horse's belly, not its back: the rider's legs stay dry.
+    const float MountedDepth = 0.6f;
+    float mountedDeepSince;
+
+    /// <summary>A horse that was swimming when it was mounted is brought to the nearest bank.</summary>
+    void LeaveDeepWater()
+    {
+        PlayerWadingLimit limit = mountedPlayer != null ? mountedPlayer.WadingLimit : null;
+        if (limit == null || SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior) return;
+        Vector3 at = transform.position;
+        if (TryMountedGround(at, out Vector3 here) && limit.CanStandAt(here, MountedDepth)) return;
+        for (float radius = 1f; radius <= 30f; radius += 1f)
+            for (int i = 0; i < 20; i++)
+            {
+                Vector3 point = at + Quaternion.Euler(0f, i * 18f, 0f) * Vector3.forward * radius;
+                if (!TryMountedGround(point, out Vector3 ground) || ground.y - at.y > 5f || limit.WaterDepth(ground) > .25f) continue;
+                if (Physics.CheckSphere(ground + Vector3.up * 1.1f, .55f, MountedSurfaceLayers & ~(1 << gameObject.layer | 1 << mountedPlayer.gameObject.layer), QueryTriggerInteraction.Ignore)) continue;
+                transform.position = ground;
+                return;
+            }
+    }
+
+    const float MountedFrontReach = 0.85f, MountedMaxStepDown = 0.9f, MountedHillStep = 1.55f;
 
     bool MountedFrontHasFooting(Vector3 target, Vector3 direction, PlayerWadingLimit limit)
     {
         if (SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior) return true;
         Vector3 front = target + direction * MountedFrontReach;
-        float feet = transform.position.y;
+        // In the air the drop counts from where it jumped off, or the horse stopped dead over every slope.
+        float feet = mountedGrounded ? transform.position.y : Mathf.Min(transform.position.y, mountedLastSafePosition.y);
         Vector3 origin = new(front.x, feet + 1.5f, front.z);
-        int count = Physics.RaycastNonAlloc(origin, Vector3.down, MountedGroundHits, 1.5f + MountedMaxStepDown, MountedSurfaceLayers,
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, MountedGroundHits, 1.5f + MountedHillStep, MountedSurfaceLayers,
             QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
@@ -1094,7 +1150,10 @@ public sealed class PersonalAnimal : MonoBehaviour
             if (hit.collider == null || hit.transform.IsChildOf(transform) ||
                 (mountedPlayer != null && hit.transform.IsChildOf(mountedPlayer.transform)))
                 continue;
-            if (limit == null || limit.CanStandAt(hit.point)) return true;
+            // A hillside may fall away faster than a ledge or a pier: it is ridden down, not stepped off.
+            if (hit.distance > 1.5f + MountedMaxStepDown && hit.collider is not TerrainCollider) continue;
+            if (Trunk(hit)) continue;
+            if (limit == null || limit.CanStandAt(hit.point, MountedDepth)) return true;
         }
         return false;
     }
@@ -1110,16 +1169,91 @@ public sealed class PersonalAnimal : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             RaycastHit hit = MountedGroundHits[i];
-            if (hit.collider == null || hit.distance >= nearest || hit.normal.y < 0.65f ||
+            if (hit.collider == null || hit.distance >= nearest || hit.normal.y < (hit.collider is TerrainCollider ? 0.25f : 0.65f) ||
                 hit.transform.IsChildOf(transform) ||
                 (mountedPlayer != null && hit.transform.IsChildOf(mountedPlayer.transform)))
                 continue;
+            if (!Carries(hit, point.y)) continue;
             nearest = hit.distance;
             selected = hit;
         }
-        if (float.IsPositiveInfinity(nearest)) return false;
+        // Terrain always carries, however steep: without this the horse fell through the bank beside the water.
+        bool outside = SceneTransitionManager.Instance == null || !SceneTransitionManager.Instance.IsInsideInterior;
+        float land = outside ? FishingWaterSurface.GroundHeight(point) : float.NegativeInfinity;
+        if (float.IsPositiveInfinity(nearest))
+        {
+            if (float.IsNegativeInfinity(land) || land < point.y - 7f) return false;
+            ground = new Vector3(point.x, land, point.z);
+            return true;
+        }
         ground = selected.point;
+        if (land > ground.y) ground.y = land;
         return true;
+    }
+
+    /// <summary>The top of a trunk is no floor, and nothing that begins above the horse's knees is either: otherwise a
+    /// jump beside a tree ended on top of it.</summary>
+    static bool Carries(RaycastHit hit, float feet)
+    {
+        if (Trunk(hit)) return false;
+        return hit.collider is TerrainCollider || hit.point.y <= feet + MountedLowStep + .2f;
+    }
+
+    // A standing tree, either as its own object or as one the terrain draws (those answer as the terrain itself).
+    static bool Trunk(RaycastHit hit)
+    {
+        if (hit.collider is TerrainCollider) return hit.point.y > FishingWaterSurface.GroundHeight(hit.point) + .5f;
+        var tree = hit.collider.GetComponentInParent<WorldTree>();
+        return tree != null && tree.GrowthState == TreeGrowthState.Standing;
+    }
+
+    static readonly Collider[] MountedOverlaps = new Collider[16];
+
+    /// <summary>The horse turned or landed inside a trunk or a prop: it is moved out sideways, quickly but not in one jump.</summary>
+    Vector3 PushOut(Vector3 at)
+    {
+        Collider body = GetComponent<Collider>();
+        if (body == null) return at;
+        Bounds bounds = body.bounds;
+        float radius = Mathf.Clamp(Mathf.Min(bounds.extents.x, bounds.extents.z) * .9f, .15f, .85f);
+        Vector3 middle = bounds.center + (at - transform.position);
+        Vector3 up = Vector3.up * Mathf.Max(0f, bounds.extents.y - radius);
+        int count = Physics.OverlapCapsuleNonAlloc(middle - up, middle + up, radius, MountedOverlaps, MountedSurfaceLayers, QueryTriggerInteraction.Ignore);
+        Vector3 push = Vector3.zero;
+        for (int i = 0; i < count; i++)
+        {
+            Collider other = MountedOverlaps[i];
+            Bounds size = other.bounds;
+            // Only things one can get out of: no walls, floors or ground, nothing low enough to stand on.
+            if (other is TerrainCollider or CharacterController || other is MeshCollider { convex: false } || size.size.x > 4f || size.size.z > 4f || size.max.y < at.y + MountedLowStep + .2f ||
+                other.transform.IsChildOf(transform) || mountedPlayer != null && other.transform.IsChildOf(mountedPlayer.transform) || other.GetComponentInParent<FieldArea>() != null) continue;
+            Vector3 axis = new(middle.x, Mathf.Clamp(size.center.y, middle.y - up.y, middle.y + up.y), middle.z), away = axis - other.ClosestPoint(axis);
+            away.y = 0f;
+            float gap = away.magnitude;
+            if (gap >= radius) continue;
+            if (gap < .01f)
+            {
+                away = middle - size.center;
+                away.y = 0f;
+                if (away.sqrMagnitude < .0001f) away = -transform.forward;
+            }
+            push += away.normalized * (radius - gap + .02f);
+        }
+        return at + Vector3.ClampMagnitude(push, 5f * Time.deltaTime);
+    }
+
+    // Steep ground is a wall only when it rises higher than the horse can climb within its own length.
+    bool HillAhead(Vector3 direction) => TryMountedGround(transform.position + direction * MountedFrontReach, out Vector3 ahead) && ahead.y - transform.position.y <= MountedHillStep;
+
+    const float MountedLowStep = 0.4f;
+
+    // The edge of a bridge deck or a plank: low, nothing standing on it, and ground at that height behind it.
+    bool LowStep(RaycastHit hit, Vector3 feet, Vector3 direction)
+    {
+        if (hit.collider is TerrainCollider || hit.point.y - feet.y > MountedLowStep) return false;
+        Vector3 above = new Vector3(hit.point.x, feet.y + MountedLowStep + .05f, hit.point.z) - direction * .5f;
+        if (hit.collider.Raycast(new Ray(above, direction), out _, 1f)) return false;
+        return TryMountedGround(feet + direction * MountedFrontReach, out Vector3 ahead) && ahead.y - feet.y <= MountedLowStep + .2f;
     }
 
     /// <summary>Menahan gerak horizontal mount sebelum capsule memasuki dinding atau prop.</summary>
@@ -1146,6 +1280,8 @@ public sealed class PersonalAnimal : MonoBehaviour
             RaycastHit hit = MountedCollisionHits[i];
             if (hit.collider == null || hit.transform.IsChildOf(transform) || hit.normal.y >= 0.65f ||
                 hit.distance <= 0.001f ||
+                hit.collider is TerrainCollider && !Trunk(hit) && HillAhead(moveDirection) ||
+                LowStep(hit, start, moveDirection) ||
                 hit.collider.GetComponentInParent<FieldArea>() != null ||
                 (mountedPlayer != null && hit.transform.IsChildOf(mountedPlayer.transform)))
                 continue;

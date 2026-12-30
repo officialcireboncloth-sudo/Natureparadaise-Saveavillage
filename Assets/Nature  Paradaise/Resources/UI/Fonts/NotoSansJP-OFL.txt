@@ -1,0 +1,5 @@
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+(Noto Sans JP, Medium; Latin characters baked into NotoSansJP HUD SDF.asset)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Full text: https://openfontlicense.org

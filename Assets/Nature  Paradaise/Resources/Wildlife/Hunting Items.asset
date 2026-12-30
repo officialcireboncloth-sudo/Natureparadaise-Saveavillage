@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5393f2709b0ff894eb349fd203dce959, type: 3}
+  m_Name: Hunting Items
+  m_EditorClassIdentifier: 
+  meat: {fileID: 11400000, guid: 165fe91483029964eb227604c66da262, type: 2}
+  hide: {fileID: 11400000, guid: 6f467340578e6d74ea71b467a0c795f2, type: 2}
+  fang: {fileID: 11400000, guid: 4779f0ee1b11bf2408630758e74bec8b, type: 2}
+  arrow: {fileID: 11400000, guid: df1077deaff140c458ff047f06f4fe72, type: 2}
+  stone: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
+  wolf: {fileID: 8439871297981329855, guid: faa347c8136bad349bdf651006908d20, type: 3}
+  wolfMaterial: {fileID: 2100000, guid: b0a1564fbe824374d8127d9596caad23, type: 2}
+  wolfIdle: {fileID: 7400014, guid: 1b82f69a18bdb134cb62f4b7a1db73fe, type: 3}
+  wolfWalk: {fileID: 7400008, guid: 1b82f69a18bdb134cb62f4b7a1db73fe, type: 3}
+  wolfTrot: {fileID: 7400006, guid: 1b82f69a18bdb134cb62f4b7a1db73fe, type: 3}
+  wolfRun: {fileID: 7400010, guid: 1b82f69a18bdb134cb62f4b7a1db73fe, type: 3}
+  wolfBark: {fileID: 7400004, guid: 1b82f69a18bdb134cb62f4b7a1db73fe, type: 3}

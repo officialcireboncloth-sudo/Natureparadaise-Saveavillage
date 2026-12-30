@@ -12,7 +12,9 @@ using UnityEngine.SceneManagement;
 /// - Crocodiles (buaya) lie hidden in the swamp and the rivers with only their eyes above the water. When the player
 ///   walks near the water's edge a "!" appears, the crocodile rises, then lunges with its jaws open and snaps; then it
 ///   slides back and hides again.
-/// The animals are rigged at runtime by <see cref="ProceduralRig"/>.
+/// Every animal has a level (1..5) that sets its HP, damage and cunning: from level 3 a boar aims ahead of a running
+/// player and steers its charge, level 4 and up charges twice; weak ones run away when badly hurt.
+/// They can be hunted (<see cref="Quarry"/>). The animals are rigged at runtime by <see cref="ProceduralRig"/>.
 /// </summary>
 public sealed class HostileWildlife : MonoBehaviour
 {
@@ -24,7 +26,7 @@ public sealed class HostileWildlife : MonoBehaviour
     const float HiddenSink = .3f;
 
     enum Species { Boar, Crocodile }
-    enum State { Idle, Walk, Alert, Attack, Recover, Return, Hidden, Bask }
+    enum State { Idle, Walk, Alert, Attack, Recover, Return, Hidden, Bask, Flee }
 
     sealed class Animal
     {
@@ -33,9 +35,15 @@ public sealed class HostileWildlife : MonoBehaviour
         public ProceduralRig rig;
         public TextMeshPro mark;
         public Vector3 home, position, target, attackDirection;
-        public float heading, scale, stateSince, gait, nextThink, seed, cooldownUntil, surface;
+        public float heading, scale, stateSince, gait, nextThink, seed, cooldownUntil, surface, slope;
         public State state;
         public bool hitDone, basker;
+        public Quarry quarry;
+        public float diveUntil, seenHurt;
+        public int charges;
+        public float Skill => (quarry.Level - 1) / 4f;
+        public bool JustHurt { get { if (quarry.HurtAt <= seenHurt) return false; seenHurt = quarry.HurtAt; return true; } }
+        public bool Provoked => Time.time - quarry.HurtAt < 12f;
         public long cell;
     }
 
@@ -50,6 +58,7 @@ public sealed class HostileWildlife : MonoBehaviour
     Transform player;
     PlayerStatusSystem status;
     CharacterController playerBody;
+    PlayerController walker;
     Camera view;
     Vector3 knockback;
     float knockbackUntil, nextScan;
@@ -83,6 +92,7 @@ public sealed class HostileWildlife : MonoBehaviour
             var controller = FindFirstObjectByType<PlayerController>();
             if (controller == null) return;
             player = controller.transform;
+            walker = controller;
             status = controller.GetComponent<PlayerStatusSystem>();
             playerBody = controller.GetComponent<CharacterController>();
         }
@@ -97,10 +107,21 @@ public sealed class HostileWildlife : MonoBehaviour
             Spawn();
         }
         float now = Time.time, dt = Time.deltaTime;
-        foreach (Animal a in animals)
+        for (int i = animals.Count - 1; i >= 0; i--)
         {
+            Animal a = animals[i];
+            if (a.quarry.Dead)
+            {
+                if (a.mark.gameObject.activeSelf) a.mark.gameObject.SetActive(false);
+                if (a.quarry.Carcass(player)) continue;
+                occupied.Remove(a.cell);
+                Give(a);
+                animals.RemoveAt(i);
+                continue;
+            }
             if (a.species == Species.Boar) UpdateBoar(a, now, dt);
             else UpdateCrocodile(a, now, dt);
+            a.quarry.Roused = a.state is State.Alert or State.Attack or State.Recover;
             UpdateMark(a, now);
         }
         ApplyKnockback(dt);
@@ -120,7 +141,7 @@ public sealed class HostileWildlife : MonoBehaviour
             for (int z = cz - reach; z <= cz + reach; z++)
             {
                 long key = ((long)x << 32) | (uint)z;
-                if (occupied.Contains(key) || examined.Contains(key)) continue;
+                if (occupied.Contains(key) || examined.Contains(key) || Quarry.HuntedToday(0, key)) continue;
                 Vector3 cellCentre = new((x + .5f) * Cell, 0f, (z + .5f) * Cell);
                 float d = Flat(cellCentre - centre);
                 // Never pop in right next to the player.
@@ -275,6 +296,13 @@ public sealed class HostileWildlife : MonoBehaviour
         a.root.localScale = Vector3.one * a.scale;
         a.root.gameObject.SetActive(true);
         a.mark.gameObject.SetActive(false);
+        a.diveUntil = 0f;
+        a.seenHurt = -100f;
+        a.charges = 0;
+        float length = a.rig != null ? a.rig.Length : 1.4f, height = a.rig != null ? a.rig.Height : .8f;
+        int level = Quarry.LevelAt(at, Unit(h, 20));
+        if (species == Species.Boar) a.quarry.Begin("Babi Hutan", level, 48f, length, height, 2, 1, 1);
+        else a.quarry.Begin("Buaya", level, 95f, length, height, 1, 2, 1);
         Place(a);
         return a;
     }
@@ -289,7 +317,7 @@ public sealed class HostileWildlife : MonoBehaviour
         var rig = ProceduralRig.Build(model, species == Species.Boar ? ProceduralRig.Kind.Boar : ProceduralRig.Kind.Crocodile);
         // The model's body lies along X; turn it so the head points along the root's +Z.
         if (rig != null) model.transform.localRotation = Quaternion.Euler(0f, rig.HeadSign > 0f ? -90f : 90f, 0f);
-        return new Animal { species = species, root = root, rig = rig, mark = MakeMark(root) };
+        return new Animal { species = species, root = root, rig = rig, mark = MakeMark(root), quarry = new Quarry(root) };
     }
 
     static TextMeshPro MakeMark(Transform parent)
@@ -312,6 +340,8 @@ public sealed class HostileWildlife : MonoBehaviour
     void Give(Animal a)
     {
         if (a.root == null) return;
+        if (a.quarry.Dead) Quarry.MarkHunted(0, a.cell);
+        a.quarry.End();
         a.root.gameObject.SetActive(false);
         pools[(int)a.species].Push(a);
     }
@@ -323,10 +353,15 @@ public sealed class HostileWildlife : MonoBehaviour
         Vector3 toPlayer = player.position - a.position;
         toPlayer.y = 0f;
         float distance = toPlayer.magnitude;
-        bool canHunt = PlayerAvailable() && distance < 9f && Flat(player.position - a.home) < 26f && now >= a.cooldownUntil;
+        // An arrow from afar gives the hunter away.
+        bool angry = a.Provoked;
+        float skill = a.Skill;
+        bool canHunt = PlayerAvailable() && distance < (angry ? 34f : 9f) && Flat(player.position - a.home) < (angry ? 45f : 26f) && (angry || now >= a.cooldownUntil);
+        if (a.JustHurt && a.state != State.Flee && a.quarry.Level <= 2 && a.quarry.Share < .35f) Enter(a, State.Flee, now);
         float stride = 0f, headPitch = 0f;
         float t = now - a.stateSince;
 
+        if (a.rig != null) a.rig.Paw = 0f;
         switch (a.state)
         {
             case State.Idle:
@@ -352,44 +387,66 @@ public sealed class HostileWildlife : MonoBehaviour
             case State.Alert:
                 // Face the player, scrape the ground with a front hoof, then go.
                 Turn(a, toPlayer, 420f, dt);
-                headPitch = -6f + Mathf.Sin(t * 22f) * 4f;
-                stride = .18f;
-                a.gait += dt * 16f;
-                if (t > 1.05f)
+                headPitch = 15f + Mathf.Sin(t * 7f) * 5f;
+                if (a.rig != null) a.rig.Paw = 1f;
+                if (t > Mathf.Lerp(1.1f, .6f, skill) * (a.charges > 0 ? .55f : 1f))
                 {
-                    a.attackDirection = toPlayer.sqrMagnitude > .01f ? toPlayer.normalized : Forward(a);
+                    // The cunning ones charge at where the player will be.
+                    Vector3 ahead = a.quarry.Level >= 3 && walker != null ? walker.PlanarVelocity * (distance / BoarSpeed(skill) * .8f) : Vector3.zero;
+                    ahead.y = 0f;
+                    a.attackDirection = (toPlayer + ahead).sqrMagnitude > .01f ? (toPlayer + ahead).normalized : Forward(a);
                     a.hitDone = false;
                     Enter(a, State.Attack, now);
                 }
                 break;
 
             case State.Attack:
-                // Straight charge: it does not turn, so stepping aside or running away works.
+                // Straight charge: a young boar does not turn at all, so stepping aside works; a strong one steers a little.
+                if (a.quarry.Level >= 3 && t < .7f && Vector3.Dot(toPlayer, a.attackDirection) > 0f)
+                    a.attackDirection = Vector3.RotateTowards(a.attackDirection, toPlayer.normalized, 50f * skill * Mathf.Deg2Rad * dt, 0f);
                 a.heading = Mathf.Atan2(a.attackDirection.x, a.attackDirection.z) * Mathf.Rad2Deg;
                 stride = 1f;
                 headPitch = 14f;
-                bool moved = Step(a, a.attackDirection * 6.2f * dt);
+                // Pushes off instead of being at full speed at once.
+                bool moved = Step(a, a.attackDirection * (BoarSpeed(skill) * Mathf.SmoothStep(.35f, 1.08f, t / .3f) * dt));
                 Vector3 snout = a.position + Forward(a) * (.75f * a.scale);
                 if (!a.hitDone && PlayerAvailable() && Flat(player.position - snout) < HitReach(1f))
                 {
                     a.hitDone = true;
-                    Hurt(BoarDamage, BoarHorseLove, a.attackDirection, "Diseruduk babi hutan!", "diseruduk babi hutan");
+                    Hurt(BoarDamage * (.8f + .8f * skill), BoarHorseLove, a.attackDirection, "Diseruduk babi hutan!", "diseruduk babi hutan");
                 }
-                if (!moved || a.hitDone || t > 1.45f) Enter(a, State.Recover, now);
+                if (!moved || a.hitDone || t > (distance > 12f ? 2.6f : 1.45f)) Enter(a, State.Recover, now);
                 break;
 
             case State.Recover:
                 // Out of breath for a moment; then hunt again, or give up when the player got away.
                 headPitch = 10f + Mathf.Sin(t * 9f) * 3f;
-                if (t > 2.2f)
+                // It cannot stop on the spot.
+                if (!a.hitDone && t < .4f) { stride = .7f * (1f - t / .4f); Step(a, a.attackDirection * (BoarSpeed(skill) * .7f * (1f - t / .4f) * dt)); }
+                if (a.quarry.Level >= 4 && a.charges == 0 && t > .45f && canHunt && distance < 12f) { a.charges = 1; Enter(a, State.Alert, now); break; }
+                if (t > Mathf.Lerp(2.6f, 1.3f, skill))
                 {
+                    a.charges = 0;
                     a.cooldownUntil = distance > 12f ? now + 6f : 0f;
                     Enter(a, Flat(a.position - a.home) > 14f ? State.Return : State.Idle, now);
                 }
                 break;
 
+            case State.Flee:
+                // Badly hurt and not brave: away, limping a little.
+                stride = .85f;
+                headPitch = -4f;
+                Vector3 off = distance > .1f ? -toPlayer / distance : Forward(a);
+                if (!MoveTowards(a, a.position + off * 4f, 4.2f, dt) && !Sidestep(a, off, 4.2f, dt) && t > 1.5f || t > 7f || distance > 32f)
+                {
+                    a.home = a.position;
+                    a.cooldownUntil = now + 14f;
+                    Enter(a, State.Idle, now);
+                }
+                break;
+
             case State.Return:
-                if (canHunt && distance < 6f) { Enter(a, State.Alert, now); break; }
+                if (canHunt && (distance < 6f || angry)) { Enter(a, State.Alert, now); break; }
                 stride = .5f;
                 if (!MoveTowards(a, a.home, 1.4f, dt)) Enter(a, State.Idle, now);
                 break;
@@ -397,6 +454,22 @@ public sealed class HostileWildlife : MonoBehaviour
         a.gait += dt * (2f + stride * 13f);
         a.rig?.Pose(a.gait, stride, headPitch, 0f, 0f, Mathf.Sin(now * 5f + a.seed) * .4f, now * .4f + a.seed);
         Place(a);
+    }
+
+    static float BoarSpeed(float skill) => Mathf.Lerp(5.6f, 7.2f, skill);
+
+    // Something in the way while running off: the first open line to either side.
+    bool Sidestep(Animal a, Vector3 way, float speed, float dt)
+    {
+        for (int turn = 35; turn <= 105; turn += 35)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 dir = Quaternion.Euler(0f, turn * side, 0f) * way;
+                if (!Step(a, dir * (speed * dt))) continue;
+                Turn(a, dir, 400f, dt);
+                return true;
+            }
+        return false;
     }
 
     // ---- Crocodile ----
@@ -409,14 +482,22 @@ public sealed class HostileWildlife : MonoBehaviour
         float distance = toPlayer.magnitude;
         float t = now - a.stateSince;
         float jaw = 0f, stride = 0f, tail = Mathf.Sin(now * .9f + a.seed) * .35f;
-        float sink = 0f;
+        float sink = 0f, skill = a.Skill, reach = Mathf.Lerp(3.2f, 4.4f, skill);
+        // Hit from out of reach: it goes under for a while, where no arrow gets to it.
+        if (a.JustHurt && a.state is State.Hidden or State.Bask && distance > reach + 1.5f)
+        {
+            if (!a.basker) a.diveUntil = now + 6f;
+            WaterRipples.Emit(new Vector3(a.position.x, a.surface, a.position.z), 1f);
+        }
+        bool under = now < a.diveUntil && a.state == State.Hidden;
+        a.quarry.Cover = under ? 0f : a.state == State.Hidden ? .6f : 1f;
 
         switch (a.state)
         {
             case State.Hidden:
                 // Only the eyes and the ridge of the back show above the water; drifting slowly near home.
-                sink = HiddenSink;
-                if (PlayerAvailable() && distance < 4.3f && now >= a.cooldownUntil && OnWaterOrBank(player.position))
+                sink = under ? 1.1f : HiddenSink;
+                if (!under && PlayerAvailable() && distance < reach + .9f && now >= a.cooldownUntil && OnWaterOrBank(player.position))
                 {
                     Enter(a, State.Alert, now);
                     WaterRipples.Emit(new Vector3(a.position.x, a.surface, a.position.z), .9f);
@@ -435,7 +516,7 @@ public sealed class HostileWildlife : MonoBehaviour
             case State.Bask:
                 // Lying still on the bank, mouth shut; strikes when the player walks too close.
                 tail = Mathf.Sin(now * .5f + a.seed) * .15f;
-                if (PlayerAvailable() && distance < 4.8f && now >= a.cooldownUntil) Enter(a, State.Alert, now);
+                if (PlayerAvailable() && distance < (a.Provoked ? reach + 3f : reach + 1.4f) && now >= a.cooldownUntil) Enter(a, State.Alert, now);
                 break;
 
             case State.Alert:
@@ -445,10 +526,10 @@ public sealed class HostileWildlife : MonoBehaviour
                 // The mouth only starts to open once it is about to bite.
                 jaw = Mathf.Clamp01((t - .5f) / .3f) * .45f;
                 tail = Mathf.Sin(t * 14f) * .8f;
-                if (t > .8f)
+                if (t > Mathf.Lerp(.9f, .55f, skill))
                 {
                     a.attackDirection = toPlayer.sqrMagnitude > .01f ? toPlayer.normalized : Forward(a);
-                    a.target = a.position + a.attackDirection * Mathf.Min(3.4f, distance + .6f);
+                    a.target = a.position + a.attackDirection * Mathf.Min(reach, distance + .6f);
                     a.hitDone = false;
                     Enter(a, State.Attack, now);
                 }
@@ -467,7 +548,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 {
                     a.hitDone = true;
                     if (PlayerAvailable() && Flat(player.position - (a.position + Forward(a) * (1.4f * a.scale))) < HitReach(1.5f))
-                        Hurt(CrocodileDamage, CrocodileHorseLove, a.attackDirection, "Digigit buaya!", "diterkam buaya");
+                        Hurt(CrocodileDamage * (.75f + .7f * skill), CrocodileHorseLove, a.attackDirection, "Digigit buaya!", "diterkam buaya");
                 }
                 if (t > .6f) Enter(a, State.Return, now);
                 break;
@@ -480,7 +561,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 bool moving = MoveTowards(a, a.home, 2.2f, dt, backwards: true);
                 if (!moving && t > 1.4f)
                 {
-                    a.cooldownUntil = now + 7f;
+                    a.cooldownUntil = now + Mathf.Lerp(7f, 4f, skill);
                     Enter(a, a.basker ? State.Bask : State.Hidden, now);
                     if (!a.basker) WaterRipples.Emit(new Vector3(a.position.x, a.surface, a.position.z), .7f);
                 }
@@ -553,7 +634,8 @@ public sealed class HostileWildlife : MonoBehaviour
         Vector3 f = Forward(a) * .6f;
         float front = FishingWaterSurface.GroundHeight(a.position + f), back = FishingWaterSurface.GroundHeight(a.position - f);
         float pitch = float.IsNegativeInfinity(front + back) ? 0f : Mathf.Clamp(Mathf.Atan2(back - front, 1.2f) * Mathf.Rad2Deg, -20f, 20f);
-        a.root.SetPositionAndRotation(a.position, Quaternion.Euler(pitch, a.heading, 0f));
+        a.slope = Mathf.Lerp(a.slope, pitch, 1f - Mathf.Exp(-10f * Time.deltaTime));
+        a.root.SetPositionAndRotation(a.position, Quaternion.Euler(a.slope, a.heading, 0f));
     }
 
     // ---- "!" warning over the head ----
@@ -688,7 +770,7 @@ public sealed class HostileWildlife : MonoBehaviour
         if (instance == null) return "tidak aktif";
         var lines = new System.Text.StringBuilder();
         foreach (Animal a in instance.animals)
-            lines.Append($"{a.species} {a.state} jarak {Flat(a.position - instance.player.position):0.0} m, tanda ! {(a.mark.gameObject.activeSelf ? "tampil" : "-")}, rig {(a.rig != null ? "ok" : "TIDAK")}; ");
+            lines.Append($"{a.species} Lv.{a.quarry.Level} HP {a.quarry.Health:0}/{a.quarry.MaxHealth:0} {a.state} jarak {Flat(a.position - instance.player.position):0.0} m, tanda ! {(a.mark.gameObject.activeSelf ? "tampil" : "-")}, rig {(a.rig != null ? "ok" : "TIDAK")}; ");
         return lines.Length > 0 ? lines.ToString() : "tidak ada hewan";
     }
 

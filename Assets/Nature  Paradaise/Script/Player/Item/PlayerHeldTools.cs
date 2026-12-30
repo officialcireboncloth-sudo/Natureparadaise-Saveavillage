@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>One equipped model, following the animated hand without inheriting the FBX rig's scale.</summary>
 [DisallowMultipleComponent, DefaultExecutionOrder(1100)]
-public sealed class PlayerHeldTools : MonoBehaviour
+public sealed partial class PlayerHeldTools : MonoBehaviour
 {
     [SerializeField] PlayerToolVisualCatalog catalog;
     [SerializeField] Transform rightHand;
@@ -212,6 +212,7 @@ public sealed class PlayerHeldTools : MonoBehaviour
     void PoseTool(Transform tool,PlayerToolVisualCatalog.Entry entry,bool usingTool,Vector3 target)
     {
         SnapToGrip(tool,entry,!usingTool);
+        if(HuntingWeapons.IsWeapon(entry.tool)){PoseWeapon(tool,entry);return;}
         if(entry.tool==PlayerToolType.Flashlight)
         {
             // Held out in front at waist height, pointing where the beam goes, whatever the arm animation does.

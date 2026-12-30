@@ -433,6 +433,9 @@ public sealed class MainMenuController : MonoBehaviour
         if (mainValue != null) mainValue.text = $"{Mathf.RoundToInt(GameAudio.MainVolume * 100f)}%";
     }
 
+    /// <summary>Whether this menu brings its own click; otherwise WorldAudio plays it.</summary>
+    internal bool HasOwnClick => buttonClickSound != null;
+
     public void PlayHoverSound() => GameAudio.PlayOneShot(uiAudioSource, buttonHoverSound, GameAudioBus.Main, uiSoundVolume);
     public void PlayClickSound() => GameAudio.PlayOneShot(uiAudioSource, buttonClickSound, GameAudioBus.Main, uiSoundVolume);
 }

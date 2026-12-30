@@ -193,6 +193,7 @@ public sealed class SeasonVisualController : MonoBehaviour
                 cache.variants.Add(profile.season, layers);
             }
             data.terrainLayers = layers;
+            WildRoads.TintGround(terrain);
             terrain.Flush();
             // Hindari seluruh terrain chunk rebuild pada frame yang sama di mobile.
             yield return null;

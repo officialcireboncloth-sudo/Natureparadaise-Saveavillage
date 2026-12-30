@@ -103,6 +103,12 @@ public sealed class TerrainTreeManager : MonoBehaviour
     bool initialized;
 
     public IReadOnlyList<TreeRecord> Records => records;
+    /// <summary>Do trees of this kind become separate objects near the player?</summary>
+    public bool Handles(GameObject prefab)
+    {
+        foreach (PrototypeSetting setting in prototypeSettings) if (setting != null && setting.terrainPrefab == prefab) return setting.choppable && setting.interactivePrefab != null;
+        return false;
+    }
     public int ActiveTreeCount => active.Count;
     public int PooledTreeCount => pooledCount;
     public int LastFrameSwitches { get; private set; }
@@ -143,6 +149,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
             ownsRuntimeData = true;
         }
         originalInstances = sourceData.treeInstances;
+        if (targetTerrain.name == "Terrain_C") LowerTallTrees();
         runtimeRoot = new GameObject("InteractiveTrees_Runtime").transform;
         runtimeRoot.SetParent(transform, false);
         // Root pool tidak mewarisi scale/rotation manager agar ukuran sama dengan Terrain tree.
@@ -195,6 +202,28 @@ public sealed class TerrainTreeManager : MonoBehaviour
         // Hanya salinan runtime milik manager; bukan asset Terrain atau prefab pengguna.
         if (runtimeRoot != null) Destroy(runtimeRoot.gameObject);
         if (ownsRuntimeData && runtimeData != null) Destroy(runtimeData);
+    }
+
+    /// <summary>The wild island is seen from above: trees that would fill the view stay below about eight metres.
+    /// Only on the copy in memory; places and save ids stay as they are.</summary>
+    void LowerTallTrees()
+    {
+        const float Full = 5.5f, Rest = .28f;
+        TreePrototype[] prototypes = sourceData.treePrototypes;
+        var tall = new float[prototypes.Length];
+        for (int i = 0; i < tall.Length; i++)
+            if (prototypes[i].prefab != null)
+                foreach (MeshFilter filter in prototypes[i].prefab.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.sharedMesh != null) tall[i] = Mathf.Max(tall[i], filter.sharedMesh.bounds.max.y * filter.transform.lossyScale.y);
+        for (int i = 0; i < originalInstances.Length; i++)
+        {
+            float height = tall[originalInstances[i].prototypeIndex] * originalInstances[i].heightScale;
+            if (height <= Full) continue;
+            float factor = (Full + (height - Full) * Rest) / height;
+            originalInstances[i].heightScale *= factor;
+            originalInstances[i].widthScale *= factor;
+        }
+        runtimeData.SetTreeInstances(originalInstances, false);
     }
 
     void BuildRecords()

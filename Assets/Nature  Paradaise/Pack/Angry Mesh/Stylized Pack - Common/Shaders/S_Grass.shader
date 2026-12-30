@@ -345,6 +345,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -530,7 +531,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -1134,6 +1135,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -1316,7 +1318,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
 				#else
@@ -1582,6 +1584,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -1761,7 +1764,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2006,6 +2009,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -2194,7 +2198,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2465,6 +2469,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -2653,7 +2658,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2932,6 +2937,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -3111,7 +3117,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3471,6 +3477,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -3657,7 +3664,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -4123,6 +4130,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -4310,7 +4318,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -4546,6 +4554,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _BaseAlbedoColor;
 			float4 _TintColor;
@@ -4733,7 +4742,7 @@ Shader "ANGRYMESH/Stylized Pack/Grass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = staticSwitch192_g1;
+				float3 vertexValue = staticSwitch192_g1 + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;

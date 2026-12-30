@@ -26,6 +26,31 @@ internal static class WildIslandRoadSurvey
         File.WriteAllText(Path.Combine(Folder, "petajalan.txt"), log + "DONE\n");
     }
 
+    // Heights as text (metres, north on top, one number per 14 m; * = something solid above the ground), and the summits.
+    static void Heights(Terrain terrain, StringBuilder log)
+    {
+        TerrainData data = terrain.terrainData;
+        Vector3 origin = terrain.GetPosition(), size = data.size;
+        log.AppendLine($"heightmap {data.heightmapResolution} cell {size.x / (data.heightmapResolution - 1):0.00} x {size.z / (data.heightmapResolution - 1):0.00}");
+        log.Append("z\\x ");
+        for (float x = origin.x + 7f; x < origin.x + size.x; x += 14f) log.Append($"{x,5:0}");
+        log.AppendLine();
+        Physics.SyncTransforms();
+        for (float z = origin.z + size.z - 7f; z > origin.z; z -= 14f)
+        {
+            log.Append($"{z,4:0}");
+            for (float x = origin.x + 7f; x < origin.x + size.x; x += 14f)
+            {
+                float g = terrain.SampleHeight(new Vector3(x, 0f, z)) + origin.y;
+                bool above = Physics.Raycast(new Vector3(x, 300f, z), Vector3.down, out RaycastHit hit, 400f, ~(1 << 4), QueryTriggerInteraction.Ignore) && hit.point.y > g + .6f;
+                log.Append($"{g,4:0}{(above ? "*" : " ")}");
+            }
+            log.AppendLine();
+        }
+        foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(r => r.bounds.size.magnitude > 18f && r.bounds.center.x > origin.x && r.bounds.center.x < origin.x + size.x && r.bounds.center.z > origin.z && r.bounds.center.z < origin.z + size.z))
+            log.AppendLine($"besar {r.name} pusat {r.bounds.center} ukuran {r.bounds.size} collider {r.GetComponent<Collider>() != null} bahan {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
+    }
+
     static void Survey(StringBuilder log)
     {
         Terrain terrain = Terrain.activeTerrains.First(t => t.name == "Terrain_C");
@@ -50,6 +75,7 @@ internal static class WildIslandRoadSurvey
         File.WriteAllBytes(Path.Combine(Folder, "petajalan_lapisan.png"), map.EncodeToPNG());
         Object.DestroyImmediate(map);
 
+        Heights(terrain, log);
         var go = new GameObject("Survey Camera") { hideFlags = HideFlags.HideAndDontSave };
         var cam = go.AddComponent<Camera>();
         cam.orthographic = true; cam.orthographicSize = size.z * .5f; cam.aspect = size.x / size.z;

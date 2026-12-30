@@ -9,12 +9,15 @@ using UnityEngine.SceneManagement;
 /// The objects live in the island's own scene, so <see cref="OutdoorNightLighting"/> lights the lamps at night within
 /// its lamp budget.
 /// </summary>
-public sealed class WildRoads : MonoBehaviour
+public sealed partial class WildRoads : MonoBehaviour
 {
     const float Cell = 12f;
-    static readonly bool Mobile = Application.isMobilePlatform;
-    static readonly float ShowRadius = Mobile ? 34f : 42f, HideRadius = ShowRadius + 9f;
-    static readonly int PiecesPerFrame = Mobile ? 6 : 16;
+    static bool Mobile => PhoneView.Active;
+    static float ShowRadius => Mobile ? 34f : 42f;
+    static float HideRadius => ShowRadius + 9f;
+    static int PiecesPerFrame => Mobile ? 6 : 16;
+
+    const float PhoneLod = 1.7f; // how much sooner a phone takes the simpler model
 
     static WildRoads instance;
 
@@ -27,7 +30,7 @@ public sealed class WildRoads : MonoBehaviour
     readonly Queue<Vector2Int> wanted = new();
     readonly List<Vector2Int> far = new();
     readonly Dictionary<int, Stack<GameObject>> pools = new();
-    readonly List<Vector3> flowers = new();
+    readonly List<Vector3> flowers = new(), tips = new();
     Vector2Int filling;
     int filled = -1;
 
@@ -48,15 +51,16 @@ public sealed class WildRoads : MonoBehaviour
         return p.x > o.x && p.z > o.z && p.x < o.x + s.x && p.z < o.z + s.z;
     }
 
-    /// <summary>A flower bed within reach of this point, if there is one.</summary>
-    public static bool TryFlower(Vector3 near, float reach, System.Random random, out Vector3 flower)
+    /// <summary>A blossom (or a tip of grass) within reach that a butterfly can sit on, if there is one.</summary>
+    public static bool TryPerch(Vector3 near, float reach, System.Random random, bool grass, out Vector3 perch)
     {
-        flower = near;
-        if (instance == null || instance.flowers.Count == 0) return false;
-        for (int i = 0; i < 12; i++)
+        perch = near;
+        if (instance == null) return false;
+        List<Vector3> list = grass && instance.tips.Count > 0 ? instance.tips : instance.flowers;
+        for (int i = 0; i < 30 && list.Count > 0; i++)
         {
-            Vector3 f = instance.flowers[random.Next(instance.flowers.Count)];
-            if ((f - near).sqrMagnitude < reach * reach) { flower = f; return true; }
+            Vector3 f = list[random.Next(list.Count)];
+            if ((f - near).sqrMagnitude < reach * reach) { perch = f; return true; }
         }
         return false;
     }
@@ -85,16 +89,19 @@ public sealed class WildRoads : MonoBehaviour
                 list.Add(i);
             }
         }
-        shown.Clear(); wanted.Clear(); pools.Clear(); flowers.Clear();
+        shown.Clear(); wanted.Clear(); pools.Clear(); flowers.Clear(); tips.Clear();
         filled = -1; player = null;
         root = new GameObject("Hiasan Jalan Pulau C (saat main)").transform;
         SceneManager.MoveGameObjectToScene(root.gameObject, island.gameObject.scene);
+        ShapeGround();
+        ClearStones();
         if (plan.bridgePrefab == null) return;
         foreach (WildRoadPlan.Bridge bridge in plan.bridges)
         {
             GameObject go = Instantiate(plan.bridgePrefab, bridge.position, bridge.rotation, root);
             go.name = "Jembatan Jalan Pulau C";
             go.transform.localScale = bridge.scale;
+            BridgeWalkways.Rimba(go.transform);
         }
     }
 
@@ -111,6 +118,7 @@ public sealed class WildRoads : MonoBehaviour
         }
         if (Time.time >= nextScan) { nextScan = Time.time + .4f; Scan(player.position); }
         Fill();
+        ShowStones(player.position);
     }
 
     void Scan(Vector3 centre)
@@ -123,7 +131,11 @@ public sealed class WildRoads : MonoBehaviour
             foreach (var (model, go) in shown[cell]) Give(model, go);
             shown.Remove(cell);
         }
-        if (far.Count > 0) flowers.RemoveAll(f => Distance(CellOf(f), centre) > HideRadius);
+        if (far.Count > 0)
+        {
+            flowers.RemoveAll(f => Distance(CellOf(f), centre) > HideRadius);
+            tips.RemoveAll(f => Distance(CellOf(f), centre) > HideRadius);
+        }
 
         wanted.Clear();
         Vector2Int middle = CellOf(centre);
@@ -159,8 +171,26 @@ public sealed class WildRoads : MonoBehaviour
             go.transform.localScale = Vector3.one * piece.scale;
             go.SetActive(true);
             shown[filling].Add((piece.model, go));
-            if (plan.models[piece.model].flower) flowers.Add(piece.position);
+            WildRoadPlan.Model kind = plan.models[piece.model];
+            if (kind.perches != null)
+                foreach (Vector3 p in kind.perches) (kind.flower ? flowers : tips).Add(piece.position + piece.rotation * (p * piece.scale));
         }
+    }
+
+    // Trees share one material that does not bend when the player brushes past.
+    readonly Dictionary<(Material, bool), Material> stiff = new();
+
+    Material Stiff(Material from, bool blossom)
+    {
+        if (from == null || !from.HasFloat("_TouchSway")) return from;
+        if (!stiff.TryGetValue((from, blossom), out Material made) || made == null)
+        {
+            made = new Material(from) { name = from.name + " Pohon", hideFlags = HideFlags.HideAndDontSave };
+            made.SetFloat("_TouchSway", 0f);
+            if (blossom) made.SetFloat("_Blossom", 1f);
+            stiff[(from, blossom)] = made;
+        }
+        return made;
     }
 
     GameObject Take(int index)
@@ -170,16 +200,25 @@ public sealed class WildRoads : MonoBehaviour
         GameObject go = Instantiate(model.prefab, root);
         go.name = model.prefab.name;
         // The packs bring their own colliders; only posts and benches should stop the player.
-        foreach (Collider c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        if (!model.fence) foreach (Collider c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
         var bounds = new Bounds();
         bool any = false;
         foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>(true))
         {
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            if (model.small) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (model.small || Mobile && !model.tree && !model.fence && !model.post && !model.box) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (model.tree) r.sharedMaterial = Stiff(r.sharedMaterial, model.blossom);
             if (!any) { bounds = r.bounds; any = true; } else bounds.Encapsulate(r.bounds);
         }
+        if (Mobile)
+            foreach (LODGroup group in go.GetComponentsInChildren<LODGroup>(true))
+            {
+                LOD[] levels = group.GetLODs();
+                for (int i = 0; i < levels.Length - 1; i++) levels[i].screenRelativeTransitionHeight = Mathf.Min(.99f - i * .01f, levels[i].screenRelativeTransitionHeight * PhoneLod);
+                group.SetLODs(levels);
+            }
+        if (model.tree) TreeVeil.Add(go.transform);
         if (model.post)
         {
             var post = go.AddComponent<CapsuleCollider>();

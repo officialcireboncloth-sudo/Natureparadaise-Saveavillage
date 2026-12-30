@@ -18,7 +18,10 @@ public enum PlayerToolType
     Shears,
     Pitchfork,
     Milker,
-    Flashlight
+    Flashlight,
+    Bow,
+    Spear,
+    Slingshot
 }
 
 [DisallowMultipleComponent]
@@ -161,6 +164,9 @@ public sealed class PlayerToolHotbar : MonoBehaviour
             PlayerToolType.Pitchfork => "Garpu",
             PlayerToolType.Milker => "Milker",
             PlayerToolType.Flashlight => "Senter",
+            PlayerToolType.Bow => "Busur",
+            PlayerToolType.Spear => "Tombak",
+            PlayerToolType.Slingshot => "Ketapel",
             _ => "Tangan Kosong"
         };
     }

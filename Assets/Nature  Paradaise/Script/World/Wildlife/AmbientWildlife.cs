@@ -13,6 +13,8 @@ using UnityEngine.SceneManagement;
 /// - Turtles (kura-kura) crawl along fresh-water banks on every island and slide into the water when disturbed.
 /// - Herons (bangau) wade in shallow lake and swamp water and fly off when the player walks up.
 /// - Otters (berang-berang) swim in rivers and lakes and dive when the player comes near.
+/// Deer, lizards and pythons can be hunted (<see cref="Quarry"/>); tapirs, otters, herons and turtles are protected and
+/// only take fright. Walking slowly or standing still lets the player come closer; running and arrows scare them.
 /// Models come from Resources/Wildlife/Wetland Catalog; deer, tapirs and lizards are rigged by <see cref="ProceduralRig"/>.
 /// </summary>
 public sealed class AmbientWildlife : MonoBehaviour
@@ -35,9 +37,11 @@ public sealed class AmbientWildlife : MonoBehaviour
         public Species species;
         public Transform root, body;
         public ProceduralRig rig;
+        /// <summary>Null for protected animals.</summary>
+        public Quarry quarry;
         public TextMeshPro mark;
         public Vector3 home, position, target, water;
-        public float heading, scale, height, stateSince, nextThink, seed, cooldownUntil, gait, sink, pitch, lunge, rear;
+        public float length, heading, scale, height, stateSince, nextThink, seed, cooldownUntil, gait, sink, pitch, lunge, rear;
         public State state;
         public bool hitDone, hasWater;
         public long cell;
@@ -57,7 +61,8 @@ public sealed class AmbientWildlife : MonoBehaviour
     WetlandCatalog catalog;
     Transform player;
     Camera view;
-    float nextScan;
+    float nextScan, steps = 1f;
+    Vector3 lastSeen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
@@ -105,15 +110,29 @@ public sealed class AmbientWildlife : MonoBehaviour
             Spawn();
         }
         float now = Time.time, dt = Time.deltaTime;
+        if (dt > 0f)
+        {
+            Vector3 moved = player.position - lastSeen;
+            lastSeen = player.position;
+            moved.y = 0f;
+            float speed = Mathf.Min(8f, moved.magnitude / dt);
+            steps = Mathf.Lerp(steps, speed < .3f ? .65f : speed < 1.6f ? .82f : speed < 2.8f ? 1.05f : 1.3f, 1f - Mathf.Exp(-3f * dt));
+        }
         for (int i = animals.Count - 1; i >= 0; i--)
         {
             Animal a = animals[i];
-            if (UpdateAnimal(a, now, dt)) { UpdateMark(a, now); continue; }
+            if (a.quarry != null && a.quarry.Dead ? Lying(a) : UpdateAnimal(a, now, dt)) { UpdateMark(a, now); continue; }
             // Gone for good (a heron that flew off): its cell stays examined, so it does not come straight back.
             occupied.Remove(a.cell);
             Give(a);
             animals.RemoveAt(i);
         }
+    }
+
+    bool Lying(Animal a)
+    {
+        a.state = State.Hide;
+        return a.quarry.Carcass(player);
     }
 
     bool UpdateAnimal(Animal a, float now, float dt)
@@ -157,7 +176,7 @@ public sealed class AmbientWildlife : MonoBehaviour
             for (int z = cz - reach; z <= cz + reach; z++)
             {
                 long key = ((long)x << 32) | (uint)z;
-                if (occupied.Contains(key) || examined.Contains(key)) continue;
+                if (occupied.Contains(key) || examined.Contains(key) || Quarry.HuntedToday(1, key)) continue;
                 Vector3 cellCentre = new((x + .5f) * Cell, 0f, (z + .5f) * Cell);
                 float d = Flat(cellCentre - centre);
                 // Never pop in right next to the player.
@@ -353,6 +372,12 @@ public sealed class AmbientWildlife : MonoBehaviour
         a.body.localScale = Vector3.one;
         a.root.gameObject.SetActive(true);
         a.mark.gameObject.SetActive(false);
+        if (a.quarry == null) return a;
+        int level = Quarry.LevelAt(at, Unit(h, 20));
+        float length = a.rig != null ? a.rig.Length : a.length;
+        if (species == Species.Deer) a.quarry.Begin("Rusa", level, 30f, length, a.height, 2, 1, 0);
+        else if (species == Species.MonitorLizard) a.quarry.Begin("Biawak", level, 24f, length, a.height, 0, 1, 0);
+        else a.quarry.Begin("Ular Sanca", level, 26f, length, a.height, 0, 1, 1);
         return a;
     }
 
@@ -372,7 +397,7 @@ public sealed class AmbientWildlife : MonoBehaviour
             Species.MonitorLizard => ProceduralRig.Build(model, ProceduralRig.Kind.Lizard),
             _ => null,
         };
-        float sign, height;
+        float sign, height, length = 1f;
         if (rig != null) { sign = rig.HeadSign; height = rig.Height; }
         else
         {
@@ -380,9 +405,11 @@ public sealed class AmbientWildlife : MonoBehaviour
             Mesh mesh = filter != null ? filter.sharedMesh : null;
             sign = ProceduralRig.HeadSignOf(mesh);
             height = mesh != null ? mesh.bounds.size.y : .5f;
+            if (mesh != null) length = mesh.bounds.size.x;
         }
         model.transform.localRotation = Quaternion.Euler(0f, sign > 0f ? -90f : 90f, 0f);
-        return new Animal { species = species, root = root, body = body, rig = rig, height = height, mark = MakeMark(root) };
+        return new Animal { species = species, root = root, body = body, rig = rig, height = height, length = length, mark = MakeMark(root),
+            quarry = species is Species.Deer or Species.MonitorLizard or Species.Python ? new Quarry(root) : null };
     }
 
     static TextMeshPro MakeMark(Transform parent)
@@ -405,6 +432,11 @@ public sealed class AmbientWildlife : MonoBehaviour
     void Give(Animal a)
     {
         if (a.root == null) return;
+        if (a.quarry != null)
+        {
+            if (a.quarry.Dead) Quarry.MarkHunted(1, a.cell);
+            a.quarry.End();
+        }
         a.root.gameObject.SetActive(false);
         pools[(int)a.species].Push(a);
     }
@@ -418,9 +450,10 @@ public sealed class AmbientWildlife : MonoBehaviour
         away.y = 0f;
         float distance = away.magnitude, t = now - a.stateSince;
         float stride = 0f, headPitch = 0f;
-        if (a.state != State.Flee && Disturbed(distance, deer ? 9f : 6f))
+        bool struck = a.quarry != null && now - a.quarry.HurtAt < .1f;
+        if (struck || a.state != State.Flee && Disturbed(a, distance, deer ? 8.5f + a.quarry.Level * .5f : 6f))
         {
-            a.target = a.position + (away.sqrMagnitude > .01f ? away.normalized : -Forward(a)) * (deer ? 20f : 10f);
+            a.target = a.position + (away.sqrMagnitude > .01f ? away.normalized : -Forward(a)) * (struck ? 30f : deer ? 20f : 10f);
             Enter(a, State.Flee, now);
             t = 0f;
         }
@@ -494,7 +527,7 @@ public sealed class AmbientWildlife : MonoBehaviour
         bool lizard = a.species == Species.MonitorLizard;
         float distance = Flat(player.position - a.position), t = now - a.stateSince;
         float stride = 0f;
-        if ((a.state == State.Idle || a.state == State.Walk) && Disturbed(distance, lizard ? 5f : 3.5f))
+        if ((a.state == State.Idle || a.state == State.Walk) && Disturbed(a, distance, lizard ? 5f : 3.5f))
         {
             Vector3 away = a.position - player.position;
             away.y = 0f;
@@ -568,7 +601,7 @@ public sealed class AmbientWildlife : MonoBehaviour
             }
             default:
                 a.rear = Mathf.MoveTowards(a.rear, 0f, dt * 1.5f);
-                if (now >= a.cooldownUntil && Disturbed(distance, 3.2f)) Enter(a, State.Alert, now);
+                if (now >= a.cooldownUntil && Disturbed(a, distance, 3.2f)) Enter(a, State.Alert, now);
                 break;
         }
         // Coiled: a slow breath, or rising up when it is about to strike.
@@ -583,7 +616,7 @@ public sealed class AmbientWildlife : MonoBehaviour
         Vector3 away = a.position - player.position;
         away.y = 0f;
         float distance = away.magnitude, t = now - a.stateSince;
-        if (a.state != State.Fly && Disturbed(distance, 7f))
+        if (a.state != State.Fly && Disturbed(a, distance, 7f))
         {
             a.target = new Vector3(away.sqrMagnitude > .01f ? away.normalized.x : Forward(a).x, a.position.y,
                                    away.sqrMagnitude > .01f ? away.normalized.z : Forward(a).z);
@@ -617,7 +650,7 @@ public sealed class AmbientWildlife : MonoBehaviour
     void UpdateOtter(Animal a, float now, float dt)
     {
         float distance = Flat(player.position - a.position), t = now - a.stateSince;
-        if (a.state != State.Hide && Disturbed(distance, 6f)) { Enter(a, State.Hide, now); t = 0f; }
+        if (a.state != State.Hide && Disturbed(a, distance, 6f)) { Enter(a, State.Hide, now); t = 0f; }
         if (a.state == State.Hide)
         {
             // Dives and stays down until the player has gone.
@@ -636,10 +669,13 @@ public sealed class AmbientWildlife : MonoBehaviour
 
     // ---- Shared movement ----
 
-    bool Disturbed(float distance, float radius)
+    // Shot at, an arrow landing close by, or the player too near: quiet steps get closer than running does.
+    bool Disturbed(Animal a, float distance, float radius)
     {
-        if (DebugCalm || distance >= radius || !player.gameObject.activeInHierarchy) return false;
-        return true;
+        if (a.quarry != null && Time.time - a.quarry.HurtAt < .4f) return true;
+        if (DebugCalm || !player.gameObject.activeInHierarchy) return false;
+        if (Quarry.Heard(a.position, out _)) return true;
+        return distance < radius * steps;
     }
 
     static bool Wet(Vector3 p) => FishingWaterSurface.TrySample(p, out _, out _);

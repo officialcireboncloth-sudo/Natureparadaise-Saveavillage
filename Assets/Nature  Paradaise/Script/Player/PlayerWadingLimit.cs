@@ -10,8 +10,9 @@ public sealed class PlayerWadingLimit : MonoBehaviour
     const float GroundSearchBelowWater = 30f;
 
     [SerializeField] MeshCollider[] waterSurfaces = Array.Empty<MeshCollider>();
-    [SerializeField, Range(.5f, .95f), Tooltip("Chest height as a fraction of the player's standing height.")]
-    float chestHeight = .72f;
+    // How deep the player may wade, as a fraction of the standing height: the neck of the character is at 1.16 of 1.5 m.
+    // Not serialized, so an older value stored in the scene cannot win.
+    const float NeckHeight = .77f;
 
     readonly RaycastHit[] groundHits = new RaycastHit[24];
     CharacterController controller;
@@ -19,7 +20,7 @@ public sealed class PlayerWadingLimit : MonoBehaviour
     float lastRipple;
     Vector3 lastCheckPosition;
 
-    float MaximumDepth => chestHeight * controller.height * Mathf.Abs(transform.lossyScale.y);
+    float MaximumDepth => NeckHeight * controller.height * Mathf.Abs(transform.lossyScale.y);
 
     void Awake()
     {
@@ -54,7 +55,7 @@ public sealed class PlayerWadingLimit : MonoBehaviour
     // ---- River current: pushes downstream and makes wading slower, stronger the deeper you stand and the faster the water ----
     Vector3 currentPush, currentTarget;
     float waterDrag = 1f, dragTarget = 1f, nextCurrentCheck;
-    /// <summary>Walking speed factor while wading (1 on land, down to ~0.45 chest-deep in rapids).</summary>
+    /// <summary>Walking speed factor while wading (1 on land, down to ~0.45 neck-deep in rapids).</summary>
     internal float WaterDrag => waterDrag;
     /// <summary>Current pushing the player right now (m/s on XZ).</summary>
     internal Vector3 CurrentPush => currentPush;
@@ -108,13 +109,14 @@ public sealed class PlayerWadingLimit : MonoBehaviour
         return result;
     }
 
-    internal Vector3 LimitTravel(Vector3 start, Vector3 displacement, float stepHeight, Transform mover)
+    /// <param name="deepest">Another limit than the player's own, for a mount; 0 = the player's.</param>
+    internal Vector3 LimitTravel(Vector3 start, Vector3 displacement, float stepHeight, Transform mover, float deepest = 0f)
     {
         if (waterSurfaces.Length == 0 || InInterior()) return displacement;
         Vector3 horizontal = new(displacement.x, 0f, displacement.z);
         if (horizontal.sqrMagnitude < .000001f) return displacement;
 
-        float maximumDepth = MaximumDepth;
+        float maximumDepth = deepest > 0f ? deepest : MaximumDepth;
         float probeTop = start.y + stepHeight + .06f + Mathf.Max(0f, displacement.y);
         int samples = Mathf.CeilToInt(horizontal.magnitude / SampleSpacing);
         float safe = 0f;
@@ -147,8 +149,10 @@ public sealed class PlayerWadingLimit : MonoBehaviour
         return displacement;
     }
 
-    internal bool CanStandAt(Vector3 foot) => InInterior() ||
-        !TryGetWaterHeight(foot, out float waterY) || waterY - foot.y <= MaximumDepth;
+    internal bool CanStandAt(Vector3 foot, float deepest = 0f) => WaterDepth(foot) <= (deepest > 0f ? deepest : MaximumDepth);
+
+    /// <summary>How far a point is under water; 0 on land and indoors.</summary>
+    internal float WaterDepth(Vector3 foot) => !InInterior() && TryGetWaterHeight(foot, out float waterY) ? Mathf.Max(0f, waterY - foot.y) : 0f;
 
     float DepthAt(Vector3 point, float probeTop, Transform mover)
     {
@@ -197,8 +201,43 @@ public sealed class PlayerWadingLimit : MonoBehaviour
                     waterY = Mathf.Max(waterY, hit.point.y);
             }
         }
+        // Rivers, lakes, swamp and sea that are not in the list above.
+        if (FishingWaterSurface.TrySample(point, out float anyWater, out _)) waterY = Mathf.Max(waterY, anyWater);
         return !float.IsNegativeInfinity(waterY);
     }
+
+    // ---- Rescue: whoever still ends up under water (fell in, old save) comes back to the last dry ground ----
+    Vector3 dryGround;
+    bool hasDryGround;
+    float underSince = -1f, nextDryCheck;
+
+    void Update()
+    {
+        if (Time.time < nextDryCheck) return;
+        nextDryCheck = Time.time + .15f;
+        if (!controller.enabled || InInterior()) { underSince = -1f; return; }
+        Vector3 at = transform.position;
+        float depth = TryGetWaterHeight(at, out float waterY) ? waterY - at.y : 0f;
+        if (depth < .12f)
+        {
+            underSince = -1f;
+            if (controller.isGrounded && !Steep(at)) { dryGround = at; hasDryGround = true; }
+            return;
+        }
+        if (depth < MaximumDepth + .2f) { underSince = -1f; return; }
+        if (underSince < 0f) { underSince = Time.time; return; }
+        if (Time.time - underSince < .5f || !hasDryGround) return;
+        // After a journey the last dry ground is somewhere else entirely; then the player just walks out.
+        if ((dryGround - at).sqrMagnitude > 900f) return;
+        underSince = -1f;
+        WaterRipples.Emit(new Vector3(at.x, waterY + .01f, at.z), 1f);
+        controller.enabled = false;
+        transform.position = dryGround + Vector3.up * .05f;
+        controller.enabled = true;
+        currentPush = currentTarget = Vector3.zero;
+    }
+
+    static bool Steep(Vector3 at) => Physics.Raycast(at + Vector3.up * .4f, Vector3.down, out RaycastHit hit, 1f, ~WaterLayerMask, QueryTriggerInteraction.Ignore) && hit.normal.y < .8f;
 
     static bool InInterior() => SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
 }

@@ -4,6 +4,9 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 {
 	Properties
 	{
+		[HideInInspector] _NP_Veil("Terlihat saat menutupi pemain (TreeVeil)", Range(0,1)) = 1
+		[HideInInspector] _NPSrc("", Float) = 1
+		[HideInInspector] _NPDst("", Float) = 0
 		[HideInInspector] _EmissionColor("Emission Color", Color) = (1,1,1,1)
 		[HideInInspector] _AlphaCutoff("Alpha Cutoff ", Range(0, 1)) = 0.5
 		[HDR][Header(Base)] _BaseAlbedoColor( "Base Albedo Color", Color ) = ( 0.5019608, 0.5019608, 0.5019608, 0.5019608 )
@@ -209,7 +212,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			Name "Forward"
 			Tags { "LightMode"="UniversalForward" }
 
-			Blend One Zero, One Zero
+			Blend [_NPSrc] [_NPDst], One OneMinusSrcAlpha
 			ZWrite On
 			ZTest LEqual
 			Offset 0 , 0
@@ -281,6 +284,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderGraphFunctions.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/Editor/ShaderGraph/Includes/ShaderPass.hlsl"
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 
 			#if defined(LOD_FADE_CROSSFADE)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -360,6 +364,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -1102,7 +1107,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 					outRenderingLayers = float4( EncodeMeshRenderingLayer( renderingLayers ), 0, 0, 0 );
 				#endif
 
-				return half4( color.rgb, OutputAlpha( color.a, isTransparent ) );
+				return half4( color.rgb, _NP_Veil );
 			}
 			ENDHLSL
 		}
@@ -1195,6 +1200,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -1555,6 +1561,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/DebugMipmapStreamingMacros.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderGraphFunctions.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/Editor/ShaderGraph/Includes/ShaderPass.hlsl"
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 
 			#if defined(LOD_FADE_CROSSFADE)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -1593,6 +1600,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -1981,6 +1989,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -2481,6 +2490,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -2920,6 +2930,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/DebugMipmapStreamingMacros.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderGraphFunctions.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/Editor/ShaderGraph/Includes/ShaderPass.hlsl"
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 
 			#if defined(LOD_FADE_CROSSFADE)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -2981,6 +2992,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -3556,6 +3568,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -4254,6 +4267,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;
@@ -4627,6 +4641,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Bark"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			half4 _BaseAlbedoColor;
 			half4 _TopLayerAlbedoColor;
 			half3 _BaseEmissiveColor;

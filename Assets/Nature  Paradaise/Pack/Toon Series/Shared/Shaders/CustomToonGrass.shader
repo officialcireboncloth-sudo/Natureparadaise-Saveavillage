@@ -374,6 +374,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -511,7 +512,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -1112,6 +1113,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -1185,7 +1187,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
 				#else
@@ -1444,6 +1446,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -1514,7 +1517,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -1770,6 +1773,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -1927,7 +1931,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2225,6 +2229,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -2382,7 +2387,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2665,6 +2670,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -2734,7 +2740,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3116,6 +3122,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -3258,7 +3265,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3726,6 +3733,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -3804,7 +3812,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -4030,6 +4038,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -4108,7 +4117,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -4348,6 +4357,7 @@ Shader "Toon/CustomToonGrass"
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
 
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 			CBUFFER_START(UnityPerMaterial)
 			float4 _Color2;
 			float4 _TextureSample_ST;
@@ -4418,7 +4428,7 @@ Shader "Toon/CustomToonGrass"
 					float3 defaultVertexValue = float3(0, 0, 0);
 				#endif
 
-				float3 vertexValue = WindScroll105.rgb;
+				float3 vertexValue = WindScroll105.rgb + NP_PlantTouchOS( input.positionOS.xyz, saturate( 4 * max( input.ase_color.r, max( input.ase_color.g, input.ase_color.b ) ) ) );
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;

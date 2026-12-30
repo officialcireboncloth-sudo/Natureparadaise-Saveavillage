@@ -9,6 +9,8 @@ public sealed class GameplayUISettings
     public int uiSize = 1;
     public int quality;
     public int rainEffects = 1;
+    /// <summary>0 = from above, 1 = third person, 2 = third person only while holding a hunting weapon.</summary>
+    public int cameraView;
     public bool highContrast;
     public bool reduceCameraMotion;
     public bool showItemNames = true;
@@ -31,10 +33,13 @@ public sealed class GameplayUISettings
         value.master = GameAudio.MasterVolume; value.music = GameAudio.AmbientVolume; value.effects = GameAudio.MainVolume;
         return value;
     }
+    /// <summary>Remembers a value changed outside the menu (the camera key) without applying the rest again.</summary>
+    public void SaveOnly() { PlayerPrefs.SetString("NatureParadise.UISettings",JsonUtility.ToJson(this)); PlayerPrefs.Save(); }
     public void Apply()
     {
         textSize = Mathf.Clamp(textSize,0,2); uiSize = Mathf.Clamp(uiSize,0,2);
         rainEffects = Mathf.Clamp(rainEffects,0,2);
+        cameraView = Mathf.Clamp(cameraView,0,2);
         cameraSensitivity = Mathf.Clamp01(cameraSensitivity); opacity = Mathf.Clamp(opacity,.2f,1f);
         GameAudio.SetMaster(master); GameAudio.SetAmbient(music); GameAudio.SetMain(effects);
         if (QualitySettings.names.Length > 0)

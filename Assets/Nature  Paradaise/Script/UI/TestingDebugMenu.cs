@@ -74,7 +74,8 @@ public sealed class TestingDebugMenu : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.F12) || Input.GetKeyDown(KeyCode.Escape)) Close();
         }
         else if (GameplayInput.GetKeyDown(KeyCode.F12)) Open();
-        if (launcher != null) launcher.SetActive(!open && !GameplayPauseMenu.IsOpen && !WorldInteractionPrompt.IsSuppressed && !LoadingScreen.IsVisible && !WorldMapUI.IsOpen);
+        // With a keyboard F12 opens the menu, so the button only shows on phones.
+        if (launcher != null) launcher.SetActive(Application.isMobilePlatform && !open && !GameplayPauseMenu.IsOpen && !WorldInteractionPrompt.IsSuppressed && !LoadingScreen.IsVisible && !WorldMapUI.IsOpen);
     }
 
     /// <summary>Opens one paused testing window; no action runs just by opening or selecting a category.</summary>

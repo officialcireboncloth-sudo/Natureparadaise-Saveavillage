@@ -2,6 +2,10 @@ Shader "Nature Paradise/Plants Shared Atlas"
 {
     Properties
     {
+        [HideInInspector] _NP_Veil("Terlihat saat menutupi pemain (TreeVeil)", Range(0,1)) = 1
+		[HideInInspector] _NPSrc("", Float) = 1
+		[HideInInspector] _NPDst("", Float) = 0
+		_TouchSway("Goyang saat tersentuh (0 = pohon, kaku)", Range(0,1)) = 1
         [MainTexture] _BaseMap("Atlas Colour", 2D) = "white" {}
         [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
         [HideInInspector] _PresentationFade("Presentation Visibility", Range(0,1)) = 1
@@ -25,9 +29,11 @@ Shader "Nature Paradise/Plants Shared Atlas"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
         CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
             float4 _BaseMap_ST;
-            half _BumpScale, _Smoothness, _Wrap, _Saturation, _AmbientStrength, _Cutoff;
+            half _BumpScale, _Smoothness, _Wrap, _Saturation, _AmbientStrength, _Cutoff, _TouchSway;
         CBUFFER_END
         // Lifecycle tint and pickup fade are instance data, never cloned materials.
         UNITY_INSTANCING_BUFFER_START(PlantInstances)
@@ -63,7 +69,7 @@ Shader "Nature Paradise/Plants Shared Atlas"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_TRANSFER_INSTANCE_ID(input,o);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-            VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
+            VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz + NP_CropTouchOS(input.positionOS.xyz) * _TouchSway);
             VertexNormalInputs n = GetVertexNormalInputs(input.normalOS,input.tangentOS);
             o.positionCS = p.positionCS; o.positionWS = p.positionWS;
             o.normalWS = n.normalWS;
@@ -160,7 +166,7 @@ Shader "Nature Paradise/Plants Shared Atlas"
             #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
                 result += albedo*input.vertexLight;
             #endif
-            return half4(MixFog(result,input.fog),1);
+            return half4(MixFog(result,input.fog),_NP_Veil);
         }
         half4 DepthFrag(Varyings input) : SV_Target { Atlas(input); return 0; }
         half4 NormalFrag(Varyings input, FRONT_FACE_TYPE front : FRONT_FACE_SEMANTIC) : SV_Target
@@ -179,6 +185,7 @@ Shader "Nature Paradise/Plants Shared Atlas"
         {
             Name "CozyForward"
             Tags { "LightMode"="UniversalForwardOnly" }
+            Blend [_NPSrc] [_NPDst], One OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma target 3.0
             #pragma vertex Vert

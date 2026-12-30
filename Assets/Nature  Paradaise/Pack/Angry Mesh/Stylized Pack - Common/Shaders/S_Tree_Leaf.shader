@@ -4,6 +4,9 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 {
 	Properties
 	{
+		[HideInInspector] _NP_Veil("Terlihat saat menutupi pemain (TreeVeil)", Range(0,1)) = 1
+		[HideInInspector] _NPSrc("", Float) = 1
+		[HideInInspector] _NPDst("", Float) = 0
 		[HideInInspector] _EmissionColor("Emission Color", Color) = (1,1,1,1)
 		[HideInInspector] _AlphaCutoff("Alpha Cutoff ", Range(0, 1)) = 0.5
 		[Header(Base)][Toggle( _ENABLEFLIPNORMALS_ON )] _EnableFlipNormals( "Enable Flip Normals", Float ) = 0
@@ -241,7 +244,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			Name "Forward"
 			Tags { "LightMode"="UniversalForwardOnly" }
 
-			Blend One Zero, One Zero
+			Blend [_NPSrc] [_NPDst], One OneMinusSrcAlpha
 			ZWrite On
 			ZTest LEqual
 			Offset 0 , 0
@@ -314,6 +317,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderGraphFunctions.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/Editor/ShaderGraph/Includes/ShaderPass.hlsl"
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 
 			#if defined(LOD_FADE_CROSSFADE)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -395,6 +399,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -467,6 +472,8 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 				float _TessMaxDisp;
 			#endif
 			CBUFFER_END
+			// Sunnier leaves on the wild island only (WildRoads.TintGround): its corners in xz, and the tint.
+			float4 _NP_LeafGlowArea, _NP_LeafGlow;
 
 			#ifdef SCENEPICKINGPASS
 				float4 _SelectionID;
@@ -1008,6 +1015,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 				
 
 				float3 BaseColor = Output_Albedo1873;
+				BaseColor *= all( PositionWS.xz > _NP_LeafGlowArea.xy ) && all( PositionWS.xz < _NP_LeafGlowArea.zw ) ? _NP_LeafGlow.rgb : 1;
 				float3 Normal = Base_Normal1747;
 				float3 Specular = 0.5;
 				float Metallic = 0;
@@ -1254,7 +1262,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 					outRenderingLayers = float4( EncodeMeshRenderingLayer( renderingLayers ), 0, 0, 0 );
 				#endif
 
-				return half4( color.rgb, OutputAlpha( color.a, isTransparent ) );
+				return half4( color.rgb, _NP_Veil );
 			}
 			ENDHLSL
 		}
@@ -1355,6 +1363,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -1793,6 +1802,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/DebugMipmapStreamingMacros.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderGraphFunctions.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/Editor/ShaderGraph/Includes/ShaderPass.hlsl"
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 
 			#if defined(LOD_FADE_CROSSFADE)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -1838,6 +1848,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -2306,6 +2317,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -2910,6 +2922,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -3446,6 +3459,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/DebugMipmapStreamingMacros.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderGraphFunctions.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/Editor/ShaderGraph/Includes/ShaderPass.hlsl"
+			#include "Assets/Nature  Paradaise/Resources/Shaders/PlantTouch.hlsl"
 
 			#if defined(LOD_FADE_CROSSFADE)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -3499,6 +3513,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -4024,6 +4039,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;
@@ -4482,6 +4498,7 @@ Shader "ANGRYMESH/Stylized Pack/Tree Leaf"
 			};
 
 			CBUFFER_START(UnityPerMaterial)
+			float _NP_Veil;
 			float4 _TintColor1;
 			float4 _TintColor2;
 			float4 _BaseEmissiveColor;

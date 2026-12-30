@@ -15,6 +15,9 @@ public sealed class Flashlight : MonoBehaviour
     /// <summary>Switch position; kept while other items are in the hand.</summary>
     public static bool SwitchedOn { get; private set; } = true;
 
+    /// <summary>The lamp is in the hand and on.</summary>
+    public static bool Shining { get; private set; }
+
     Light beam;
     PlayerToolHotbar hotbar;
     PlayerHeldTools hands;
@@ -50,6 +53,7 @@ public sealed class Flashlight : MonoBehaviour
         beam.shadows = LightShadows.None;
         beam.renderMode = LightRenderMode.ForcePixel;
         beam.enabled = false;
+        Shining = false;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -93,6 +97,7 @@ public sealed class Flashlight : MonoBehaviour
             lens.SetPropertyBlock(lensLook);
         }
         beam.enabled = power > 0f;
+        Shining = power > .5f;
         if (!beam.enabled) { Shader.SetGlobalVector(BeamId, Vector4.zero); return; }
         // From above the head rather than from the hand: a low source would only graze the ground.
         Transform player = hotbar.transform;

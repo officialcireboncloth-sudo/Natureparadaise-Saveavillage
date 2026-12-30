@@ -181,6 +181,8 @@ public sealed class PlayerController : MonoBehaviour
     public Animator CharacterAnimator => animator;
     internal PlayerWadingLimit WadingLimit => wadingLimit != null && wadingLimit.isActiveAndEnabled ? wadingLimit : null;
     public Vector3 FacingDirection { get; private set; } = Vector3.forward;
+    /// <summary>While a weapon is aimed the body faces this way (level) and walks slowly in any direction; zero = off.</summary>
+    public Vector3 AimDirection { get; set; }
     public event Action<MovementMode> MovementModeChanged;
 
     void Awake()
@@ -288,13 +290,15 @@ public sealed class PlayerController : MonoBehaviour
             TryJump(groundedBeforeMove, direction);
         jumpRequested = false;
 
-        Vector3 facingDirection = direction;
+        Vector3 facingDirection = AimDirection.sqrMagnitude > .001f && !IsMovementLocked ? AimDirection : direction;
         if (facingDirection.sqrMagnitude > 0.001f)
             FacingDirection = facingDirection.normalized;
         float inputMagnitude = Mathf.Clamp01(input.magnitude);
         MovementMode mode = ResolveMovementMode(inputMagnitude, groundedBeforeMove);
+        if (AimDirection.sqrMagnitude > .001f && mode is (MovementMode.Run or MovementMode.Sprint)) mode = MovementMode.Walk;
         float targetSpeed = ResolveSpeed(mode, inputMagnitude);
         if (isCarrying) targetSpeed *= carrySpeedMultiplier;
+        if (AimDirection.sqrMagnitude > .001f) targetSpeed = Mathf.Min(targetSpeed, walkSpeed * .85f);
         targetSpeed *= FatigueMovementMultiplier;
         if (WadingLimit != null) targetSpeed *= WadingLimit.WaterDrag;
 
@@ -309,7 +313,10 @@ public sealed class PlayerController : MonoBehaviour
         // Auto-stepping while airborne can lift the capsule onto a fence edge.
         characterController.stepOffset=groundedBeforeMove&&verticalVelocity<=0&&!standingJumpPending?PlayerDimensions.StepOffset:0;
         Vector3 previousPosition=transform.position;
-        CollisionFlags collision = MoveCapsule((planarVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+        Vector3 wanted=planarVelocity*Time.deltaTime;
+        characterController.slopeLimit=FootingSlopeLimit(groundedBeforeMove,wanted);
+        CollisionFlags collision = MoveCapsule(wanted + Vector3.up * (verticalVelocity * Time.deltaTime));
+        if((groundedBeforeMove||Time.time<climbUntil)&&verticalVelocity<=0f)KeepFooting(previousPosition,wanted);
         // Animate distance actually travelled, including walls/steps, rather than requested input speed.
         planarVelocity=Time.deltaTime>0f ? (transform.position-previousPosition)/Time.deltaTime : Vector3.zero;
         planarVelocity.y=0f;
@@ -317,7 +324,7 @@ public sealed class PlayerController : MonoBehaviour
         if ((collision & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
             verticalVelocity = 0f;
 
-        bool groundedAfterMove = characterController.isGrounded;
+        bool groundedAfterMove = characterController.isGrounded||Time.time<climbUntil;
         groundedFromGravity=groundedAfterMove;
         if (forwardJumpActive && groundedAfterMove && verticalVelocity <= 0f)
         {
@@ -332,6 +339,59 @@ public sealed class PlayerController : MonoBehaviour
             SetMovementMode(mode);UpdateAnimator(groundedAfterMove,mode);
         }
     }
+
+    // ---- Footing on banks and hillsides ----
+    float climbUntil;
+    const float WalkSlope=50f,HoldSlope=82f,ClimbHeight=1.05f,ClimbSpeed=2.4f;
+
+    static bool Ground(Vector3 at,float up,float down,out RaycastHit hit)=>
+        Physics.Raycast(at+Vector3.up*up,Vector3.down,out hit,up+down,Physics.DefaultRaycastLayers&~PlayerWadingLimit.WaterLayerMask,QueryTriggerInteraction.Ignore);
+
+    // Steep ground may be crossed and walked down without sliding off; walking up it needs a short bank (KeepFooting).
+    float FootingSlopeLimit(bool grounded,Vector3 wanted)
+    {
+        if(!grounded||!Ground(transform.position,.4f,.6f,out var hit)||hit.collider is not TerrainCollider)return WalkSlope;
+        if(Vector3.Angle(hit.normal,Vector3.up)<=WalkSlope)return WalkSlope;
+        bool uphill=wanted.x*hit.normal.x+wanted.z*hit.normal.z<-.15f*wanted.magnitude;
+        return uphill?WalkSlope:HoldSlope;
+    }
+
+    // Standing still on a slope stays put, and a bank or ledge up to chest height is climbed instead of blocking the way.
+    void KeepFooting(Vector3 before,Vector3 wanted)
+    {
+        Vector3 moved=transform.position-before;
+        Vector2 flat=new(moved.x,moved.z);
+        float want=new Vector2(wanted.x,wanted.z).magnitude;
+        if(want<.0001f)
+        {
+            bool pushed=wadingLimit!=null&&wadingLimit.CurrentPush.sqrMagnitude>.0025f;
+            if(!pushed&&moved.y<0f&&moved.y>-.4f&&flat.sqrMagnitude>.0000001f)transform.position=before;
+            return;
+        }
+        Vector3 direction=new Vector3(wanted.x,0f,wanted.z)/want;
+        if(Vector2.Dot(flat,new Vector2(direction.x,direction.z))>want*.45f)return;
+        if(SceneTransitionManager.Instance!=null&&SceneTransitionManager.Instance.IsInsideInterior)return;
+        Vector3 here=transform.position;
+        float reach=PlayerDimensions.Radius+.2f;
+        for(int i=0;i<4;i++,reach+=.32f)
+        {
+            Vector3 ahead=here+direction*reach;
+            if(!Ground(ahead,ClimbHeight+.25f,.2f,out var top)||!Climbable(top.collider))return;
+            float rise=top.point.y-here.y;
+            if(rise>ClimbHeight)return;
+            if(rise<.05f||Vector3.Angle(top.normal,Vector3.up)>WalkSlope)continue;
+            // Real ground behind the edge, not the top of something thin.
+            if(!Ground(ahead+direction*.35f,ClimbHeight+.45f,.3f,out var behind)||behind.point.y<here.y+rise*.6f)return;
+            float up=Mathf.Min(rise+.06f,ClimbSpeed*Time.deltaTime);
+            characterController.Move(Vector3.up*up);
+            MoveCapsule(direction*Mathf.Max(want,ClimbSpeed*.6f*Time.deltaTime));
+            verticalVelocity=0f;climbUntil=Time.time+.12f;
+            return;
+        }
+    }
+
+    // Terrain, and plain scenery such as rocks, steps and decks; never animals, furniture or tools.
+    static bool Climbable(Collider c)=>c is TerrainCollider||c is MeshCollider&&c.attachedRigidbody==null&&c.GetComponentInParent<MonoBehaviour>()==null;
 
     CollisionFlags MoveCapsule(Vector3 displacement)
     {

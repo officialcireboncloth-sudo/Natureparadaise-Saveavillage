@@ -29,8 +29,11 @@ public sealed class GameplayPauseMenu : MonoBehaviour
     GameplayUISettings draft;
     readonly List<Button> tabs = new();
     string[] pageNames = { "Ringkasan", "Hewan", "Kebunku", "Misi", "Pengaturan" };
-    RectTransform menuLauncher, menuShadow;
-    public void SetModalContextVisible(bool visible){if(menuLauncher!=null)menuLauncher.gameObject.SetActive(!visible);if(menuShadow!=null)menuShadow.gameObject.SetActive(!visible);}
+    RectTransform menuLauncher;
+    TMP_Text launcherText;
+    /// <summary>Width of the "F7 Menu" word, so the gold can keep its distance.</summary>
+    public float LauncherLabelWidth => launcherText != null ? launcherText.preferredWidth : 0f;
+    public void SetModalContextVisible(bool visible){if(menuLauncher!=null)menuLauncher.gameObject.SetActive(!visible);}
     Color Glass => draft != null && draft.highContrast ? new Color(.055f,.09f,.13f,.98f) : GameplayHUDStyle.Modal;
 
     void Start()
@@ -39,33 +42,17 @@ public sealed class GameplayPauseMenu : MonoBehaviour
         if (theme != null) { editorDebugKey = theme.editorPauseKey; allowEscapeInEditor = theme.allowEscapeInEditor; }
         var menu = GameplayHUDStyle.Rect("Menu Button", transform.parent, Vector2.one, Vector2.one);
         menuLauncher=menu;menu.gameObject.SetActive(DataDrivenModal.Active==null);
-        // Sits on the row under the day/time card, next to the gold pill (same cream sign style).
-        menu.pivot=Vector2.one; menu.sizeDelta=new Vector2(124,48);
-        var hudPanel=transform as RectTransform;
-        menu.anchoredPosition=new Vector2(-20,hudPanel!=null?hudPanel.anchoredPosition.y-hudPanel.sizeDelta.y-10:-20);
-        var launcher=MakeButton(menu, Application.isMobilePlatform?"Menu":MenuKeyLabel()+"  Menu", Toggle);
-        if(launcher.targetGraphic is MainMenuRoundedImage plate)
-        {
-            plate.sprite=null; plate.color=Color.white; plate.radius=24;
-            plate.borderWidth=0f; plate.SetVerticesDirty();
-            var plateColors=launcher.colors;
-            plateColors.normalColor=GameplayHUDStyle.HudGlass;
-            plateColors.highlightedColor=new Color(.20f,.26f,.21f,.7f);
-            plateColors.pressedColor=new Color(.08f,.10f,.08f,.75f);
-            plateColors.selectedColor=plateColors.normalColor;
-            launcher.colors=plateColors;
-            // Shadow is a sibling drawn just before the button; it follows the button's visibility.
-            menuShadow=GameplayHUDStyle.Rect("Menu Shadow",menu.parent,menu.anchorMin,menu.anchorMax);
-            menuShadow.pivot=menu.pivot; menuShadow.sizeDelta=menu.sizeDelta; menuShadow.anchoredPosition=menu.anchoredPosition+new Vector2(2,-3);
-            menuShadow.SetSiblingIndex(menu.GetSiblingIndex());
-            GameplayHUDStyle.Surface(menuShadow,GameplayHUDStyle.HudSoftShadow,25).borderWidth=0;
-            menuShadow.gameObject.SetActive(menu.gameObject.activeSelf);
-        }
-        var launcherText=launcher.GetComponentInChildren<TMP_Text>();
-        launcherText.textWrappingMode=TextWrappingModes.NoWrap;
-        launcherText.enableAutoSizing=true;launcherText.fontSizeMin=16;launcherText.fontSizeMax=20;
-        launcherText.margin=Vector4.zero;
-        launcherText.color=GameplayHUDStyle.TextColor; launcherText.fontStyle=FontStyles.Bold;
+        // Plain lettering at the end of the gold row; the invisible touch area around it is larger than the word.
+        const float unit=1.1489f, edge=32f;
+        menu.pivot=new Vector2(1f,.5f); menu.anchoredPosition=new Vector2(-(edge-14f),-112.3f)*unit;
+        var launcher=MakeButton(menu, Application.isMobilePlatform?"Menu":MenuKeyLabel()+"<space=.76em>Menu", Toggle);
+        if(launcher.targetGraphic is MainMenuRoundedImage plate) { plate.sprite=null; plate.color=Color.clear; }
+        launcher.transition=Selectable.Transition.None;
+        launcherText=launcher.GetComponentInChildren<TMP_Text>();
+        HUDManager.PlaceLine(launcherText,menu,18.4f,0f,true,200f);
+        launcherText.rectTransform.anchorMin=launcherText.rectTransform.anchorMax=new Vector2(1f,.5f);
+        launcherText.rectTransform.anchoredPosition=new Vector2(-14f,-6.3f)*unit;
+        menu.sizeDelta=new Vector2(launcherText.preferredWidth+28f*unit,34f*unit);
         var root=GameplayHUDStyle.Rect("Pause Overlay",transform.parent,Vector2.zero,Vector2.one);
         var canvas=root.gameObject.AddComponent<Canvas>(); canvas.overrideSorting=true; canvas.sortingOrder=450;
         root.gameObject.AddComponent<GraphicRaycaster>();
@@ -286,11 +273,12 @@ public sealed class GameplayPauseMenu : MonoBehaviour
         ToggleRow(right,"Kurangi Gerakan Kamera",.15f,()=>draft.reduceCameraMotion,v=>draft.reduceCameraMotion=v);
         if(settingsPage==0) {
             var language=ButtonAt(center,"Bahasa    Indonesia",new(.035f,.79f),new(.965f,.88f),()=>{}); language.interactable=false;
-            SliderRow(center,"Sensitivitas Kamera",.64f,()=>draft.cameraSensitivity,v=>draft.cameraSensitivity=v);
-            Cycle(center,"Ukuran UI",.50f,new[]{"Kecil","Sedang","Besar"},()=>draft.uiSize,v=>draft.uiSize=v);
-            SliderRow(center,"Transparansi Tombol",.36f,()=>draft.opacity,v=>draft.opacity=Mathf.Max(.2f,v));
-            ToggleRow(center,"Tampilkan Nama Item",.22f,()=>draft.showItemNames,v=>draft.showItemNames=v);
-            ToggleRow(center,"Konfirmasi Sebelum Keluar",.08f,()=>draft.confirmExit,v=>draft.confirmExit=v);
+            Cycle(center,"Kamera",.655f,new[]{"Dari Atas","Third Person","Saat Berburu"},()=>draft.cameraView,v=>draft.cameraView=v);
+            SliderRow(center,"Sensitivitas Kamera",.535f,()=>draft.cameraSensitivity,v=>draft.cameraSensitivity=v);
+            Cycle(center,"Ukuran UI",.415f,new[]{"Kecil","Sedang","Besar"},()=>draft.uiSize,v=>draft.uiSize=v);
+            SliderRow(center,"Transparansi Tombol",.295f,()=>draft.opacity,v=>draft.opacity=Mathf.Max(.2f,v));
+            ToggleRow(center,"Tampilkan Nama Item",.175f,()=>draft.showItemNames,v=>draft.showItemNames=v);
+            ToggleRow(center,"Konfirmasi Sebelum Keluar",.055f,()=>draft.confirmExit,v=>draft.confirmExit=v);
         } else if(settingsPage==1) {
             SliderRow(center,"Volume Utama",.72f,()=>draft.master,v=>draft.master=v);
             SliderRow(center,"Musik / Alam",.50f,()=>draft.music,v=>draft.music=v);
@@ -301,7 +289,7 @@ public sealed class GameplayPauseMenu : MonoBehaviour
             Cycle(center,"Efek Hujan",.50f,new[]{"Mati","Ringan","Normal"},()=>draft.rainEffects,v=>draft.rainEffects=v);
             Text(center,"Ringan mengurangi jumlah tetesan hujan.\nPilihan ini tidak mengubah penyiraman tanaman oleh hujan.",new(.04f,.12f),new(.95f,.39f),22);
         } else {
-            Text(center,$"Menu (Editor): {editorDebugKey}\nMenu (Build): ESC\n\nGerak: WASD\nHotbar: 1–8\nAksi Alat: F / Klik Kiri\nTas: Tab\nMisi: J\n\nKeybind editor dapat diatur pada Pause Menu Theme.",new(.04f,.04f),new(.96f,.85f),22);
+            Text(center,$"Menu (Editor): {editorDebugKey}\nMenu (Build): ESC\n\nGerak: WASD\nHotbar: 1–8\nAksi Alat: F / Klik Kiri\nBerburu: tahan F / Klik Kiri, lepas\nGanti Kamera: Z · Menoleh: Klik Kanan\nTas: Tab\nMisi: J\n\nKeybind editor dapat diatur pada Pause Menu Theme.",new(.04f,.04f),new(.96f,.85f),22);
         }
         ButtonAt(content,"Kembalikan Default",new(.01f,-.12f),new(.315f,-.025f),()=>{draft=new GameplayUISettings{quality=QualitySettings.GetQualityLevel()};ShowPage(4);});
         ButtonAt(content,"Menu Utama",new(.34f,-.12f),new(.645f,-.025f),RequestMainMenu);

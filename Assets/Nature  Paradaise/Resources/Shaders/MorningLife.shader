@@ -1,7 +1,9 @@
 Shader "Nature Paradise/World/Morning Life"
 {
-    // Falling leaves and butterflies in one small mesh (see MorningLife). The shapes are drawn from the UV, no textures.
-    // uv.z: 0 = leaf, 1 = butterfly wing (u runs from the body to the wing tip).
+    // Falling leaves and butterflies in one small mesh (see MorningLife). 
+    // uv.z: 0 = petal (drawn from the UV), 1..3 = butterfly wing (u runs from the body to the wing tip), 4 = leaf; those are
+    // the four pictures of the texture.
+    Properties { _Pictures("Sayap dan daun", 2D) = "white" {} }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
@@ -13,6 +15,7 @@ Shader "Nature Paradise/World/Morning Life"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_Pictures); SAMPLER(sampler_Pictures);
             struct Attributes { float4 positionOS:POSITION; half4 color:COLOR; float3 uv:TEXCOORD0; };
             struct Varyings { float4 positionCS:SV_POSITION; half4 color:COLOR; float3 uv:TEXCOORD0; };
             Varyings Vert(Attributes input)
@@ -39,11 +42,11 @@ Shader "Nature Paradise/World/Morning Life"
                 }
                 else
                 {
-                    float upper = length((uv - float2(0.52, 0.66)) / float2(0.52, 0.33)), lower = length((uv - float2(0.36, 0.27)) / float2(0.36, 0.26));
-                    float edge = min(upper, lower);
-                    clip(1.0 - edge);
-                    color = edge > 0.78 ? color * 0.16h : color;
-                    if (length(uv - float2(0.74, 0.7)) < 0.075) color = half3(1, 1, 1) * max(max(i.color.r, i.color.g), i.color.b);
+                    float cell = floor(i.uv.z - 0.5);
+                    float2 at = (float2(fmod(cell, 2.0), cell < 1.5 ? 1.0 : 0.0) + clamp(uv, 0.01, 0.99)) * 0.5;
+                    half4 picture = SAMPLE_TEXTURE2D(_Pictures, sampler_Pictures, at);
+                    clip(picture.a - 0.4);
+                    color *= picture.rgb * (cell > 2.5 ? 2.2h : 1.15h);
                 }
                 return half4(color, 1);
             }

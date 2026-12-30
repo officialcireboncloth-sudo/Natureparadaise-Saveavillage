@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 public sealed class SpookyMood : MonoBehaviour
 {
     const float FadeSeconds = 3f, SampleEvery = .4f;
-    const float NightDensity = .36f, DayDensity = .07f;
+    const float NightDensity = .46f, DayDensity = .07f;
     static readonly Color NightMist = new(.36f, .46f, .48f), DayMist = new(.82f, .87f, .86f);
 
     // Mist mesh: a square of cells around the player, moved in whole cells so its vertices never slide on the ground.
@@ -138,10 +138,15 @@ public sealed class SpookyMood : MonoBehaviour
             look.priority = 10; // above the garden look (5), below the interior look (20)
             lookProfile = ScriptableObject.CreateInstance<VolumeProfile>();
             var grade = lookProfile.Add<ColorAdjustments>();
-            grade.postExposure.Override(-.6f);
-            grade.contrast.Override(10f);
-            grade.saturation.Override(-38f);
-            grade.colorFilter.Override(new Color(.86f, .98f, 1f));
+            grade.postExposure.Override(-.55f);
+            grade.contrast.Override(16f);
+            grade.saturation.Override(-48f);
+            grade.colorFilter.Override(new Color(.8f, 1f, .94f));
+            // The dark closes in from the edges; the middle around the player stays readable.
+            var edge = lookProfile.Add<Vignette>();
+            edge.color.Override(new Color(.01f, .025f, .03f));
+            edge.intensity.Override(.42f);
+            edge.smoothness.Override(.55f);
             look.sharedProfile = lookProfile;
         }
         look.weight = weight;
