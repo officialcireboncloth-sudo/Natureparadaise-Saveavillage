@@ -134,7 +134,7 @@ internal static class WildlifePlayTest
     }
 
     // A dry spot right at the edge of fresh water inside the area, nearest its centre, with deep water next to it.
-    static bool FindBank(Bounds area, out Vector3 bank, out Vector3 water)
+    internal static bool FindBank(Bounds area, out Vector3 bank, out Vector3 water)
     {
         bank = water = default;
         float best = float.MaxValue;

@@ -17,6 +17,9 @@ MonoBehaviour:
   fang: {fileID: 11400000, guid: 4779f0ee1b11bf2408630758e74bec8b, type: 2}
   arrow: {fileID: 11400000, guid: df1077deaff140c458ff047f06f4fe72, type: 2}
   stone: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
+  spear: {fileID: 11400000, guid: 6b86190c5f2518d4dbd75bc5c556015a, type: 2}
+  dogBark: {fileID: 9100000, guid: ba32bcba6f35e3145a35c56ad71bacf4, type: 2}
+  dogLie: {fileID: 9100000, guid: 052a11499a0e90f4697a5afd7fc8eecd, type: 2}
   wolf: {fileID: 8439871297981329855, guid: faa347c8136bad349bdf651006908d20, type: 3}
   wolfMaterial: {fileID: 2100000, guid: b0a1564fbe824374d8127d9596caad23, type: 2}
   wolfIdle: {fileID: 7400014, guid: 1b82f69a18bdb134cb62f4b7a1db73fe, type: 3}

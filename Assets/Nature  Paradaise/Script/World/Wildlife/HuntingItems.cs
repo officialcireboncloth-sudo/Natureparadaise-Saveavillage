@@ -11,6 +11,11 @@ public sealed class HuntingItems : ScriptableObject
     public ItemSO arrow;
     [Tooltip("Batu biasa, dipakai ketapel.")]
     public ItemSO stone;
+    [Tooltip("Tombak: senjata sekaligus amunisinya, satu habis tiap lemparan.")]
+    public ItemSO spear;
+    [Header("Anjing penjaga")]
+    public RuntimeAnimatorController dogBark;
+    public RuntimeAnimatorController dogLie;
     [Header("Serigala")]
     public GameObject wolf;
     public Material wolfMaterial;

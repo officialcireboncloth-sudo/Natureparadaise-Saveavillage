@@ -22,8 +22,9 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     bool ownsTheme, open, oldCursor;
     CursorLockMode oldLock;
     GameObject canvasObject, oldSelection;
-    RectTransform safe, panel, heartFill;
-    TMP_Text title, status, affection, footer, closeGuide;
+    RectTransform safe, panel, heartFill, healthFill;
+    TMP_Text title, status, affection, health, treatLabel, footer, closeGuide;
+    ConnectStyle.ButtonParts treat;
     Image statusDot;
     Button mountButton;
     readonly List<Button> commands = new();
@@ -71,8 +72,9 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         safe = ConnectStyle.Stretch("SafeArea", canvasObject.transform); safe.gameObject.AddComponent<SafeAreaFitter>();
 
         bool horse = companion.Species == CompanionSpecies.Horse;
-        float rowsTop = 170f;
-        float rowsEnd = rowsTop + 3 * (RowH + RowGap) + (horse ? RowH + RowGap : 0);
+        bool guard = companion.CanGuard;
+        float rowsTop = guard ? 226f : 170f;
+        float rowsEnd = rowsTop + 3 * (RowH + RowGap) + (horse || guard ? RowH + RowGap : 0);
         float height = rowsEnd + 74f;
 
         panel = GameplayHUDStyle.Rect("Companion Panel", safe, new Vector2(0, .5f), new Vector2(0, .5f));
@@ -106,6 +108,21 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         ConnectStyle.Fill(track, ConnectStyle.Sunk, 5);
         heartFill = GameplayHUDStyle.Rect("Affection Fill", track, Vector2.zero, Vector2.one);
         ConnectStyle.Fill(heartFill, Coral, 5);
+
+        if (guard)
+        {
+            // The dog's own HP: it protects the player and has to be looked after.
+            ConnectStyle.Label("Health Label", panel, "Kesehatan", 17, Pad, 160, 190, 30, ConnectStyle.Ink, true);
+            health = ConnectStyle.Label("Health Value", panel, "", 15, W - Pad - 160, 160, 160, 30, ConnectStyle.Muted, align: TextAlignmentOptions.MidlineRight);
+            var healthTrack = ConnectStyle.Px("Health Track", panel, Pad, 198, W - 2 * Pad, 10);
+            ConnectStyle.Fill(healthTrack, ConnectStyle.Sunk, 5);
+            healthFill = GameplayHUDStyle.Rect("Health Fill", healthTrack, Vector2.zero, Vector2.one);
+            ConnectStyle.Fill(healthFill, ConnectStyle.Green, 5);
+            treat = ConnectStyle.Button("Treat", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 14);
+            Icon(treat.rect, null, MainMenuIcon.Kind.Heart, Color.white, 16, 12, 28);
+            treatLabel = ConnectStyle.Label("Treat Label", treat.rect, "", 18, 58, 0, W - 110, RowH, Color.white, true);
+            treat.button.onClick.AddListener(Treat);
+        }
 
         AddCommand("Follow", "Ikuti Saya", CompanionCommand.Follow, theme.followIcon, MainMenuIcon.Kind.Footsteps, 0, rowsTop);
         AddCommand("Stay", "Tunggu", CompanionCommand.Stay, theme.stayIcon, MainMenuIcon.Kind.Hand, 1, rowsTop);
@@ -148,7 +165,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
 
     void SetNavigation()
     {
-        var rows = new List<Button>(commands); if (mountButton != null) rows.Add(mountButton);
+        var rows = new List<Button>(commands); if (mountButton != null) rows.Add(mountButton); if (treat != null) rows.Add(treat.button);
         for (int i = 0; i < rows.Count; i++)
             rows[i].navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = rows[(i + rows.Count - 1) % rows.Count], selectOnDown = rows[(i + 1) % rows.Count] };
     }
@@ -156,7 +173,15 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     void Issue(CompanionCommand command)
     {
         if (!open || companion == null || !companion.IsTamed) return;
+        if (companion.NeedsMedicine) { footer.text = $"{LocalizedName(companion)} masih sekarat. Obati dulu."; return; }
         companion.SetCommand(command, player.transform); Close();
+    }
+
+    void Treat()
+    {
+        if (!open || companion == null || player == null) return;
+        companion.Treat(player.GetComponent<Inventory>(), out string message);
+        footer.text = message;
     }
 
     void Mount()
@@ -183,8 +208,18 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     {
         title.text = LocalizedName(companion);
         var command = companion.Command;
-        status.text = command == CompanionCommand.Follow ? "Mengikuti kamu" : command == CompanionCommand.GoHome ? "Pulang" : "Menunggu";
-        statusDot.color = command == CompanionCommand.Follow ? ConnectStyle.Online : command == CompanionCommand.GoHome ? ConnectStyle.Gold : ConnectStyle.Offline;
+        if (healthFill != null)
+        {
+            float share = companion.GuardHealth / companion.GuardMaxHealth;
+            health.text = $"{companion.GuardHealth:0} / {companion.GuardMaxHealth:0}";
+            healthFill.anchorMax = new Vector2(share, 1);
+            healthFill.GetComponent<Graphic>().color = share < .35f ? Coral : share < .7f ? ConnectStyle.Gold : ConnectStyle.Green;
+            var medicine = PersonalAnimal.MedicineIn(player.GetComponent<Inventory>());
+            treat.button.interactable = share < 1f;
+            treatLabel.text = share >= 1f ? "Sehat, tidak perlu obat" : medicine != null ? $"Obati · {medicine.itemName}" : "Obati · Animal Medicine habis";
+        }
+        status.text = companion.NeedsMedicine ? "Sekarat, perlu obat" : command == CompanionCommand.Follow ? "Mengikuti kamu" : command == CompanionCommand.GoHome ? "Pulang" : "Menunggu";
+        statusDot.color = companion.NeedsMedicine ? Coral : command == CompanionCommand.Follow ? ConnectStyle.Online : command == CompanionCommand.GoHome ? ConnectStyle.Gold : ConnectStyle.Offline;
         int points = Mathf.Clamp(companion.HeartPoints, 0, 1000);
         affection.text = $"{points} / 1000";
         heartFill.anchorMax = new Vector2(points / 1000f, 1);
@@ -200,7 +235,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         closeGuide.text = Application.isMobilePlatform ? "Tutup" : "Esc · Tutup";
     }
 
-    static string LocalizedName(PersonalAnimal animal)
+    internal static string LocalizedName(PersonalAnimal animal)
     {
         string name = animal.DisplayName;
         if (name == "Horse" || name == "Dog" || name == "Cat" || name == "Companion")

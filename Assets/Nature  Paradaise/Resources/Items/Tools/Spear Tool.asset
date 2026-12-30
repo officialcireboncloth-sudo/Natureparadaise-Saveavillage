@@ -16,9 +16,8 @@ MonoBehaviour:
   itemName: Tombak
   icon: {fileID: 21300000, guid: ea138bc45720f35459995ed485798aed, type: 3}
   inventoryIllustration: {fileID: 0}
-  inventoryDescription: Ketuk untuk menusuk dari dekat, tahan lalu lepas untuk melempar.
-    Ambil kembali setelah dilempar.
-  buyPrice: 800
+  inventoryDescription: "Ketuk untuk menusuk, tahan lalu lepas untuk melempar. Satu tombak habis tiap lemparan, tapi bisa dipungut lagi. Tas memuat paling banyak 30."
+  buyPrice: 60
   sellPrice: 0
   sellPricesByStars: 
   mutationSourceItem: {fileID: 0}
@@ -29,7 +28,7 @@ MonoBehaviour:
   isKeyItem: 0
   isNotSellable: 1
   requiresSellConfirmation: 0
-  maxStack: 1
+  maxStack: 30
   equippedTool: 15
   animalMedicineLevel: 0
   seedCrop: {fileID: 0}

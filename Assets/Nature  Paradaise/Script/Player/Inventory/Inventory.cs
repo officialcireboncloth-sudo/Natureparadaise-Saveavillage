@@ -142,6 +142,7 @@ public class Inventory : MonoBehaviour
         NormalizeSlots();
         fishWeightKg = NormalizeFishWeight(item, fishSizeCm, fishWeightKg);
         int stackLimit = item.StackLimit;
+        if (OverCarryLimit(item, amount)) return false;
         int freeSpace = 0;
 
         for (int i = 0; i < slots.Count; i++)
@@ -179,6 +180,8 @@ public class Inventory : MonoBehaviour
         OnInventoryChanged?.Invoke();
         return true;
     }
+
+    bool OverCarryLimit(ItemSO item, int amount) => item.CarryLimit != int.MaxValue && (long)GetCount(item) + amount > item.CarryLimit;
 
     /*------------- Kurangi / hapus item -------------*/
     /// <summary>Mengurangi jumlah item dari beberapa stack jika totalnya mencukupi.</summary>
@@ -231,6 +234,7 @@ public class Inventory : MonoBehaviour
             return false;
 
         NormalizeSlots();
+        if (OverCarryLimit(item, amount)) return false;
         fishWeightKg = NormalizeFishWeight(item, fishSizeCm, fishWeightKg);
         int freeSpace = 0;
         for (int i = 0; i < slots.Count; i++)
@@ -262,6 +266,12 @@ public class Inventory : MonoBehaviour
                 if(prepared[i]==null)
                 {int n=Mathf.Min(left,entry.item.StackLimit);prepared[i]=new ItemStack{item=entry.item,count=n,qualityStars=quality,fishSizeCm=size,fishWeightKg=weight};left-=n;}
             if(left>0)return false;
+            if(entry.item.CarryLimit!=int.MaxValue)
+            {
+                int carried=0;
+                foreach(var s in prepared)if(s?.item==entry.item)carried+=s.count;
+                if(carried>entry.item.CarryLimit)return false;
+            }
         }
         batchCommitInProgress=true;
         try{RestoreContents(BackpackLevel,prepared);return true;}

@@ -195,7 +195,11 @@ public class ItemSO : ScriptableObject
 
     // Satu slot tas menampung maksimal 99 item yang sama (mis. 99 kayu); alat (maxStack 1) tetap 1 per slot.
     public const int BagStackLimit = 99;
-    public int StackLimit => maxStack <= 1 ? 1 : BagStackLimit;
+    public int StackLimit => maxStack <= 1 ? 1 : Mathf.Min(BagStackLimit, CarryLimit);
+    // Tombak dilempar satu per satu seperti anak panah; seluruh tas paling banyak memuat 30.
+    public const int SpearLimit = 30;
+    /// <summary>The most of this item the whole bag may hold.</summary>
+    public int CarryLimit => equippedTool == PlayerToolType.Spear ? SpearLimit : int.MaxValue;
     public string Id => string.IsNullOrWhiteSpace(itemId) ? ItemCatalog.LegacyId(name) : itemId.Trim();
     [Header("Permanent Stamina Berry") ]
     public bool increasesStaminaTier;

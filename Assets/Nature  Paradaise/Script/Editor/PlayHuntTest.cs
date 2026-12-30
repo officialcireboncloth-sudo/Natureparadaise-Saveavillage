@@ -55,6 +55,7 @@ internal static class PlayHuntTest
         HuntingWeapons.DebugHold = HuntingWeapons.DebugFree = false;
         HuntingWeapons.DebugTarget = null;
         HuntingWeapons.DebugPointer = null;
+        SessionState.SetBool(PhoneView.TestKey, false);
         Time.captureDeltaTime = 0f;
         UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= Look;
         GameplayUISettings.Current.cameraView = cameraBefore;
@@ -68,6 +69,16 @@ internal static class PlayHuntTest
     {
         if (type != LogType.Exception && type != LogType.Error) return;
         if (errors++ < 4) Log("ERROR " + message + " " + stack.Split('\n')[0]);
+    }
+
+    static bool SwampBank(out Vector3 bank, out Vector3 water)
+    {
+        bank = water = default;
+        var areas = WetlandDecor.SwampAreas();
+        if (areas.Count == 0) return false;
+        Bounds swamp = areas[0];
+        swamp.Expand(new Vector3(-24f, 0f, -24f));
+        return WildlifePlayTest.FindBank(swamp, out bank, out water);
     }
 
     static Vector3 Ground(float x, float z) => new(x, FishingWaterSurface.GroundHeight(new Vector3(x, 0f, z)), z);
@@ -90,7 +101,7 @@ internal static class PlayHuntTest
         Quarry best = null; float least = float.MaxValue;
         foreach (Quarry q in Quarry.All)
         {
-            if (q.Dead || !q.Name.StartsWith(name)) continue;
+            if (q.Dead || !q.Name.Contains(name)) continue;
             float d = (q.Centre - player.transform.position).sqrMagnitude;
             if (d < least) { least = d; best = q; }
         }
@@ -362,6 +373,269 @@ internal static class PlayHuntTest
             }
         }
 
+        if (what.Contains("tombak"))
+        {
+            // Real items: how many fit, one gone with every throw, picked up again, and the phone button.
+            HuntingWeapons.DebugFree = false;
+            var bag = player.GetComponent<Inventory>();
+            ItemSO spear = HuntingItems.Load().spear;
+            bag.Remove(spear, bag.GetCount(spear));
+            bool first = bag.CanAdd(spear, 30), over = bag.CanAdd(spear, 31), added = bag.Add(spear, 2);
+            Log($"tombak: muat 30 {first}, muat 31 {over}, tambah 2 {added}, jumlah {bag.GetCount(spear)}, harga {spear.buyPrice}");
+            var bar = Object.FindFirstObjectByType<InventoryHotbarUI>();
+            // Held from its real place in the hotbar, as a player does.
+            int slot = -1;
+            for (int i = 0; i < bag.HotbarSlotCount && slot < 0; i++) if (bag.GetSlot(i)?.item == spear) slot = i;
+            if (slot < 0)
+                for (int i = bag.HotbarSlotCount; i < bag.slots.Count && slot < 0; i++) if (bag.GetSlot(i)?.item == spear) { bag.SwapSlots(i, 7); slot = 7; }
+            bar.SelectSlot(slot);
+            yield return .2f;
+            HuntingWeapons.DebugTarget = field + new Vector3(0f, .3f, 7f);
+            for (int i = 0; i < 3; i++)
+            {
+                yield return .4f;
+                HuntingWeapons.DebugHold = true;
+                yield return .9f;
+                if (i == 0) Photo("bidik_tombak");
+                yield return .1f;
+                HuntingWeapons.DebugHold = false;
+                yield return 1.2f;
+                Log($"lempar {i + 1}: sisa {bag.GetCount(spear)} | {HuntingWeapons.DebugReport}");
+            }
+            foreach (Transform thrown in GameObject.Find("Senjata Berburu").transform)
+                if (thrown.name == "Tembakan Spear" && thrown.gameObject.activeSelf) { Log($"tergeletak di {thrown.position - field}"); Put(Ground(thrown.position.x, thrown.position.z), 0f); yield return .8f; }
+            Log($"dipungut: {bag.GetCount(spear)} | {HuntingWeapons.DebugReport}");
+            bool rest = bag.Add(spear, 28), full = bag.Add(spear, 1);
+            Log($"tambah 28 {rest}, lalu 1 lagi {full}, jumlah {bag.GetCount(spear)}");
+            Put(field, 0f);
+            HuntingWeapons.DebugTarget = null;
+            HuntingWeapons.DebugFree = true;
+        }
+
+        if (what.Contains("klik"))
+        {
+            AmbientWildlife.DebugCalm = true;
+            foreach (PlayerToolType kind in new[] { PlayerToolType.Bow, PlayerToolType.Slingshot, PlayerToolType.Spear })
+                foreach (float hold in new[] { .08f, 1.25f })
+                {
+                    Put(field, 0f);
+                    hotbar.SelectTool(kind);
+                    AmbientWildlife.DebugSpawn(AmbientWildlife.Species.Deer, field + new Vector3(0f, 0f, kind == PlayerToolType.Spear && hold < .5f ? 1.3f : 6f), 90f);
+                    yield return .4f;
+                    Quarry q = Nearest("Rusa");
+                    if (q == null) { Log("rusa tidak muncul"); continue; }
+                    float health = q.Health;
+                    HuntingWeapons.DebugHold = true;
+                    float end = Time.time + hold;
+                    bool photo = false;
+                    while (Time.time < end + .45f)
+                    {
+                        HuntingWeapons.DebugPointer = (Vector2)Camera.main.WorldToScreenPoint(q.Centre);
+                        HuntingWeapons.DebugHold = Time.time < end;
+                        if (!photo && hold > 1f && Time.time > end - .15f) { photo = true; Photo($"bidik_{kind}"); }
+                        yield return 0f;
+                    }
+                    yield return .8f;
+                    Log($"{kind} {(hold < .5f ? "klik sekali" : "tahan penuh")}: luka {health - q.Health:0}");
+                    if (!q.Dead) q.Hit(9999f, player.transform.position, q.Centre, false);
+                    yield return .3f;
+                }
+            HuntingWeapons.DebugPointer = null;
+            // The same as on a phone: the button, no cursor; a tap finds the animal in front.
+            SessionState.SetBool(PhoneView.TestKey, true);
+            hotbar.SelectTool(PlayerToolType.Bow);
+            Put(field, 0f);
+            AmbientWildlife.DebugSpawn(AmbientWildlife.Species.Deer, field + new Vector3(1.5f, 0f, 6f), 90f);
+            yield return .5f;
+            Quarry deer = Nearest("Rusa");
+            float before = deer != null ? deer.Health : 0f;
+            HuntingWeapons.DebugHold = true; yield return .08f; HuntingWeapons.DebugHold = false;
+            yield return 1.2f;
+            Log($"HP ketuk: luka {(deer != null ? before - deer.Health : -1f):0}");
+            if (deer != null && !deer.Dead) deer.Hit(9999f, player.transform.position, deer.Centre, false);
+            AmbientWildlife.DebugSpawn(AmbientWildlife.Species.Deer, field + new Vector3(1.5f, 0f, 6f), 90f);
+            yield return .4f;
+            deer = Nearest("Rusa");
+            before = deer != null ? deer.Health : 0f;
+            HuntingWeapons.DebugHold = true; yield return .7f; Photo("hp_tahan"); yield return .5f; HuntingWeapons.DebugHold = false;
+            yield return .8f;
+            Log($"HP tahan: luka {(deer != null ? before - deer.Health : -1f):0}");
+            SessionState.SetBool(PhoneView.TestKey, false);
+            if (deer != null && !deer.Dead) deer.Hit(9999f, player.transform.position, deer.Centre, false);
+        }
+
+        if (what.Contains("level"))
+        {
+            var random = new System.Random(5);
+            string counts = "";
+            var amount = new int[Quarry.MaxLevel + 1];
+            for (int i = 0; i < 2000; i++) amount[Quarry.LevelAt(field, (float)random.NextDouble())]++;
+            for (int i = 1; i <= Quarry.MaxLevel; i++) counts += $"{i}:{amount[i] / 20f:0.0}% ";
+            Log("sebaran siang: " + counts);
+        }
+
+        if (what.Contains("buaya"))
+        {
+            if (!SwampBank(out Vector3 bank, out Vector3 water)) Log("tepi rawa tidak ada");
+            else
+            {
+                hotbar.SelectTool(PlayerToolType.None);
+                Vector3 dir = water - bank;
+                dir.y = 0f;
+                dir.Normalize();
+                float yaw = Quaternion.LookRotation(dir).eulerAngles.y;
+                foreach (int level in new[] { 1, 15 })
+                {
+                    status.Heal(300f);
+                    Put(bank, yaw);
+                    yield return 2.5f;
+                    Log($"buaya dibuat {HostileWildlife.DebugSpawn(false, bank + dir * 3.8f, yaw + 180f, level)} di rawa {WetlandDecor.InSwamp(bank)}");
+                    yield return .1f;
+                    Quarry croc = Nearest("Buaya");
+                    if (croc == null) continue;
+                    float health = status.Health, start = Time.time, last = Time.time, ran = 0f;
+                    Vector3 from = croc.Root.position;
+                    float farthest = 0f;
+                    bool photo = false;
+                    while (Time.time - start < 9f)
+                    {
+                        // Stands still first, then walks away from the water.
+                        if (Time.time - start > 2f) { ran = Mathf.Min(9f, ran + 1.2f * (Time.time - last)); Vector3 p = bank - dir * ran; Put(Ground(p.x, p.z), yaw); }
+                        last = Time.time;
+                        farthest = Mathf.Max(farthest, Vector3.Distance(from, croc.Root.position));
+                        if (!photo && status.Health < health) { photo = true; Photo("buaya_" + level); }
+                        if (status.Health < 30f) { health += 100f - status.Health; status.Heal(300f); }
+                        yield return 0f;
+                    }
+                    Log($"{croc.Name} Lv.{croc.Level} HP {croc.MaxHealth}: pemain kena {health - status.Health:0} HP, menjauh {farthest:0.0} m");
+                    croc.Hit(9999f, player.transform.position, croc.Centre, false);
+                    yield return .3f;
+                }
+            }
+        }
+
+        if (what.Contains("kejar"))
+        {
+            // The player runs off in a straight line at sprinting speed: who keeps up, and for how long?
+            hotbar.SelectTool(PlayerToolType.None);
+            Vector3 way = Vector3.forward;
+            float dry = 0f;
+            for (int k = 0; k < 36; k++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, k * 10f, 0f) * Vector3.forward;
+                float far = 0f, before = field.y;
+                while (far < 90f)
+                {
+                    Vector3 p = field + dir * (far + 1f);
+                    p.y = FishingWaterSurface.GroundHeight(p);
+                    if (float.IsNegativeInfinity(p.y) || Mathf.Abs(p.y - before) > .7f || FishingWaterSurface.TrySample(p, out _, out _)) break;
+                    before = p.y;
+                    far++;
+                }
+                if (far > dry) { dry = far; way = dir; }
+            }
+            Log($"arah lari {way}, kering {dry} m");
+            foreach (int level in new[] { 1, 8, 15 })
+            {
+                status.Heal(300f);
+                Put(field, 0f);
+                yield return .3f;
+                HostileWildlife.DebugSpawn(true, field + new Vector3(0f, 0f, -6f), 0f, level);
+                yield return .2f;
+                Quarry boar = Nearest("Babi");
+                if (boar == null) { Log("babi tidak muncul"); continue; }
+                Vector3 from = boar.Root.position;
+                float start = Time.time, health = status.Health, lost = -1f, last = Time.time, farthest = 0f;
+                float ran = 0f;
+                while (ran < dry && Time.time - start < 26f)
+                {
+                    ran += 3.4f * (Time.time - last);
+                    last = Time.time;
+                    Vector3 spot = field + way * ran;
+                    Put(Ground(spot.x, spot.z), Quaternion.LookRotation(way).eulerAngles.y);
+                    if (!boar.Roused && Time.time - start > lost + 3f && lost > 0f) break;
+                    farthest = Mathf.Max(farthest, Vector3.Distance(from, boar.Root.position));
+                    if (boar.Roused) lost = Time.time - start;
+                    if (status.Health < 40f) { health += 100f - status.Health; status.Heal(300f); }
+                    yield return 0f;
+                }
+                Log($"babi Lv.{boar.Level} {boar.Name} HP {boar.MaxHealth}: memburu sampai detik {lost:0.0}, menjauh {farthest:0} m dari tempatnya, pemain kena {health - status.Health:0} HP");
+                boar.Hit(9999f, player.transform.position, boar.Centre, false);
+                yield return .2f;
+            }
+        }
+
+        if (what.Contains("anjing"))
+        {
+            PersonalAnimal dog = null;
+            foreach (PersonalAnimal pet in PersonalAnimal.Active) if (pet.Species == CompanionSpecies.Dog) dog = pet;
+            if (dog == null) Log("anjing tidak ada");
+            else
+            {
+                Vector3 home = dog.transform.position;
+                Log($"awal {dog.GuardReport} di {home}");
+                foreach (bool help in new[] { false, true })
+                {
+                    status.Heal(300f);
+                    Put(field, 0f);
+                    if (help)
+                    {
+                        player.GetComponent<PlayerWhistle>().WhistleFor(dog);
+                        for (int i = 0; i < 24 && Vector3.Distance(dog.transform.position, player.transform.position) > 5f; i++) yield return .5f;
+                        Log($"dipanggil: jarak {Vector3.Distance(dog.transform.position, player.transform.position):0.0} m {dog.GuardReport}");
+                    }
+                    WolfPack.DebugCalm = true;
+                    WolfPack.DebugSpawn(field + new Vector3(0f, 0f, 8f), 2, 5);
+                    yield return .2f;
+                    WolfPack.DebugCalm = false;
+                    float health = status.Health, start = Time.time;
+                    int lured = 0, looked = 0, photos = 0;
+                    while (Time.time - start < 14f)
+                    {
+                        foreach (Quarry q in Quarry.All) if (q.Roused && !q.Dead) { looked++; if (q.Lured) lured++; }
+                        if (help && lured > 0 && photos < 3 && Time.time - start > 3f + photos * 2.2f) Photo("anjing_" + ++photos);
+                        if (status.Health < 30f) { health += 100f - status.Health; status.Heal(300f); }
+                        yield return 0f;
+                    }
+                    Log($"serigala 14 detik, anjing {(help ? "ikut" : "tidak")}: pemain kehilangan {health - status.Health:0} HP, teralihkan {100f * lured / Mathf.Max(1, looked):0}% | {dog.GuardReport} | {WolfPack.DebugReport()}");
+                    if (help) break;
+                    foreach (Quarry q in new System.Collections.Generic.List<Quarry>(Quarry.All)) if (q.Name.Contains("Serigala")) q.Hit(9999f, player.transform.position, q.Centre, false);
+                    yield return .5f;
+                }
+                // Hurt badly: home at once, deaf to the whistle, on its feet again after the medicine.
+                dog.TakeBite(500f, dog.transform.position + dog.transform.forward);
+                yield return .8f;
+                Photo("anjing_sekarat");
+                foreach (Quarry q in new System.Collections.Generic.List<Quarry>(Quarry.All)) if (q.Name.Contains("Serigala")) q.Hit(9999f, player.transform.position, q.Centre, false);
+                WolfPack.DebugCalm = true;
+                yield return 5f;
+                Log($"sekarat: {dog.GuardReport}, jarak ke pemain {Vector3.Distance(dog.transform.position, player.transform.position):0} m");
+                Log($"siulan dijawab: {player.GetComponent<PlayerWhistle>().WhistleFor(dog)}");
+                var data = dog.Capture();
+                dog.Restore(data);
+                Log($"setelah simpan dan muat: {dog.GuardReport}");
+                var bag = player.GetComponent<Inventory>();
+                ItemSO medicine = AnimalCareCatalog.Load().Medicine(AnimalMedicineLevel.Basic);
+                bag.Remove(medicine, bag.GetCount(medicine));
+                status.Heal(300f);
+                Vector3 side = dog.transform.position + new Vector3(1.1f, 0f, 0f);
+                Put(side, -90f);
+                yield return 1f;
+                Photo("anjing_rumah");
+                yield return .3f;
+                CompanionCommandPanel.Show(dog, player);
+                yield return .5f;
+                Photo("panel_sekarat");
+                yield return .4f;
+                Object.FindFirstObjectByType<CompanionCommandPanel>()?.Close();
+                Log($"tanpa obat: {dog.Treat(bag, out string none)} \"{none}\"");
+                bag.Add(medicine, 1);
+                Log($"dengan obat: {dog.Treat(bag, out string cured)} \"{cured}\" {dog.GuardReport}, sisa obat {bag.GetCount(medicine)}");
+                yield return .4f;
+                Log($"siulan dijawab: {player.GetComponent<PlayerWhistle>().WhistleFor(dog)} {dog.GuardReport}");
+            }
+        }
+
         if (what.Contains("menu"))
         {
             const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
@@ -501,7 +775,7 @@ internal static class PlayHuntTest
             TimeManager.Instance?.SetClockSameDay(20, 0);
             AmbientWildlife.DebugCalm = false;
             hotbar.SelectTool(PlayerToolType.Bow);
-            foreach (int level in new[] { 1, 5 })
+            foreach (int level in new[] { 1, 15 })
             {
                 GameplayUISettings.Current.cameraView = level == 1 ? 0 : 1;
                 Put(field, 0f);
@@ -514,7 +788,7 @@ internal static class PlayHuntTest
                 // First without any answer, then shooting back.
                 for (int i = 0; i < 12; i++)
                 {
-                    if (level == 5) { Quarry q = Nearest("Serigala"); if (q != null) { Vector3 to = q.Centre - player.transform.position; follow.DebugLook(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 12f); } }
+                    if (level == 15) { Quarry q = Nearest("Serigala"); if (q != null) { Vector3 to = q.Centre - player.transform.position; follow.DebugLook(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 12f); } }
                     if (i == 3 || i == 7) Photo($"serigala_{level}_{i}");
                     if (i % 3 == 2) Log($"Lv.{level} {Time.time - start:0.0}s HP pemain {status.Health:0} | {WolfPack.DebugReport()}");
                     yield return .7f;
@@ -526,7 +800,7 @@ internal static class PlayHuntTest
                 while (Nearest("Serigala") != null && Time.time - start < 14f && !status.IsFainted)
                 {
                     shots++;
-                    var shot = Shot("Serigala", .75f, shots == 2 ? $"serigala_{level}_panah" : null, level == 5);
+                    var shot = Shot("Serigala", .75f, shots == 2 ? $"serigala_{level}_panah" : null, level == 15);
                     while (shot.MoveNext()) yield return shot.Current;
                 }
                 Log($"Lv.{level}: melawan {Time.time - start:0.0}s, {shots} panah, kehilangan {health - status.Health:0} HP | {WolfPack.DebugReport()}");

@@ -108,7 +108,7 @@ public sealed class ShopFront:MonoBehaviour
  public void SelectTab(int index){if(catalog==null||index<0||index>=catalog.tabs.Count)return;SelectedTab=index;SelectedIndex=0;Quantity=1;RefreshCatalog();if(products.Count>0){Quantity=products[0].DefaultAmount;RefreshDetails();}}
  public void SelectProduct(int index){if(index<0||index>=products.Count)return;SelectedIndex=index;Quantity=Mathf.Min(products[index].DefaultAmount,MaxFor(products[index]));RefreshCatalog();}
  /// <summary>Largest amount for one purchase: the shop's own cap, or what is left of the admin's daily limit.</summary>
- int MaxFor(ShopFrontProduct p)=>Mathf.Max(1,p.item!=null&&!p.selling?Mathf.Min(p.MaximumAmount,OnlineCatalog.RemainingToday(p.item)):p.MaximumAmount);
+ int MaxFor(ShopFrontProduct p)=>Mathf.Max(1,p.item!=null&&!p.selling?Mathf.Min(p.MaximumAmount,OnlineCatalog.RemainingToday(p.item),p.item.CarryLimit):p.MaximumAmount);
  void Move(int step){if(products.Count==0)return;SelectedIndex=(SelectedIndex+step+products.Count)%products.Count;Quantity=products[SelectedIndex].DefaultAmount;RefreshCatalog();}
  public void SetQuantity(int value){Quantity=Mathf.Clamp(value,1,products.Count>0?MaxFor(products[SelectedIndex]):99);RefreshDetails();}
  public void RefreshCatalog()

@@ -8,10 +8,12 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Wolves on Pulau C, in packs of two or three around the player only (no scene edits): seldom by day, often at night.
 /// They notice the player, growl, spread out and circle, then leap one at a time after a crouch with a red "!", so every
-/// leap can be sidestepped or answered with a shot. The level (1..5) sets HP and damage and how clever they are:
-/// 1-2 slow to act, run away when badly hurt; 3 leaps at where the player is going and may jump aside when aimed at;
-/// 4-5 shorter crouch, two attack together, and they grow fiercer when hurt. When the leader falls, a weak pack flees.
-/// They do not enter water and give up when the player gets far enough away. Hunted as <see cref="Quarry"/>.
+/// leap can be sidestepped or answered with a shot. The level (1..15) sets size, HP and damage, how clever they are and how
+/// far they follow: 1-4 slow to act, run away when badly hurt; from 5 they leap at where the player is going and may jump
+/// aside when aimed at; from 8 a shorter crouch, two attack together, and they grow fiercer when hurt; from 12 all three.
+/// The members of a pack differ. When the leader falls, a weak pack flees. They do not enter water and give up when the
+/// player gets far enough away: soon for the weak, after more than a hundred metres for the strongest. A guarding dog can
+/// draw them away. Hunted as <see cref="Quarry"/>.
 /// </summary>
 public sealed partial class WolfPack : MonoBehaviour
 {
@@ -49,8 +51,8 @@ public sealed partial class WolfPack : MonoBehaviour
         public readonly double[] time = new double[5];
         public float[] pace = new float[5];
         public bool bitten, leader, backwards;
-        public float Skill => (quarry.Level - 1) / 4f;
-        public bool Furious => quarry.Level >= 4 && quarry.Share < .5f;
+        public float Skill => Quarry.SkillOf(quarry.Level);
+        public bool Furious => quarry.Level >= 8 && quarry.Share < .5f;
     }
 
     static WolfPack instance;
@@ -183,7 +185,7 @@ public sealed partial class WolfPack : MonoBehaviour
             w.leader = i == 0;
             w.position = w.target = q;
             w.heading = Random.value * 360f;
-            w.scale = (w.leader ? 1.12f : .98f) * Random.Range(.97f, 1.04f) * Mathf.Lerp(.96f, 1.12f, (level - 1) / 4f);
+            w.scale = (w.leader ? 1.12f : .98f) * Random.Range(.97f, 1.04f) * Quarry.SizeOf(level);
             w.seed = Random.value * 10f;
             w.speed = w.hop = 0f;
             w.lastHurt = -100f;
@@ -191,7 +193,7 @@ public sealed partial class WolfPack : MonoBehaviour
             w.root.localScale = Vector3.one * w.scale;
             w.root.gameObject.SetActive(true);
             w.root.SetPositionAndRotation(q, Quaternion.Euler(0f, w.heading, 0f));
-            w.quarry.Begin(w.leader ? "Serigala Pemimpin" : "Serigala", w.leader ? level : Mathf.Max(1, level - 1), w.leader ? 44f : 34f, 1.05f, .72f, 0, 1, 1);
+            w.quarry.Begin(w.leader ? "Serigala Pemimpin" : "Serigala", w.leader ? level : Mathf.Max(1, level - Random.Range(1, 4)), w.leader ? 44f : 34f, 1.05f, .72f, 0, 1, 1);
             Enter(w, State.Rest, Time.time, Random.Range(1f, 4f));
             if (!w.graph.IsPlaying()) w.graph.Play();
             pack.wolves.Add(w);
@@ -299,19 +301,20 @@ public sealed partial class WolfPack : MonoBehaviour
         {
             // Eyes and ears: farther at night, and running is heard from farther away.
             float speed = walker != null ? walker.CurrentSpeed : 0f;
-            float notice = 8.5f + level * .7f + (night ? 2.5f : 0f) + (speed > 2.8f ? 3f : speed < .3f ? -2f : 0f);
+            float notice = 8.5f + Quarry.SkillOf(level) * 6f + (night ? 2.5f : 0f) + (speed > 2.8f ? 3f : speed < .3f ? -2f : 0f);
             if (!reachable || !struck && (now < p.calmUntil || nearest > notice)) return;
             p.hunting = true;
             p.lastSeen = now;
-            p.nextLeap = now + Mathf.Lerp(3.2f, 1.9f, (level - 1) / 4f);
+            p.nextLeap = now + Mathf.Lerp(3.2f, 1.6f, Quarry.SkillOf(level));
             foreach (Wolf w in p.wolves) if (!w.quarry.Dead) Enter(w, State.Watch, now, Random.Range(.7f, 1.3f) * (struck ? .4f : 1f));
             HuntSounds.Play(HuntSounds.Kind.Growl, player.position + Flat(p.home - player.position).normalized * 8f, .5f);
             if (now > nextHowl) { nextHowl = now + 40f; HuntSounds.Play("Suasana/Serigala", player.position, .22f); }
             return;
         }
-        if (reachable && nearest < 24f) p.lastSeen = now;
-        bool far = Flat(player.position - p.home).magnitude > 52f;
-        if (now - p.lastSeen < 4.5f && !far) return;
+        float grit = Quarry.SkillOf(level);
+        if (reachable && nearest < Mathf.Lerp(18f, 45f, grit)) p.lastSeen = now;
+        bool far = Flat(player.position - p.home).magnitude > Mathf.Lerp(40f, 160f, grit);
+        if (now - p.lastSeen < Mathf.Lerp(3.5f, 14f, grit) && !far) return;
         p.hunting = false;
         p.calmUntil = now + 9f;
         foreach (Wolf w in p.wolves)
@@ -325,7 +328,7 @@ public sealed partial class WolfPack : MonoBehaviour
     void LeaderDown(Pack p, Wolf leader, float now)
     {
         leader.leader = false;
-        if (leader.quarry.Level > 3) return;
+        if (leader.quarry.Level > 7) return;
         foreach (Wolf w in p.wolves) if (!w.quarry.Dead) Enter(w, State.Flee, now, 7f);
         p.calmUntil = now + 20f;
         p.hunting = false;
@@ -351,7 +354,9 @@ public sealed partial class WolfPack : MonoBehaviour
 
     void Act(Pack p, Wolf w, int index, float now, float dt)
     {
-        Vector3 to = Flat(player.position - w.position);
+        // The player, or the dog that is barking at it.
+        bool dog = w.quarry.Lured;
+        Vector3 prey = w.quarry.Prey(player), to = Flat(prey - w.position);
         float distance = to.magnitude, skill = w.Skill, t = now - w.since;
         Vector3 toward = distance > .01f ? to / distance : Forward(w);
         bool hurt = w.quarry.HurtAt > w.lastHurt;
@@ -359,8 +364,8 @@ public sealed partial class WolfPack : MonoBehaviour
         {
             w.lastHurt = w.quarry.HurtAt;
             // The timid run; a hit in the crouch spoils the leap of a young wolf.
-            if (w.quarry.Level <= 2 && w.quarry.Share < .4f) Enter(w, State.Flee, now, 6f);
-            else if (w.state == State.Crouch && w.quarry.Level <= 3) Enter(w, State.Recover, now, .9f);
+            if (w.quarry.Level <= 4 && w.quarry.Share < .4f) Enter(w, State.Flee, now, 6f);
+            else if (w.state == State.Crouch && w.quarry.Level <= 6) Enter(w, State.Recover, now, .9f);
         }
         float goal = 0f, turn = 260f;
         Vector3 way = Forward(w), face = Vector3.zero;
@@ -398,13 +403,13 @@ public sealed partial class WolfPack : MonoBehaviour
                 for (int i = 0; i < p.wolves.Count; i++) { if (p.wolves[i].quarry.Dead) continue; if (i < index) place++; alive++; }
                 float ring = Mathf.Lerp(5.6f, 4.3f, skill) + Mathf.Sin(now * .7f + w.seed) * .5f;
                 float angle = now * Mathf.Lerp(16f, 30f, skill) * p.turn + place * 360f / Mathf.Max(1, alive);
-                Vector3 spot = player.position + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * ring;
+                Vector3 spot = prey + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * ring;
                 Vector3 gap = Flat(spot - w.position);
                 // Never straight through the player to the other side.
                 if (distance < ring + 2f && Vector3.Dot(gap.normalized, toward) > .55f) gap = Vector3.Cross(Vector3.up, toward) * (p.turn * 3f);
                 float quick = Mathf.Lerp(2.7f, 3.9f, skill) * (w.Furious ? 1.15f : 1f);
                 bool aimedAt = Quarry.AimedAt == w.quarry && now - Quarry.AimedSince > Mathf.Lerp(.9f, .45f, skill);
-                if (w.quarry.Level >= 3 && aimedAt && now > w.nextDodge)
+                if (w.quarry.Level >= 5 && aimedAt && now > w.nextDodge)
                 {
                     // It knows what a drawn bow means: sometimes a quick jump aside.
                     w.nextDodge = now + Mathf.Lerp(3.4f, 1.9f, skill);
@@ -412,11 +417,12 @@ public sealed partial class WolfPack : MonoBehaviour
                 }
                 if (now < w.dodgeUntil) { gap = Vector3.Cross(Vector3.up, toward) * w.dodgeSide; quick = 6.2f; w.hop = .16f; }
                 way = gap.sqrMagnitude > .01f ? gap.normalized : toward;
-                goal = distance > 9f ? quick * 1.15f : Mathf.Min(quick, gap.magnitude * 2.2f);
+                // Left behind it runs: the weak lose a sprinting player, the strong do not.
+                goal = distance > 8f ? Mathf.Max(quick, Mathf.Lerp(3f, 5.6f, skill)) : Mathf.Min(quick, gap.magnitude * 2.2f);
                 if (goal < .5f) face = toward;
                 turn = 420f;
-                int most = w.quarry.Level >= 4 ? 2 : 1;
-                if (now >= p.nextLeap && t > .8f && distance < 6.6f && distance > 1.6f && Attackers(p) < most && Reachable())
+                int most = w.quarry.Level >= 12 ? 3 : w.quarry.Level >= 8 ? 2 : 1;
+                if (now >= p.nextLeap && t > .8f && distance < 6.6f && distance > 1.6f && Attackers(p) < most && (dog || Reachable()))
                 {
                     Enter(w, State.Crouch, now, Mathf.Lerp(.95f, .55f, skill));
                     p.nextLeap = now + Mathf.Lerp(3.3f, 1.5f, skill) * (w.Furious ? .7f : 1f);
@@ -431,8 +437,8 @@ public sealed partial class WolfPack : MonoBehaviour
                 turn = 380f;
                 if (now < w.until) break;
                 // The clever leap at where the player will be.
-                Vector3 lead = w.quarry.Level >= 3 && walker != null ? Flat(walker.PlanarVelocity) * (.45f * Mathf.Lerp(.6f, 1f, skill)) : Vector3.zero;
-                w.leap = Flat(player.position + lead - w.position);
+                Vector3 lead = w.quarry.Level >= 5 && !dog && walker != null ? Flat(walker.PlanarVelocity) * (.45f * Mathf.Lerp(.6f, 1f, skill)) : Vector3.zero;
+                w.leap = Flat(prey + lead - w.position);
                 w.leap = w.leap.normalized * Mathf.Clamp(w.leap.magnitude + .9f, 2.5f, Mathf.Lerp(5.2f, 6.8f, skill));
                 w.heading = Mathf.Atan2(w.leap.x, w.leap.z) * Mathf.Rad2Deg;
                 Enter(w, State.Leap, now, .52f);
@@ -445,10 +451,12 @@ public sealed partial class WolfPack : MonoBehaviour
                 w.speed = w.leap.magnitude / .52f;
                 if (!Step(w, w.leap * (dt / .52f))) w.until = 0f;
                 Vector3 mouth = w.position + Forward(w) * (.55f * w.scale);
-                if (!w.bitten && k > .3f && Flat(player.position - mouth).magnitude < (walker != null && walker.IsRiding ? 1.5f : .85f) && Mathf.Abs(player.position.y - w.position.y) < 1.6f)
+                if (!w.bitten && k > .3f && Flat(prey - mouth).magnitude < (!dog && walker != null && walker.IsRiding ? 1.5f : .85f) && Mathf.Abs(prey.y - w.position.y) < 1.6f)
                 {
                     w.bitten = true;
-                    HostileWildlife.HurtPlayer(Damage * (1f + .85f * skill), HorseLove, Forward(w), "Digigit serigala!", "digigit serigala");
+                    float bite = Damage * (1f + 1.5f * skill);
+                    if (dog) PersonalAnimal.Guardian.TakeBite(bite, w.position);
+                    else HostileWildlife.HurtPlayer(bite, HorseLove, Forward(w), "Digigit serigala!", "digigit serigala");
                 }
                 if (now >= w.until) Enter(w, State.Recover, now, Mathf.Lerp(1.25f, .6f, skill));
                 return;

@@ -16,7 +16,7 @@ MonoBehaviour:
   itemName: Taring
   icon: {fileID: 21300000, guid: 3498c6dba1d0ce34c969d6f834937553, type: 3}
   inventoryIllustration: {fileID: 0}
-  inventoryDescription: Taring binatang buas Lv.2 ke atas.
+  inventoryDescription: Taring binatang buas Lv.3 ke atas.
   buyPrice: 0
   sellPrice: 180
   sellPricesByStars: 

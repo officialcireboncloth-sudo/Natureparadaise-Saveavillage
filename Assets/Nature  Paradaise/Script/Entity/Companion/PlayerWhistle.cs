@@ -110,6 +110,11 @@ public sealed class PlayerWhistle : MonoBehaviour
         if (target == null || !target.IsTamed) return false;
         PlayWhistle();
         chosenId = target.CompanionId;
+        if (target.NeedsMedicine)
+        {
+            SaveLoadFeedback.Instance?.ShowMessage($"{CompanionCommandPanel.LocalizedName(target)} masih sekarat di rumah. Obati dulu dengan Animal Medicine.");
+            return false;
+        }
         target.Call(transform);
         SaveLoadFeedback.Instance?.ShowMessage($"Bersiul memanggil {target.DisplayName}...");
         return true;
@@ -122,6 +127,7 @@ public sealed class PlayerWhistle : MonoBehaviour
         PersonalAnimal keepActive = FindTarget();
         foreach (PersonalAnimal animal in Callable())
         {
+            if (animal.NeedsMedicine) continue;
             animal.Call(transform);
             count++;
         }
@@ -376,7 +382,8 @@ public sealed class PlayerWhistle : MonoBehaviour
             if (SlotToAnimal(i, out PersonalAnimal animal))
             {
                 title = animal.DisplayName;
-                detail = $"{Vector3.Distance(animal.transform.position, transform.position):0} m";
+                detail = animal.NeedsMedicine ? "Sekarat · perlu obat" : $"{Vector3.Distance(animal.transform.position, transform.position):0} m" +
+                    (animal.CanGuard ? $" · HP {animal.GuardHealth:0}" : "");
                 art = SpeciesIcon(animal.Species);
             }
             else

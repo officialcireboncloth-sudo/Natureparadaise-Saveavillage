@@ -446,12 +446,14 @@ public sealed class AmbientWildlife : MonoBehaviour
     void UpdateGrazer(Animal a, float now, float dt)
     {
         bool deer = a.species == Species.Deer;
+        // An old deer is warier and faster.
+        float skill = a.quarry != null ? Quarry.SkillOf(a.quarry.Level) : 0f, flight = deer ? Mathf.Lerp(5.4f, 7.6f, skill) : 2.6f;
         Vector3 away = a.position - player.position;
         away.y = 0f;
         float distance = away.magnitude, t = now - a.stateSince;
         float stride = 0f, headPitch = 0f;
         bool struck = a.quarry != null && now - a.quarry.HurtAt < .1f;
-        if (struck || a.state != State.Flee && Disturbed(a, distance, deer ? 8.5f + a.quarry.Level * .5f : 6f))
+        if (struck || a.state != State.Flee && Disturbed(a, distance, deer ? 8.5f + skill * 4.5f : 6f))
         {
             a.target = a.position + (away.sqrMagnitude > .01f ? away.normalized : -Forward(a)) * (struck ? 30f : deer ? 20f : 10f);
             Enter(a, State.Flee, now);
@@ -463,7 +465,7 @@ public sealed class AmbientWildlife : MonoBehaviour
                 stride = deer ? 1f : .7f;
                 headPitch = -8f;
                 if (Flat(a.target - a.position) < .6f) { Calm(a, now); break; }
-                if (!MoveTowards(a, a.target, deer ? 6f : 2.6f, dt, 420f) && !Veer(a, deer ? 6f : 2.6f, dt) && t > 4f) Calm(a, now);
+                if (!MoveTowards(a, a.target, flight, dt, 420f) && !Veer(a, flight, dt) && t > 4f) Calm(a, now);
                 if (t > 6f && distance > 14f) Calm(a, now);
                 break;
             default:
@@ -594,7 +596,7 @@ public sealed class AmbientWildlife : MonoBehaviour
                     a.hitDone = true;
                     Vector3 mouth = a.position + Forward(a) * (1.1f * a.scale);
                     if (Flat(player.position - mouth) < 1.4f)
-                        HostileWildlife.HurtPlayer(PythonDamage, PythonHorseLove, Forward(a), "Dipatuk ular sanca!", "dipatuk ular sanca");
+                        HostileWildlife.HurtPlayer(PythonDamage * (1f + 1.2f * Quarry.SkillOf(a.quarry != null ? a.quarry.Level : 1)), PythonHorseLove, Forward(a), "Dipatuk ular sanca!", "dipatuk ular sanca");
                 }
                 if (t > .45f) { a.lunge = 0f; a.cooldownUntil = now + 6f; Enter(a, State.Idle, now); }
                 break;

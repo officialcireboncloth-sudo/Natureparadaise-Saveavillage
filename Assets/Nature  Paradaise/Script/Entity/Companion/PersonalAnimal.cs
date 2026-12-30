@@ -22,11 +22,14 @@ public sealed class PersonalAnimalSaveData
     public string homeScene;
     public float homeX, homeY, homeZ;
     public float x, y, z;
+    // Anjing penjaga: HP dan sekarat. Save lama tidak punya data ini, jadi anjingnya sehat.
+    public bool hasGuardHealth, wounded;
+    public float guardHealth;
 }
 
 /// <summary>Hewan pribadi yang merespons whistle. Jangan pasang pada ternak Barn/Coop.</summary>
 [DisallowMultipleComponent]
-public sealed class PersonalAnimal : MonoBehaviour
+public sealed partial class PersonalAnimal : MonoBehaviour
 {
     static readonly List<PersonalAnimal> Registry = new();
     static readonly RaycastHit[] MountedGroundHits = new RaycastHit[32];
@@ -205,6 +208,7 @@ public sealed class PersonalAnimal : MonoBehaviour
     void OnDisable()
     {
         RestoreRiderAnimator();
+        ForgetGuard();
         StopAllCoroutines();
         CancelSafeArrival();
         Registry.Remove(this);
@@ -220,6 +224,7 @@ public sealed class PersonalAnimal : MonoBehaviour
             return;
         }
         ShowCommandPrompt();
+        if (CanGuard && GuardStep(Time.deltaTime)) return;
         if (command == CompanionCommand.Stay) { if (!TreadWater()) ApplyAnimation(false, false); return; }
 
         Vector3 destination;
@@ -256,6 +261,7 @@ public sealed class PersonalAnimal : MonoBehaviour
 
     void LateUpdate()
     {
+        ShowGuardBar();
         if (mountedPlayer != null && mountTransitionBusy && riderTransition != RiderTransition.None)
             UpdateRiderTransitionPose();
         // Animator dapat menggeser hips setelah Update. Koreksi di LateUpdate membuat
@@ -397,7 +403,7 @@ public sealed class PersonalAnimal : MonoBehaviour
         PlayerController player = FindFirstObjectByType<PlayerController>();
         if (player == null || !PlayerInteractionTarget.Contains(player.transform, transform)) return;
         string label = species == CompanionSpecies.Horse ? "E: Interaksi Kuda" :
-            species == CompanionSpecies.Dog ? "E: Interaksi Anjing" : $"E: Interaksi {DisplayName}";
+            species == CompanionSpecies.Dog ? wounded ? "E: Obati Anjing" : "E: Interaksi Anjing" : $"E: Interaksi {DisplayName}";
         WorldInteractionPrompt.Request(this, transform, label, Vector3.Distance(player.transform.position, transform.position), 1.2f);
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E))
             CompanionCommandPanel.Show(this, player);
@@ -405,7 +411,7 @@ public sealed class PersonalAnimal : MonoBehaviour
 
     public void Call(Transform player)
     {
-        if (!tamed || player == null) return;
+        if (!tamed || player == null || NeedsMedicine) return;
         SetActiveCompanion();
         followTarget = player;
         command = CompanionCommand.Follow;
@@ -459,7 +465,7 @@ public sealed class PersonalAnimal : MonoBehaviour
 
     public void SetCommand(CompanionCommand value, Transform player = null)
     {
-        if (!tamed) return;
+        if (!tamed || NeedsMedicine) return;
         if (value == CompanionCommand.Follow) SetActiveCompanion();
         command = value;
         if (player != null) followTarget = player;
@@ -1328,7 +1334,8 @@ public sealed class PersonalAnimal : MonoBehaviour
         economyId=economyId,
         tamed = tamed, activeCompanion = activeCompanion, heartPoints = heartPoints,
         homeScene = homeScene, homeX = homePosition.x, homeY = homePosition.y, homeZ = homePosition.z,
-        x = transform.position.x, y = transform.position.y, z = transform.position.z
+        x = transform.position.x, y = transform.position.y, z = transform.position.z,
+        hasGuardHealth = CanGuard, guardHealth = GuardHealth, wounded = wounded
     };
 
     public void Restore(PersonalAnimalSaveData data)
@@ -1339,6 +1346,12 @@ public sealed class PersonalAnimal : MonoBehaviour
         activeCompanion = data.activeCompanion; heartPoints = Mathf.Clamp(data.heartPoints, 0, 1000);
         homeScene = data.homeScene; homePosition = new Vector3(data.homeX, data.homeY, data.homeZ);
         transform.position = new Vector3(data.x, data.y, data.z); path = null; nextPathTime = 0f;
+        ForgetGuard();
+        guardHealth = data.hasGuardHealth && data.guardHealth < GuardMaxHealth ? Mathf.Max(1f, data.guardHealth) : -1f;
+        wounded = data.hasGuardHealth && data.wounded && CanGuard;
+        guardHurtAt = -100f;
+        // Saved while it was still running off: it has arrived by now.
+        runOffUntil = wounded && Vector3.Distance(transform.position, homePosition) > 2f ? .01f : -1f;
     }
 
     public static List<PersonalAnimalSaveData> CaptureAll()

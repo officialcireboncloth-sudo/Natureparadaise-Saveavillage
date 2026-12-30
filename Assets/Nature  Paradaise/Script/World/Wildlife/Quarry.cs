@@ -10,7 +10,9 @@ using UnityEngine;
 /// </summary>
 public sealed class Quarry
 {
-    public const int MaxLevel = 5;
+    public const int MaxLevel = 15;
+    /// <summary>0..1 from the weakest to the strongest; everything an animal can do grows along this.</summary>
+    public static float SkillOf(int level) => (level - 1) / (MaxLevel - 1f);
     const float LieSeconds = 60f, CollectReach = 1.7f, BarSeconds = 6f;
 
     /// <summary>Every animal around the player that can be hit now.</summary>
@@ -38,35 +40,41 @@ public sealed class Quarry
     /// <summary>Shows name, level and HP now (a predator that is after the player).</summary>
     public bool Roused;
 
+    /// <summary>A dog is barking at it: until then it goes for the dog instead of the player.</summary>
+    float luredUntil;
+    public void Lure(float seconds) => luredUntil = Mathf.Max(luredUntil, Time.time + seconds);
+    public bool Lured => Time.time < luredUntil && PersonalAnimal.Guardian != null;
+    /// <summary>What a predator is after now: the player, or the dog that draws it away.</summary>
+    public Vector3 Prey(Transform player) => Lured ? PersonalAnimal.Guardian.transform.position : player.position;
+
     readonly Transform root;
     float length, height, diedAt, fallSide, lastMove;
     Vector3 lastPosition;
     Quaternion fallFrom;
     int meat, hide, fang;
     bool told, collected;
-    Transform bar, fill;
-    TextMeshPro label;
-    int shownLevel;
-    string shownName;
+    HeadBar bar;
 
     public Quarry(Transform root) => this.root = root;
 
     public Transform Root => root;
     float Scale => root.lossyScale.y;
     public Vector3 Centre => root.position + root.up * (height * .55f * Scale);
+    /// <summary>Half the body's length in metres.</summary>
+    public float Radius => length * .5f * Scale;
 
     /// <summary>Alive and well again, for an animal that has just been put into the world. Length and height are unscaled metres.</summary>
     public void Begin(string name, int level, float health, float bodyLength, float bodyHeight, int meatCount, int hideCount, int fangCount)
     {
-        Name = name;
         Level = Mathf.Clamp(level, 1, MaxLevel);
-        MaxHealth = Health = Mathf.Round(health * (1f + .35f * (Level - 1)));
+        Name = Level >= 13 ? "Raja " + name : Level >= 9 ? name + " Buas" : name;
+        MaxHealth = Health = Mathf.Round(health * (1f + .26f * (Level - 1)));
         length = bodyLength; height = bodyHeight;
-        int more = Level >= 4 ? 1 : 0;
+        int more = Level / 5;
         meat = meatCount + (meatCount > 0 ? more : 0);
         hide = hideCount + (hideCount > 0 ? more : 0);
-        fang = Level >= 2 ? fangCount : 0;
-        HurtAt = -100f;
+        fang = Level >= 3 && fangCount > 0 ? fangCount + more : 0;
+        HurtAt = luredUntil = -100f;
         Cover = 1f;
         Roused = told = collected = false;
         lastPosition = root.position;
@@ -80,7 +88,7 @@ public sealed class Quarry
     {
         All.Remove(this);
         if (AimedAt == this) AimedAt = null;
-        if (bar != null) bar.gameObject.SetActive(false);
+        bar?.Hide();
         HuntingWeapons.Release(root);
     }
 
@@ -175,14 +183,19 @@ public sealed class Quarry
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Reset() { All.Clear(); killedOn.Clear(); AimedAt = null; noiseUntil = 0f; }
 
-    /// <summary>How dangerous a place is, 1..5: hash gives every spot its own animal, the swamp and the night add to it.</summary>
+    /// <summary>How dangerous a place is, 1..15: every spot has its own animal, another one each day. Weak ones are common,
+    /// the strongest rare; the swamp and the night add to it.</summary>
     public static int LevelAt(Vector3 at, float chance)
     {
-        int level = 1 + Mathf.FloorToInt(Mathf.Pow(chance, 1.5f) * 3.99f);
-        if (WetlandDecor.InSwamp(at)) level++;
-        if (Night) level++;
+        chance = Mathf.Repeat(chance + Today * .618034f, 1f);
+        int level = 1 + Mathf.FloorToInt(Mathf.Pow(chance, 2f) * 12.99f);
+        if (WetlandDecor.InSwamp(at)) level += 2;
+        if (Night) level += 2;
         return Mathf.Clamp(level, 1, MaxLevel);
     }
+
+    /// <summary>Stronger ones are bigger too, so they can be told apart from afar.</summary>
+    public static float SizeOf(int level) => Mathf.Lerp(.94f, 1.22f, SkillOf(level));
 
     public static bool Night
     {
@@ -250,71 +263,10 @@ public sealed class Quarry
             lastMove = Time.time;
         }
         bool show = view != null && !Dead && Cover > 0f && (Roused || Time.time - HurtAt < BarSeconds || AimedAt == this);
-        if (!show) { if (bar != null && bar.gameObject.activeSelf) bar.gameObject.SetActive(false); return; }
-        if (bar == null) MakeBar();
-        if (!bar.gameObject.activeSelf) bar.gameObject.SetActive(true);
-        if (shownLevel != Level || shownName != Name)
-        {
-            shownLevel = Level; shownName = Name;
-            label.text = $"<color={LevelColour(Level)}>Lv.{Level}</color> {Name}";
-        }
-        Vector3 at = root.position + Vector3.up * (height * Scale + .32f);
-        // About the same size on the screen near and far in the third person view.
-        float size = view.orthographic ? view.orthographicSize / 5f : Mathf.Clamp(Vector3.Distance(view.transform.position, at) / 9f, .35f, 2.2f);
-        bar.SetPositionAndRotation(at, view.transform.rotation);
-        bar.localScale = Vector3.one * size;
-        float share = Share;
-        fill.localScale = new Vector3(BarWidth * share, .07f, 1f);
-        fill.localPosition = new Vector3(-BarWidth * .5f * (1f - share), 0f, -.01f);
-    }
-
-    const float BarWidth = .9f;
-    static string LevelColour(int level) => level switch { 1 => "#BFE8A0", 2 => "#F4E08A", 3 => "#FFC06B", 4 => "#FF8F5E", _ => "#FF6B6B" };
-
-    static Sprite white;
-    static Material above;
-    // Tall grass must not hide the bar.
-    static Material Above()
-    {
-        if (above != null) return above;
-        above = new Material(Shader.Find("UI/Default"));
-        above.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
-        return above;
-    }
-    void MakeBar()
-    {
-        if (white == null)
-        {
-            var texture = Texture2D.whiteTexture;
-            white = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), texture.width);
-        }
+        if (!show) { bar?.Hide(); return; }
         // Not under the animal: it must not turn or scale with it.
-        bar = new GameObject("HP " + Name).transform;
-        bar.SetParent(root.parent, false);
-        Transform Plate(string name, Color colour, Vector3 scale, int order)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(bar, false);
-            go.transform.localScale = scale;
-            var plate = go.AddComponent<SpriteRenderer>();
-            plate.sprite = white; plate.color = colour; plate.sortingOrder = order; plate.sharedMaterial = Above();
-            return go.transform;
-        }
-        Plate("Back", new Color(.13f, .1f, .09f, .82f), new Vector3(BarWidth + .05f, .12f, 1f), 40);
-        fill = Plate("Fill", new Color(.88f, .31f, .27f), new Vector3(BarWidth, .07f, 1f), 41);
-        var text = new GameObject("Name");
-        text.transform.SetParent(bar, false);
-        text.transform.localPosition = new Vector3(0f, .17f, 0f);
-        label = text.AddComponent<TextMeshPro>();
-        label.fontSize = 1.7f;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = Color.white;
-        label.outlineWidth = .22f;
-        label.outlineColor = new Color32(40, 28, 24, 230);
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.sortingOrder = 42;
-        label.fontMaterial.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
-        label.rectTransform.sizeDelta = new Vector2(3f, .3f);
+        bar ??= new HeadBar(root.parent, new Color(.88f, .31f, .27f));
+        bar.Show(view, root.position + Vector3.up * (height * Scale + .32f), Share, Level, Name);
     }
 
     // ---- Geometry ----
@@ -336,5 +288,89 @@ public sealed class Quarry
         if (t < 0f) { t = 0f; s = Mathf.Clamp01(-c / a); }
         else if (t > 1f) { t = 1f; s = Mathf.Clamp01((b - c) / a); }
         return Vector3.Distance(p1 + d1 * s, p2 + d2 * t);
+    }
+}
+
+/// <summary>Name, level and HP over a head: wild animals (<see cref="Quarry"/>) and the dog that guards the player.</summary>
+public sealed class HeadBar
+{
+    const float BarWidth = .9f;
+    static string LevelColour(int level) => level switch { < 4 => "#BFE8A0", < 7 => "#F4E08A", < 10 => "#FFC06B", < 13 => "#FF8F5E", _ => "#FF6B6B" };
+
+    readonly Transform bar;
+    Transform fill, plaque;
+    TextMeshPro label;
+    int shownLevel = -1;
+    string shownName;
+
+    public void Hide() { if (bar != null && bar.gameObject.activeSelf) bar.gameObject.SetActive(false); }
+
+    /// <summary>level 0 shows only the name.</summary>
+    public void Show(Camera view, Vector3 at, float share, int level, string name)
+    {
+        if (bar == null) return;
+        if (!bar.gameObject.activeSelf) bar.gameObject.SetActive(true);
+        if (shownLevel != level || shownName != name)
+        {
+            shownLevel = level; shownName = name;
+            label.text = level > 0 ? $"<color={LevelColour(level)}>Lv.{level}</color> {name}" : name;
+            plaque.localScale = new Vector3(label.GetPreferredValues(label.text).x + .12f, .22f, 1f);
+        }
+        // About the same size on the screen near and far in the third person view.
+        float size = view.orthographic ? view.orthographicSize / 5f : Mathf.Clamp(Vector3.Distance(view.transform.position, at) / 9f, .35f, 2.2f);
+        bar.SetPositionAndRotation(at, view.transform.rotation);
+        bar.localScale = Vector3.one * size;
+        fill.localScale = new Vector3(BarWidth * share, .07f, 1f);
+        fill.localPosition = new Vector3(-BarWidth * .5f * (1f - share), 0f, -.01f);
+    }
+
+    static Sprite white;
+    static Material above;
+    // Tall grass must not hide the bar.
+    static Material Above()
+    {
+        if (above != null) return above;
+        above = new Material(Shader.Find("UI/Default")) { renderQueue = 3900 };
+        above.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
+        return above;
+    }
+    public HeadBar(Transform parent, Color colour)
+    {
+        if (white == null)
+        {
+            var texture = Texture2D.whiteTexture;
+            white = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), texture.width);
+        }
+        bar = new GameObject("HP").transform;
+        bar.SetParent(parent, false);
+        Transform Plate(string name, Color colour, Vector3 scale, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(bar, false);
+            go.transform.localScale = scale;
+            var plate = go.AddComponent<SpriteRenderer>();
+            plate.sprite = white; plate.color = colour; plate.sortingOrder = order; plate.sharedMaterial = Above();
+            return go.transform;
+        }
+        Plate("Back", new Color(.13f, .1f, .09f, .82f), new Vector3(BarWidth + .05f, .12f, 1f), 40);
+        fill = Plate("Fill", colour, new Vector3(BarWidth, .07f, 1f), 41);
+        var text = new GameObject("Name");
+        text.transform.SetParent(bar, false);
+        text.transform.localPosition = new Vector3(0f, .19f, 0f);
+        plaque = Plate("Name Back", new Color(.13f, .1f, .09f, .62f), Vector3.one, 40);
+        plaque.localPosition = new Vector3(0f, .19f, .01f);
+        label = text.AddComponent<TextMeshPro>();
+        label.fontSize = 1.7f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = Color.white;
+        label.font = ConnectStyle.Sans;
+        label.fontStyle = FontStyles.Bold;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.sortingOrder = 42;
+        label.fontMaterial.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
+        // After its plaque, whatever the two are sorted by.
+        label.fontMaterial.renderQueue = 3950;
+        label.GetComponent<MeshRenderer>().sortingOrder = 42;
+        label.rectTransform.sizeDelta = new Vector2(3f, .3f);
     }
 }

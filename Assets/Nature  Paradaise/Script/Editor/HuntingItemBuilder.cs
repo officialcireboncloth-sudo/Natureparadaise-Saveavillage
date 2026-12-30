@@ -48,13 +48,13 @@ internal static class HuntingItemBuilder
         GameObject steak = Prefab("Daging Buruan", MeatParts), skin = Prefab("Kulit Hewan", HideParts), tooth = Prefab("Taring", FangParts);
 
         ItemSO bowItem = Item("Tools/Bow Tool", "item.bow_tool", "Busur", bow, ItemCategory.Tool, 1200, 0, PlayerToolType.Bow, "Tahan untuk menarik tali, lepas untuk memanah. Makin lama ditarik, makin jauh dan kuat. Memakai Anak Panah.", new Vector3(8f, -62f, 40f));
-        ItemSO spearItem = Item("Tools/Spear Tool", "item.spear_tool", "Tombak", spear, ItemCategory.Tool, 800, 0, PlayerToolType.Spear, "Ketuk untuk menusuk dari dekat, tahan lalu lepas untuk melempar. Ambil kembali setelah dilempar.", new Vector3(-45f, 90f, 0f));
+        ItemSO spearItem = Item("Tools/Spear Tool", "item.spear_tool", "Tombak", spear, ItemCategory.Tool, 60, 0, PlayerToolType.Spear, "Ketuk untuk menusuk, tahan lalu lepas untuk melempar. Satu tombak habis tiap lemparan, tapi bisa dipungut lagi. Tas memuat paling banyak 30.", new Vector3(-45f, 90f, 0f));
         ItemSO slingItem = Item("Tools/Slingshot Tool", "item.slingshot_tool", "Ketapel", sling, ItemCategory.Tool, 300, 0, PlayerToolType.Slingshot, "Senjata ringan untuk hewan kecil. Memakai Batu sebagai peluru.", new Vector3(10f, -25f, 12f));
         ItemSO arrowItem = Item("Materials/Arrow", "item.arrow", "Anak Panah", arrow, ItemCategory.Material, 8, 2, PlayerToolType.None, "Peluru busur. Yang meleset menancap di tanah dan bisa dipungut lagi.", new Vector3(-45f, 90f, 0f));
         ItemSO meatItem = Item("Food/Wild Meat", "item.wild_meat", "Daging Buruan", steak, ItemCategory.Food, 0, 90, PlayerToolType.None, "Daging segar hasil berburu di Pulau C.", new Vector3(24f, -150f, 0f));
         meatItem.foodPreparation = FoodPreparation.Raw; meatItem.refrigeratorCategory = RefrigeratorCategory.Ingredient; meatItem.isAnimalProduct = true; meatItem.canDropToWorld = true; Save(meatItem);
         ItemSO hideItem = Item("Materials/Animal Hide", "item.animal_hide", "Kulit Hewan", skin, ItemCategory.Material, 0, 130, PlayerToolType.None, "Kulit hasil berburu. Bernilai jual bagus.", new Vector3(62f, 0f, 0f));
-        ItemSO fangItem = Item("Materials/Fang", "item.fang", "Taring", tooth, ItemCategory.Material, 0, 180, PlayerToolType.None, "Taring binatang buas Lv.2 ke atas.", new Vector3(0f, -90f, 0f));
+        ItemSO fangItem = Item("Materials/Fang", "item.fang", "Taring", tooth, ItemCategory.Material, 0, 180, PlayerToolType.None, "Taring binatang buas Lv.3 ke atas.", new Vector3(0f, -90f, 0f));
 
         var hands = Resources.Load<PlayerToolVisualCatalog>(PlayerToolVisualCatalog.ResourcePath);
         Hand(hands, "Bow", PlayerToolType.Bow, bow); Hand(hands, "Spear", PlayerToolType.Spear, spear); Hand(hands, "Slingshot", PlayerToolType.Slingshot, sling);
@@ -77,6 +77,8 @@ internal static class HuntingItemBuilder
         var items = AssetDatabase.LoadAssetAtPath<HuntingItems>(ListPath);
         if (items == null) AssetDatabase.CreateAsset(items = ScriptableObject.CreateInstance<HuntingItems>(), ListPath);
         items.meat = meatItem; items.hide = hideItem; items.fang = fangItem; items.arrow = arrowItem;
+        items.spear = spearItem;
+        items.dogBark = Controller("Bark_Regular"); items.dogLie = Controller("Lie_Regular");
         items.stone = AssetDatabase.LoadAssetAtPath<ItemSO>(Root + "/Resources/Items/Materials/Stone.asset");
         items.wolf = AssetDatabase.LoadAssetAtPath<GameObject>(Dog + "/Prefabs/Animals/Dogs/TFP_Dog_01A.prefab");
         items.wolfIdle = Clip("Idle_01_Regular"); items.wolfWalk = Clip("Walk_Regular"); items.wolfTrot = Clip("Trot_Regular");
@@ -86,9 +88,11 @@ internal static class HuntingItemBuilder
         ItemCatalog.Invalidate();
     }
 
+    static AnimatorController Controller(string name) => AssetDatabase.LoadAssetAtPath<AnimatorController>($"{Dog}/Animations/Animal Animations/Dog/TFP_Dog_01_{name}.controller");
+
     static AnimationClip Clip(string name)
     {
-        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>($"{Dog}/Animations/Animal Animations/Dog/TFP_Dog_01_{name}.controller");
+        var controller = Controller(name);
         return controller != null ? controller.animationClips.FirstOrDefault() : null;
     }
 
@@ -146,7 +150,7 @@ internal static class HuntingItemBuilder
         var item = AssetDatabase.LoadAssetAtPath<ItemSO>(path);
         if (item == null) AssetDatabase.CreateAsset(item = ScriptableObject.CreateInstance<ItemSO>(), path);
         item.itemId = id; item.itemName = name; item.category = category; item.buyPrice = buy; item.sellPrice = sell;
-        item.isNotSellable = sell == 0; item.maxStack = tool == PlayerToolType.None ? 99 : 1; item.equippedTool = tool;
+        item.isNotSellable = sell == 0; item.maxStack = tool == PlayerToolType.None ? 99 : tool == PlayerToolType.Spear ? ItemSO.SpearLimit : 1; item.equippedTool = tool;
         item.worldPrefab = prefab; item.worldScale = Vector3.one; item.inventoryDescription = about;
         item.canDropToWorld = tool == PlayerToolType.None;
         item.icon = Icon(prefab, Icons + "/icon_hunt_" + Path.GetFileName(file).ToLowerInvariant().Replace(' ', '_') + ".png", pose);
