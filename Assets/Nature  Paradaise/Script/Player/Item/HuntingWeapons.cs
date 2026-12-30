@@ -22,10 +22,14 @@ public sealed class HuntingWeapons : MonoBehaviour
         public float drawSeconds, leastDamage, mostDamage, leastSpeed, mostSpeed, gravity, stamina, rest;
     }
 
-    static readonly Kind Bow = new() { drawSeconds = .85f, leastDamage = 9f, mostDamage = 27f, leastSpeed = 14f, mostSpeed = 34f, gravity = 7f, stamina = 1.2f, rest = .35f };
-    static readonly Kind Spear = new() { drawSeconds = .6f, leastDamage = 18f, mostDamage = 38f, leastSpeed = 11f, mostSpeed = 21f, gravity = 9.5f, stamina = 2.5f, rest = .4f };
-    static readonly Kind Sling = new() { drawSeconds = .5f, leastDamage = 5f, mostDamage = 12f, leastSpeed = 14f, mostSpeed = 28f, gravity = 8f, stamina = .6f, rest = .22f };
-    const float StabDamage = 20f, StabReach = 1.9f, StabSeconds = .5f, StabRest = .58f, StabContact = .17f;
+    // A full shot does 12 (bow) or 11 (slingshot): three or four of them for any animal of level 1 (33..44 HP, see Begin
+    // in Quarry's animals), five or six quick taps. The spear does 34, but it is heavy: slow to draw, slow and steep in
+    // the air, tiring, and the arm only stays steady for SteadySeconds at full draw.
+    static readonly Kind Bow = new() { drawSeconds = .85f, leastDamage = 7f, mostDamage = 9.3f, leastSpeed = 14f, mostSpeed = 34f, gravity = 7f, stamina = 1.2f, rest = .35f };
+    static readonly Kind Spear = new() { drawSeconds = 1.1f, leastDamage = 14f, mostDamage = 26f, leastSpeed = 8f, mostSpeed = 17f, gravity = 11f, stamina = 4f, rest = .9f };
+    static readonly Kind Sling = new() { drawSeconds = .5f, leastDamage = 6.3f, mostDamage = 8.5f, leastSpeed = 14f, mostSpeed = 28f, gravity = 8f, stamina = .6f, rest = .22f };
+    const float StabDamage = 16f, StabReach = 1.7f, StabSeconds = .5f, StabRest = .75f, StabContact = .17f;
+    const float SteadySeconds = .8f, TiredSeconds = 1f;
     /// <summary>The spear leaves the hand this long after letting go; the whole throw takes CastSeconds.</summary>
     public const float CastDelay = .13f, CastSeconds = .55f;
     const float TapSeconds = .2f, StuckSeconds = 60f, PickReach = 1.5f;
@@ -54,6 +58,8 @@ public sealed class HuntingWeapons : MonoBehaviour
     PlayerStatusSystem status;
     Inventory bag;
     Camera view;
+    // 0 = the arm holds the spear still, 1 = it shakes: held at full draw for too long.
+    float shaky;
     float nextSearch, heldSince, draw, restUntil, stabAt = -10f, shotAt = -10f, castAt = -10f, nextGripe;
     bool drawing, casting, quick, stabHit, byMouse, mobileHeld, mobileDragged, inReach = true;
     // A thrown spear leaves the bag when the throwing arm has come down, so the last one does not cut the move short.
@@ -216,7 +222,7 @@ public sealed class HuntingWeapons : MonoBehaviour
                 quick = false;
                 byMouse = mouse;
                 heldSince = now;
-                draw = 0f;
+                draw = shaky = 0f;
                 if (tool != PlayerToolType.Spear) HuntSounds.Play(HuntSounds.Kind.Draw, player.transform.position, tool == PlayerToolType.Bow ? .32f : .2f);
             }
         }
@@ -237,6 +243,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         }
         float since = now - heldSince - (tool == PlayerToolType.Spear ? TapSeconds : 0f);
         draw = Mathf.Clamp01(since / kind.drawSeconds);
+        if (tool == PlayerToolType.Spear) shaky = Mathf.Clamp01((since - kind.drawSeconds - SteadySeconds) / TiredSeconds);
         if (Held()) return;
         if (Cancelling) { drawing = false; restUntil = now + .2f; return; }
         if (tool == PlayerToolType.Spear && draw < .12f) { drawing = false; StartStab(now); return; }
@@ -378,11 +385,11 @@ public sealed class HuntingWeapons : MonoBehaviour
             status?.TrySpendStamina(kind.stamina);
         }
         if (tool == PlayerToolType.Spear) spearAwayUntil = now + CastSeconds;
-        bool full = draw >= .999f;
+        bool full = draw >= .999f && shaky <= 0f;
         kick = 1f;
         Vector3 from = Shoulder + aim * .45f;
-        // A half-drawn shot wavers.
-        Quaternion waver = Quaternion.Euler(Random.insideUnitCircle * (1.6f * (1f - draw)));
+        // A half-drawn shot wavers, a heavy spear more, and most of all from a tired arm.
+        Quaternion waver = Quaternion.Euler(Random.insideUnitCircle * (tool == PlayerToolType.Spear ? 4f * (1f - draw) + 5f * shaky : 1.6f * (1f - draw)));
         Vector3 way = Quaternion.LookRotation(aim) * waver * Vector3.forward;
         Transform body = Body(tool);
         if (body == null) return;
@@ -471,7 +478,7 @@ public sealed class HuntingWeapons : MonoBehaviour
             float free = 1f;
             bool wall = World(from, step.normalized, step.magnitude, out RaycastHit hit);
             if (wall) free = hit.distance / Mathf.Max(.0001f, step.magnitude);
-            if (Quarry.Sweep(from, from + step * free, .1f, out Quarry quarry, out float along, out bool head))
+            if (Quarry.Sweep(from, from + step * free, s.tool == PlayerToolType.Spear ? .05f : .1f, out Quarry quarry, out float along, out bool head))
             {
                 Vector3 point = from + step * free * along;
                 quarry.Hit(s.damage, player.transform.position, point, head);
@@ -803,7 +810,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         HideCursor(show && pointer);
         if (PhoneView.Active)
         {
-            string word = drawing && Cancelling ? "BATAL" : drawing && draw >= 1f ? "LEPAS!" : drawing && draw > .3f ? "KUAT" : "SERANG";
+            string word = drawing && Cancelling ? "BATAL" : drawing && shaky > 0f ? "GOYAH" : drawing && draw >= 1f ? "LEPAS!" : drawing && draw > .3f ? "KUAT" : "SERANG";
             if (buttonText.text != word) buttonText.text = word;
             buttonFace.color = new Color(.99f, .95f, .88f, drawing ? .95f : .82f);
             buttonFill.fillAmount = drawing && !quick ? draw : 0f;
@@ -816,9 +823,9 @@ public sealed class HuntingWeapons : MonoBehaviour
         sight.anchoredPosition = local;
 
         // Wide while the shot still wavers, closed at full power. Faint when the shot would fall short of that place.
-        bool pulling = drawing && draw > 0f, full = pulling && draw >= .999f;
+        bool pulling = drawing && draw > 0f, full = pulling && draw >= .999f && shaky <= 0f;
         float dt = Time.unscaledDeltaTime;
-        spread = Mathf.Lerp(spread, pulling ? 1f - draw : Aiming ? .75f : 1f, 1f - Mathf.Exp(-18f * dt));
+        spread = Mathf.Lerp(spread, pulling ? 1f - draw + shaky * (1.1f + .35f * Mathf.Sin(Time.unscaledTime * 26f)) : Aiming ? .75f : 1f, 1f - Mathf.Exp(-18f * dt));
         kick = Mathf.MoveTowards(kick, 0f, dt / .22f);
         onTarget = Mathf.MoveTowards(onTarget, target != null && !target.Dead ? 1f : 0f, dt / .1f);
         if (!full) fullSince = -1f; else if (fullSince < 0f) fullSince = Time.unscaledTime;
@@ -840,7 +847,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         dot.color = Fade(tone, Mathf.Max(.7f, strength));
         powerBack.enabled = power.enabled = pulling && !quick;
         power.rectTransform.sizeDelta = new Vector2(PowerWidth * draw, 4f);
-        power.color = Color.Lerp(Light, Gold, draw * draw);
+        power.color = Color.Lerp(Color.Lerp(Light, Gold, draw * draw), Red, shaky * 3f);
         Frame(local);
         // A hit is answered with a short cross: golden on the head, red when the animal goes down.
         float gone = (Time.time - hitAt) / (hitDown ? .5f : .28f);

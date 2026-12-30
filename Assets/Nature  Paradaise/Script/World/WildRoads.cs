@@ -95,6 +95,7 @@ public sealed partial class WildRoads : MonoBehaviour
         SceneManager.MoveGameObjectToScene(root.gameObject, island.gameObject.scene);
         ShapeGround();
         ClearStones();
+        WildRockPlan.Build(root);
         if (plan.bridgePrefab == null) return;
         foreach (WildRoadPlan.Bridge bridge in plan.bridges)
         {

@@ -375,9 +375,9 @@ public sealed class AmbientWildlife : MonoBehaviour
         if (a.quarry == null) return a;
         int level = Quarry.LevelAt(at, Unit(h, 20));
         float length = a.rig != null ? a.rig.Length : a.length;
-        if (species == Species.Deer) a.quarry.Begin("Rusa", level, 30f, length, a.height, 2, 1, 0);
-        else if (species == Species.MonitorLizard) a.quarry.Begin("Biawak", level, 24f, length, a.height, 0, 1, 0);
-        else a.quarry.Begin("Ular Sanca", level, 26f, length, a.height, 0, 1, 1);
+        if (species == Species.Deer) a.quarry.Begin("Rusa", level, 36f, length, a.height, 2, 1, 0);
+        else if (species == Species.MonitorLizard) a.quarry.Begin("Biawak", level, 33f, length, a.height, 0, 1, 0);
+        else a.quarry.Begin("Ular Sanca", level, 34f, length, a.height, 0, 1, 1);
         return a;
     }
 

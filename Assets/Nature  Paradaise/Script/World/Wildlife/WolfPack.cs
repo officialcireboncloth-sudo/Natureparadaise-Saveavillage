@@ -193,7 +193,7 @@ public sealed partial class WolfPack : MonoBehaviour
             w.root.localScale = Vector3.one * w.scale;
             w.root.gameObject.SetActive(true);
             w.root.SetPositionAndRotation(q, Quaternion.Euler(0f, w.heading, 0f));
-            w.quarry.Begin(w.leader ? "Serigala Pemimpin" : "Serigala", w.leader ? level : Mathf.Max(1, level - Random.Range(1, 4)), w.leader ? 44f : 34f, 1.05f, .72f, 0, 1, 1);
+            w.quarry.Begin(w.leader ? "Serigala Pemimpin" : "Serigala", w.leader ? level : Mathf.Max(1, level - Random.Range(1, 4)), w.leader ? 42f : 35f, 1.05f, .72f, 0, 1, 1);
             Enter(w, State.Rest, Time.time, Random.Range(1f, 4f));
             if (!w.graph.IsPlaying()) w.graph.Play();
             pack.wolves.Add(w);

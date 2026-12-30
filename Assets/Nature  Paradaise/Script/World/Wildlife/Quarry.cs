@@ -68,7 +68,7 @@ public sealed class Quarry
     {
         Level = Mathf.Clamp(level, 1, MaxLevel);
         Name = Level >= 13 ? "Raja " + name : Level >= 9 ? name + " Buas" : name;
-        MaxHealth = Health = Mathf.Round(health * (1f + .26f * (Level - 1)));
+        MaxHealth = Health = Mathf.Round(health * (1f + .14f * (Level - 1)));
         length = bodyLength; height = bodyHeight;
         int more = Level / 5;
         meat = meatCount + (meatCount > 0 ? more : 0);
@@ -141,7 +141,7 @@ public sealed class Quarry
     public float Hit(float damage, Vector3 from, Vector3 point, bool head)
     {
         if (Dead) return 0f;
-        damage = Mathf.Max(1f, Mathf.Round(damage * (head ? 1.6f : 1f) * Cover));
+        damage = Mathf.Max(1f, Mathf.Round(damage * (head ? 1.35f : 1f) * Cover));
         Health = Mathf.Max(0f, Health - damage);
         HurtAt = Time.time;
         HurtFrom = from;

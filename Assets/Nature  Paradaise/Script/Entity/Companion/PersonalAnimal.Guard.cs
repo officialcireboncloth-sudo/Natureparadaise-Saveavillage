@@ -71,7 +71,7 @@ public sealed partial class PersonalAnimal
         {
             bitten = true;
             Vector3 mouth = Vector3.Lerp(transform.position, foe.Root.position, .7f) + Vector3.up * .4f;
-            foe.Hit(6f + heartPoints * .008f, transform.position, mouth, false);
+            foe.Hit(5f + heartPoints * .005f, transform.position, mouth, false);
             HuntSounds.Play(HuntSounds.Kind.Hit, mouth, .3f, 1.3f);
         }
         Lunge(lunge);

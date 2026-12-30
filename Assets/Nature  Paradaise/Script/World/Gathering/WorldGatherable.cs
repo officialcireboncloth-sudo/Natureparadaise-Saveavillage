@@ -79,14 +79,40 @@ public sealed class WorldGatherable : MonoBehaviour
     bool depleted;
 
     [SerializeField] StaminaResourceSize staminaSize;
+    // A rock of the wild island: size alone decides hammer level, blows, stamina and stones (ToolProgression.Rock…).
+    bool sized;
+    const int SizedWork = 120;
+    int BlowOf(int hammerLevel) => sized
+        ? Mathf.CeilToInt(SizedWork / (float)Mathf.Max(1, ToolProgression.RockHits(rockSize, hammerLevel)))
+        : ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel);
+    public bool Sized => sized;
+
+    /// <summary>Makes a breakable rock of an inactive object that has a collider and its model as the child "visual".</summary>
+    public static WorldGatherable CreateRock(GameObject rock, string id, GatherableRockSize size, Transform visual, float height)
+    {
+        var made = rock.AddComponent<WorldGatherable>();
+        made.gatherableId = id;
+        made.kind = GatherableKind.Rock;
+        made.rockSize = size;
+        made.sized = true;
+        made.canPullByHand = made.canCutWithSickle = false;
+        made.canBreakWithHammer = true;
+        made.minimumHammerLevel = ToolProgression.RockLevel(size);
+        made.maximumDurability = SizedWork;
+        made.visualRoot = visual;
+        made.promptHeight = height;
+        return made;
+    }
+
     public float StaminaCostPerHit(int hammerLevel)
     {
+        if (sized) return ToolProgression.RockStamina(rockSize);
         bool largeByDefault = kind == GatherableKind.Rock && rockSize != GatherableRockSize.Unspecified
             ? rockSize == GatherableRockSize.Large
             : maximumDurability > 1;
         bool large = staminaSize == StaminaResourceSize.Large ||
             staminaSize == StaminaResourceSize.Auto && largeByDefault;
-        float durabilityConsumed = Mathf.Min(currentDurability, ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel));
+        float durabilityConsumed = Mathf.Min(currentDurability, BlowOf(hammerLevel));
         return StaminaBalance.Current.Cost(large ? "break_large_rock" : "break_small_rock") *
             durabilityConsumed / Mathf.Max(1, maximumDurability);
     }
@@ -97,11 +123,11 @@ public sealed class WorldGatherable : MonoBehaviour
     public bool CanPull => kind != GatherableKind.Rock && !depleted && canPullByHand;
     public bool CanSickle => kind != GatherableKind.Rock && !depleted && canCutWithSickle;
     public bool CanHammer => !depleted && (kind == GatherableKind.Rock && rockSize != GatherableRockSize.Unspecified
-        ? rockSize == GatherableRockSize.Medium || rockSize == GatherableRockSize.Large
+        ? sized || rockSize == GatherableRockSize.Medium || rockSize == GatherableRockSize.Large
         : canBreakWithHammer);
     public GatherableRockSize RockSize => rockSize;
     public int Durability => currentDurability;
-    public int HammerHitsRemaining(int hammerLevel) => Mathf.CeilToInt(currentDurability / (float)ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel));
+    public int HammerHitsRemaining(int hammerLevel) => Mathf.CeilToInt(currentDurability / (float)BlowOf(hammerLevel));
     public int MinimumHammerLevel => minimumHammerLevel;
     public float PromptHeight => promptHeight;
 
@@ -261,18 +287,21 @@ public sealed class WorldGatherable : MonoBehaviour
     {
         if (!CanHammer || hammerLevel < minimumHammerLevel) return false;
         Vector3 impact=GetInteractionPoint(player!=null?player.transform.position+Vector3.up*.7f:transform.position+Vector3.up*.5f);
-        currentDurability = Mathf.Max(0, currentDurability - ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel));
+        int before = currentDurability;
+        currentDurability = Mathf.Max(0, currentDurability - BlowOf(hammerLevel));
         FarmActionEffects.Burst(currentDurability==0?FarmEffect.HammerBreak:FarmEffect.Hammer,impact,
             player!=null?player.transform.forward:Vector3.forward,sound:hammerSound==null);
         PlayFeedback(hammerSound, rockParticles);
         ApplyCrackVisual();
-        if (kind == GatherableKind.Rock) GrantMiningHit(player);
+        // A sized rock gives everything as it breaks; the others a stone for every bit knocked off, at any hammer level.
+        if (sized) { if (currentDurability <= 0) GrantMiningHit(player, ToolProgression.RockStones(rockSize)); }
+        else if (kind == GatherableKind.Rock) GrantMiningHit(player, Mathf.Max(1, (before - currentDurability) / Mathf.Max(1, hammerDamagePerHit)));
         if (currentDurability <= 0) Deplete(player, false, kind != GatherableKind.Rock);
         return true;
     }
 
-    // One configured primary reward per successful impact. Ore replaces stone for ore nodes.
-    void GrantMiningHit(PlayerGatheringTool player)
+    // The configured primary reward. Ore replaces stone for ore nodes.
+    void GrantMiningHit(PlayerGatheringTool player, int amount)
     {
         ItemSO reward = null;
         foreach (GatherableDrop drop in drops)
@@ -280,14 +309,16 @@ public sealed class WorldGatherable : MonoBehaviour
         reward ??= Resources.Load<ItemSO>("Items/Materials/Stone");
         if (reward == null) return;
         Inventory inventory = player != null ? player.GetComponent<Inventory>() : null;
-        if (inventory != null && inventory.Add(reward, 1))
+        int added = 0;
+        while (inventory != null && added < amount && inventory.Add(reward, 1)) added++;
+        if (added > 0)
         {
-            PlayerPickupNotification.ShowItem(inventory, reward, 1);
-            QuestEventHub.Publish(QuestObjectiveType.Collect, reward.name, 1, reward);
+            PlayerPickupNotification.ShowItem(inventory, reward, added);
+            QuestEventHub.Publish(QuestObjectiveType.Collect, reward.name, added, reward);
         }
-        else
+        if (added < amount)
         {
-            SpawnLoosePickup(reward, 1, transform.position + Vector3.up * .35f);
+            SpawnLoosePickup(reward, amount - added, transform.position + Vector3.up * .35f);
             SaveLoadFeedback.Instance?.ShowMessage("Tas penuh: hasil tambang dijatuhkan di batu");
         }
     }

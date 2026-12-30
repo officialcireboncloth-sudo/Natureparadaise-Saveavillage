@@ -1,0 +1,2122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e81c90b713662434b880aef2aff80319, type: 3}
+  m_Name: Wild Rocks
+  m_EditorClassIdentifier: 
+  models:
+  - mesh: {fileID: 4300000, guid: 211e2a7d518e18942a8b0c402449e8fd, type: 2}
+    material: {fileID: 2100000, guid: d100770b88bdea94aa75e820e53b9c37, type: 2}
+    box:
+      m_Center: {x: 0.000000014901161, y: 0.3159447, z: 0.000000029802322}
+      m_Extent: {x: 0.37513107, y: 0.3159447, z: 0.5}
+  - mesh: {fileID: 4300000, guid: 220da908b0a46174687297284bc7939a, type: 2}
+    material: {fileID: 2100000, guid: d100770b88bdea94aa75e820e53b9c37, type: 2}
+    box:
+      m_Center: {x: 0, y: 0.4863156, z: 0.000000014901161}
+      m_Extent: {x: 0.5, y: 0.4863156, z: 0.38787502}
+  - mesh: {fileID: 4300000, guid: 220da908b0a46174687297284bc7939a, type: 2}
+    material: {fileID: 2100000, guid: d100770b88bdea94aa75e820e53b9c37, type: 2}
+    box:
+      m_Center: {x: 0, y: 0.4863156, z: 0.000000014901161}
+      m_Extent: {x: 0.5, y: 0.4863156, z: 0.38787502}
+  - mesh: {fileID: 4300000, guid: 33deed44fc1d6804db59d6a08ef701d5, type: 2}
+    material: {fileID: 2100000, guid: d100770b88bdea94aa75e820e53b9c37, type: 2}
+    box:
+      m_Center: {x: 0, y: 0.33150283, z: 0}
+      m_Extent: {x: 0.5, y: 0.33150283, z: 0.27980214}
+  - mesh: {fileID: 4300000, guid: f478d4b3365af934297d5495060b3c83, type: 2}
+    material: {fileID: 2100000, guid: d100770b88bdea94aa75e820e53b9c37, type: 2}
+    box:
+      m_Center: {x: 0, y: 0.20553175, z: 0}
+      m_Extent: {x: 0.5, y: 0.20553175, z: 0.27980214}
+  - mesh: {fileID: 4300000, guid: 12135fb3013616741b01f95dbe49ca3d, type: 2}
+    material: {fileID: 2100000, guid: d100770b88bdea94aa75e820e53b9c37, type: 2}
+    box:
+      m_Center: {x: 0.000000014901161, y: 0.19588572, z: 0.000000029802322}
+      m_Extent: {x: 0.37513107, y: 0.19588572, z: 0.5}
+  rocks:
+  - id: l001
+    size: 3
+    model: 4
+    position: {x: 37.34451, y: 48.43314, z: 787.38806}
+    yaw: 92.50934
+    width: 2.6172028
+  - id: m001
+    size: 2
+    model: 3
+    position: {x: 33.99917, y: 48.776863, z: 789.33563}
+    yaw: 101.78735
+    width: 1.4164625
+  - id: s001
+    size: 1
+    model: 1
+    position: {x: 38.561012, y: 48.747814, z: 790.34576}
+    yaw: 93.32212
+    width: 0.942913
+  - id: s002
+    size: 1
+    model: 1
+    position: {x: 35.90954, y: 49.22936, z: 792.5827}
+    yaw: 248.13942
+    width: 0.9110526
+  - id: l002
+    size: 3
+    model: 4
+    position: {x: 172.49867, y: 31.321648, z: 855.9823}
+    yaw: 59.616585
+    width: 2.8674626
+  - id: m002
+    size: 2
+    model: 2
+    position: {x: 177.68826, y: 30.503073, z: 856.41327}
+    yaw: 103.84618
+    width: 1.6037982
+  - id: s003
+    size: 1
+    model: 0
+    position: {x: 178.08382, y: 30.45715, z: 854.62805}
+    yaw: 149.42917
+    width: 0.87777716
+  - id: s004
+    size: 1
+    model: 1
+    position: {x: 174.83928, y: 31.05416, z: 857.0194}
+    yaw: 37.547802
+    width: 0.9388418
+  - id: l003
+    size: 3
+    model: 5
+    position: {x: 63.082253, y: 49.7867, z: 870.7655}
+    yaw: 21.739166
+    width: 2.8383937
+  - id: m003
+    size: 2
+    model: 2
+    position: {x: 58.54419, y: 49.65486, z: 872.7629}
+    yaw: 296.81378
+    width: 1.3679818
+  - id: s005
+    size: 1
+    model: 0
+    position: {x: 65.218925, y: 50.68799, z: 868.29474}
+    yaw: 141.41524
+    width: 0.7351064
+  - id: s006
+    size: 1
+    model: 1
+    position: {x: 59.360085, y: 51.357563, z: 866.53687}
+    yaw: 34.487957
+    width: 0.8297439
+  - id: s007
+    size: 1
+    model: 0
+    position: {x: 60.469364, y: 51.15253, z: 867.19183}
+    yaw: 71.25758
+    width: 0.77382076
+  - id: l004
+    size: 3
+    model: 4
+    position: {x: 252.44551, y: 18.109215, z: 838.7665}
+    yaw: 121.83484
+    width: 2.6333408
+  - id: m004
+    size: 2
+    model: 3
+    position: {x: 249.71414, y: 18.341766, z: 837.82654}
+    yaw: 134.15543
+    width: 1.6581082
+  - id: s008
+    size: 1
+    model: 1
+    position: {x: 249.35071, y: 19.449879, z: 842.1288}
+    yaw: 343.27576
+    width: 0.7970139
+  - id: s009
+    size: 1
+    model: 1
+    position: {x: 256.16058, y: 17.64238, z: 837.6078}
+    yaw: 183.38362
+    width: 0.8238301
+  - id: l005
+    size: 3
+    model: 5
+    position: {x: -37.9457, y: 40.279037, z: 1006.09973}
+    yaw: 46.095005
+    width: 2.6440587
+  - id: m005
+    size: 2
+    model: 2
+    position: {x: -41.709652, y: 40.28685, z: 1009.9297}
+    yaw: 19.157545
+    width: 1.6440991
+  - id: m006
+    size: 2
+    model: 3
+    position: {x: -35.1993, y: 40.28685, z: 1009.908}
+    yaw: 161.06349
+    width: 1.5192322
+  - id: s010
+    size: 1
+    model: 1
+    position: {x: -37.12711, y: 40.58912, z: 1003.53186}
+    yaw: 219.24727
+    width: 0.85654366
+  - id: s011
+    size: 1
+    model: 0
+    position: {x: -40.856525, y: 40.58766, z: 1000.94147}
+    yaw: 346.19492
+    width: 0.8289499
+  - id: s012
+    size: 1
+    model: 1
+    position: {x: -35.79583, y: 40.629074, z: 1003.7526}
+    yaw: 113.40958
+    width: 0.92596364
+  - id: l006
+    size: 3
+    model: 5
+    position: {x: 83.182655, y: 44.084976, z: 900.0677}
+    yaw: 275.4419
+    width: 2.6115031
+  - id: m007
+    size: 2
+    model: 3
+    position: {x: 79.63953, y: 44.041355, z: 902.7789}
+    yaw: 322.2327
+    width: 1.4380808
+  - id: s013
+    size: 1
+    model: 1
+    position: {x: 85.45951, y: 43.70599, z: 902.1093}
+    yaw: 97.20547
+    width: 0.86372644
+  - id: s014
+    size: 1
+    model: 0
+    position: {x: 86.23157, y: 43.999367, z: 899.1315}
+    yaw: 138.71536
+    width: 0.9417136
+  - id: l007
+    size: 3
+    model: 5
+    position: {x: -90.755905, y: 42.065845, z: 961.2311}
+    yaw: 11.683092
+    width: 2.504593
+  - id: m008
+    size: 2
+    model: 3
+    position: {x: -93.29863, y: 43.04867, z: 957.8113}
+    yaw: 255.86081
+    width: 1.5193933
+  - id: s015
+    size: 1
+    model: 0
+    position: {x: -89.805405, y: 41.83616, z: 964.08026}
+    yaw: 295.40402
+    width: 0.79550827
+  - id: s016
+    size: 1
+    model: 1
+    position: {x: -88.53275, y: 41.59092, z: 962.87616}
+    yaw: 164.31735
+    width: 0.7758366
+  - id: l008
+    size: 3
+    model: 4
+    position: {x: 43.395126, y: 45.819225, z: 904.24164}
+    yaw: 84.86887
+    width: 2.9697342
+  - id: m009
+    size: 2
+    model: 3
+    position: {x: 47.2307, y: 45.67018, z: 901.9502}
+    yaw: 198.30101
+    width: 1.5018519
+  - id: m010
+    size: 2
+    model: 3
+    position: {x: 39.398537, y: 46.75094, z: 899.98926}
+    yaw: 132.53313
+    width: 1.6489068
+  - id: s017
+    size: 1
+    model: 0
+    position: {x: 39.92215, y: 46.416676, z: 902.4771}
+    yaw: 179.91603
+    width: 0.91690165
+  - id: s018
+    size: 1
+    model: 0
+    position: {x: 42.603485, y: 46.427135, z: 901.05646}
+    yaw: 135.75562
+    width: 0.75694305
+  - id: s019
+    size: 1
+    model: 1
+    position: {x: 43.128075, y: 46.577816, z: 898.63885}
+    yaw: 306.5317
+    width: 0.7161086
+  - id: s020
+    size: 1
+    model: 0
+    position: {x: 45.53326, y: 45.315033, z: 906.2538}
+    yaw: 307.30145
+    width: 0.7452734
+  - id: l009
+    size: 3
+    model: 4
+    position: {x: 117.90809, y: 37.26325, z: 824.7729}
+    yaw: 19.574018
+    width: 2.7405608
+  - id: m011
+    size: 2
+    model: 3
+    position: {x: 118.99249, y: 37.650528, z: 829.1537}
+    yaw: 352.13705
+    width: 1.3893203
+  - id: m012
+    size: 2
+    model: 2
+    position: {x: 120.7223, y: 37.01934, z: 826.437}
+    yaw: 182.3134
+    width: 1.5273849
+  - id: s021
+    size: 1
+    model: 0
+    position: {x: 117.63226, y: 37.863712, z: 828.64856}
+    yaw: 122.79689
+    width: 0.8037112
+  - id: s022
+    size: 1
+    model: 1
+    position: {x: 122.65968, y: 36.89449, z: 828.39215}
+    yaw: 88.141495
+    width: 0.77115744
+  - id: l010
+    size: 3
+    model: 5
+    position: {x: 132.1931, y: 37.616917, z: 851.33905}
+    yaw: 116.9057
+    width: 2.7101312
+  - id: m013
+    size: 2
+    model: 3
+    position: {x: 134.22992, y: 37.592934, z: 853.84125}
+    yaw: 277.99582
+    width: 1.3695114
+  - id: m014
+    size: 2
+    model: 3
+    position: {x: 127.82442, y: 38.946045, z: 854.76117}
+    yaw: 242.42093
+    width: 1.4280028
+  - id: s023
+    size: 1
+    model: 0
+    position: {x: 133.55104, y: 37.86637, z: 855.22235}
+    yaw: 284.03885
+    width: 0.91420156
+  - id: s024
+    size: 1
+    model: 1
+    position: {x: 130.65178, y: 37.54071, z: 845.6007}
+    yaw: 227.20361
+    width: 0.7304073
+  - id: s025
+    size: 1
+    model: 1
+    position: {x: 128.77809, y: 38.361183, z: 851.2114}
+    yaw: 33.75077
+    width: 0.77725863
+  - id: s026
+    size: 1
+    model: 1
+    position: {x: 127.40296, y: 38.597153, z: 851.1833}
+    yaw: 186.51216
+    width: 0.85682285
+  - id: l011
+    size: 3
+    model: 5
+    position: {x: 70.882614, y: 46.34511, z: 816.8358}
+    yaw: 309.31128
+    width: 2.8025641
+  - id: m015
+    size: 2
+    model: 2
+    position: {x: 68.84364, y: 45.83398, z: 819.9453}
+    yaw: 202.83073
+    width: 1.6695007
+  - id: s027
+    size: 1
+    model: 1
+    position: {x: 72.45625, y: 45.84393, z: 820.3747}
+    yaw: 312.2312
+    width: 0.87716025
+  - id: s028
+    size: 1
+    model: 0
+    position: {x: 65.60935, y: 46.226685, z: 818.33344}
+    yaw: 76.068855
+    width: 0.8071295
+  - id: l012
+    size: 3
+    model: 5
+    position: {x: 64.92021, y: 40.474197, z: 1017.9841}
+    yaw: 269.16058
+    width: 2.4741354
+  - id: m016
+    size: 2
+    model: 2
+    position: {x: 64.52734, y: 40.04413, z: 1012.9204}
+    yaw: 269.69412
+    width: 1.4943509
+  - id: s029
+    size: 1
+    model: 1
+    position: {x: 60.394043, y: 40.825874, z: 1014.94165}
+    yaw: 225.15945
+    width: 0.8643772
+  - id: s030
+    size: 1
+    model: 0
+    position: {x: 61.72272, y: 40.908478, z: 1018.5403}
+    yaw: 92.38274
+    width: 0.74627244
+  - id: s031
+    size: 1
+    model: 1
+    position: {x: 59.37624, y: 40.932716, z: 1019.8217}
+    yaw: 207.39484
+    width: 0.9033954
+  - id: s032
+    size: 1
+    model: 1
+    position: {x: 62.648968, y: 40.898243, z: 1020.3227}
+    yaw: 211.92305
+    width: 0.93681514
+  - id: l013
+    size: 3
+    model: 4
+    position: {x: 112.28074, y: 29.842321, z: 1004.1334}
+    yaw: 178.98727
+    width: 2.628628
+  - id: m017
+    size: 2
+    model: 2
+    position: {x: 115.22764, y: 29.624987, z: 1004.1634}
+    yaw: 346.68655
+    width: 1.6866331
+  - id: m018
+    size: 2
+    model: 3
+    position: {x: 108.258514, y: 30.207743, z: 1002.5143}
+    yaw: 346.97003
+    width: 1.5933127
+  - id: s033
+    size: 1
+    model: 0
+    position: {x: 107.39889, y: 30.137012, z: 1005.81384}
+    yaw: 318.7361
+    width: 0.94967246
+  - id: s034
+    size: 1
+    model: 1
+    position: {x: 110.63738, y: 29.88682, z: 1006.27124}
+    yaw: 117.80845
+    width: 0.805111
+  - id: s035
+    size: 1
+    model: 0
+    position: {x: 108.76221, y: 30.055172, z: 1005.6974}
+    yaw: 250.65498
+    width: 0.76751983
+  - id: s036
+    size: 1
+    model: 0
+    position: {x: 112.07944, y: 29.743727, z: 1006.77216}
+    yaw: 278.02872
+    width: 0.9236781
+  - id: l014
+    size: 3
+    model: 5
+    position: {x: 173.37666, y: 31.068811, z: 896.7305}
+    yaw: 81.5707
+    width: 2.5606015
+  - id: m019
+    size: 2
+    model: 3
+    position: {x: 177.51843, y: 30.706072, z: 894.3195}
+    yaw: 297.80826
+    width: 1.3760804
+  - id: s037
+    size: 1
+    model: 0
+    position: {x: 176.82239, y: 30.811047, z: 898.1543}
+    yaw: 191.21996
+    width: 0.73021144
+  - id: s038
+    size: 1
+    model: 0
+    position: {x: 169.03868, y: 31.894579, z: 893.9127}
+    yaw: 238.78801
+    width: 0.93697274
+  - id: s039
+    size: 1
+    model: 1
+    position: {x: 170.8375, y: 31.36931, z: 897.4603}
+    yaw: 86.34042
+    width: 0.9474454
+  - id: l015
+    size: 3
+    model: 5
+    position: {x: 173.67632, y: 27.894297, z: 789.5664}
+    yaw: 79.45437
+    width: 2.776312
+  - id: m020
+    size: 2
+    model: 2
+    position: {x: 171.02843, y: 28.041142, z: 788.3438}
+    yaw: 269.43304
+    width: 1.3753356
+  - id: m021
+    size: 2
+    model: 3
+    position: {x: 177.75389, y: 27.786463, z: 792.00494}
+    yaw: 225.32494
+    width: 1.5886824
+  - id: s040
+    size: 1
+    model: 0
+    position: {x: 179.08453, y: 28.0487, z: 791.1221}
+    yaw: 117.42662
+    width: 0.8606719
+  - id: s041
+    size: 1
+    model: 0
+    position: {x: 172.03253, y: 27.714718, z: 791.7257}
+    yaw: 326.77277
+    width: 0.7867491
+  - id: s042
+    size: 1
+    model: 1
+    position: {x: 173.30508, y: 27.675714, z: 792.32086}
+    yaw: 337.15646
+    width: 0.7778897
+  - id: l016
+    size: 3
+    model: 5
+    position: {x: 160.62878, y: 31.031569, z: 944.9688}
+    yaw: 260.50714
+    width: 2.4929278
+  - id: m022
+    size: 2
+    model: 3
+    position: {x: 158.76062, y: 31.150723, z: 943.4003}
+    yaw: 327.82007
+    width: 1.5964806
+  - id: s043
+    size: 1
+    model: 0
+    position: {x: 163.31262, y: 31.59987, z: 940.4883}
+    yaw: 204.17207
+    width: 0.7774029
+  - id: s044
+    size: 1
+    model: 1
+    position: {x: 163.47424, y: 30.92301, z: 948.45435}
+    yaw: 108.56732
+    width: 0.71223396
+  - id: s045
+    size: 1
+    model: 1
+    position: {x: 165.37654, y: 31.282196, z: 947.3121}
+    yaw: 158.41315
+    width: 0.8376416
+  - id: l017
+    size: 3
+    model: 4
+    position: {x: -25.455362, y: 52.335876, z: 802.5533}
+    yaw: 326.1941
+    width: 2.7360802
+  - id: m023
+    size: 2
+    model: 2
+    position: {x: -22.840519, y: 52.420597, z: 803.5637}
+    yaw: 252.54794
+    width: 1.4664462
+  - id: m024
+    size: 2
+    model: 3
+    position: {x: -22.016586, y: 51.30255, z: 799.1291}
+    yaw: 196.42238
+    width: 1.3988492
+  - id: s046
+    size: 1
+    model: 0
+    position: {x: -24.723778, y: 51.73333, z: 800.0375}
+    yaw: 264.72504
+    width: 0.7032914
+  - id: s047
+    size: 1
+    model: 1
+    position: {x: -27.528818, y: 53.34922, z: 804.6245}
+    yaw: 1.4146537
+    width: 0.94013846
+  - id: s048
+    size: 1
+    model: 0
+    position: {x: -27.775864, y: 52.405083, z: 801.6866}
+    yaw: 128.77507
+    width: 0.88521886
+  - id: l018
+    size: 3
+    model: 5
+    position: {x: 134.18568, y: 31.301409, z: 917.6715}
+    yaw: 233.83289
+    width: 2.8096318
+  - id: m025
+    size: 2
+    model: 3
+    position: {x: 134.6344, y: 31.248081, z: 920.61163}
+    yaw: 329.61093
+    width: 1.5184722
+  - id: m026
+    size: 2
+    model: 2
+    position: {x: 134.1014, y: 31.38994, z: 915.0133}
+    yaw: 194.75496
+    width: 1.4183491
+  - id: s049
+    size: 1
+    model: 0
+    position: {x: 136.99095, y: 30.78261, z: 919.7807}
+    yaw: 305.6097
+    width: 0.8022222
+  - id: s050
+    size: 1
+    model: 1
+    position: {x: 136.20108, y: 30.942474, z: 913.9696}
+    yaw: 170.44568
+    width: 0.76700175
+  - id: s051
+    size: 1
+    model: 0
+    position: {x: 136.36969, y: 30.971375, z: 915.71796}
+    yaw: 43.319782
+    width: 0.8841733
+  - id: s052
+    size: 1
+    model: 1
+    position: {x: 135.50293, y: 31.088764, z: 923.0593}
+    yaw: 180.08403
+    width: 0.8194901
+  - id: l019
+    size: 3
+    model: 5
+    position: {x: 5.0462923, y: 41.84983, z: 999.5321}
+    yaw: 127.761246
+    width: 2.5103977
+  - id: m027
+    size: 2
+    model: 2
+    position: {x: 5.1386523, y: 42.205925, z: 1002.1648}
+    yaw: 191.36287
+    width: 1.5990188
+  - id: s053
+    size: 1
+    model: 1
+    position: {x: 2.1799753, y: 42.09835, z: 1003.413}
+    yaw: 195.54054
+    width: 0.8998956
+  - id: s054
+    size: 1
+    model: 1
+    position: {x: 5.228994, y: 41.02577, z: 996.3706}
+    yaw: 283.86017
+    width: 0.88509154
+  - id: s055
+    size: 1
+    model: 0
+    position: {x: 2.9033892, y: 40.247368, z: 994.2505}
+    yaw: 116.017746
+    width: 0.8633704
+  - id: l020
+    size: 3
+    model: 5
+    position: {x: 25.824823, y: 41.043404, z: 1026.9237}
+    yaw: 28.576485
+    width: 2.9611561
+  - id: m028
+    size: 2
+    model: 3
+    position: {x: 29.00132, y: 41.053123, z: 1030.7759}
+    yaw: 90.71952
+    width: 1.5601896
+  - id: s056
+    size: 1
+    model: 0
+    position: {x: 23.506231, y: 40.94354, z: 1029.6996}
+    yaw: 87.66005
+    width: 0.7588531
+  - id: s057
+    size: 1
+    model: 0
+    position: {x: 28.380312, y: 41.08354, z: 1028.6694}
+    yaw: 86.89214
+    width: 0.81388545
+  - id: l021
+    size: 3
+    model: 4
+    position: {x: 219.4532, y: 24.496254, z: 815.4018}
+    yaw: 256.76108
+    width: 2.5530047
+  - id: m029
+    size: 2
+    model: 2
+    position: {x: 221.71985, y: 24.18526, z: 819.4932}
+    yaw: 356.1285
+    width: 1.497487
+  - id: s058
+    size: 1
+    model: 1
+    position: {x: 217.29494, y: 24.835186, z: 818.30493}
+    yaw: 161.2671
+    width: 0.8768649
+  - id: s059
+    size: 1
+    model: 1
+    position: {x: 213.88402, y: 25.226545, z: 816.8392}
+    yaw: 282.43118
+    width: 0.84294
+  - id: s060
+    size: 1
+    model: 1
+    position: {x: 224.84064, y: 23.346676, z: 817.1534}
+    yaw: 207.6452
+    width: 0.9348538
+  - id: s061
+    size: 1
+    model: 0
+    position: {x: 220.55713, y: 24.239086, z: 812.38654}
+    yaw: 23.239037
+    width: 0.88383687
+  - id: l022
+    size: 3
+    model: 4
+    position: {x: 146.65327, y: 32.456833, z: 820.03754}
+    yaw: 130.79185
+    width: 2.6734781
+  - id: m030
+    size: 2
+    model: 2
+    position: {x: 149.6661, y: 32.096973, z: 822.1518}
+    yaw: 346.13306
+    width: 1.5719576
+  - id: s062
+    size: 1
+    model: 1
+    position: {x: 147.03526, y: 32.36118, z: 815.79504}
+    yaw: 323.00684
+    width: 0.7075934
+  - id: s063
+    size: 1
+    model: 0
+    position: {x: 145.71404, y: 32.90164, z: 823.0917}
+    yaw: 100.09106
+    width: 0.8457639
+  - id: s064
+    size: 1
+    model: 1
+    position: {x: 150.88026, y: 31.876595, z: 820.9024}
+    yaw: 285.69086
+    width: 0.93234706
+  - id: s065
+    size: 1
+    model: 0
+    position: {x: 147.78123, y: 32.446384, z: 822.49884}
+    yaw: 157.84967
+    width: 0.8413734
+  - id: l023
+    size: 3
+    model: 4
+    position: {x: 258.66257, y: 17.786911, z: 1017.0001}
+    yaw: 298.15698
+    width: 2.430995
+  - id: m031
+    size: 2
+    model: 2
+    position: {x: 257.945, y: 17.750408, z: 1011.0929}
+    yaw: 354.08298
+    width: 1.4786733
+  - id: m032
+    size: 2
+    model: 2
+    position: {x: 257.21432, y: 17.790852, z: 1014.9839}
+    yaw: 105.81558
+    width: 1.6436074
+  - id: s066
+    size: 1
+    model: 0
+    position: {x: 259.69077, y: 17.80566, z: 1019.2435}
+    yaw: 192.52061
+    width: 0.8242611
+  - id: s067
+    size: 1
+    model: 0
+    position: {x: 263.0027, y: 17.714554, z: 1019.10095}
+    yaw: 314.86783
+    width: 0.9329709
+  - id: s068
+    size: 1
+    model: 0
+    position: {x: 260.18918, y: 17.747852, z: 1011.4874}
+    yaw: 288.78427
+    width: 0.76226515
+  - id: l024
+    size: 3
+    model: 4
+    position: {x: 180.69635, y: 28.357735, z: 976.5227}
+    yaw: 87.85903
+    width: 2.8345976
+  - id: m033
+    size: 2
+    model: 3
+    position: {x: 178.32817, y: 27.858501, z: 980.9813}
+    yaw: 359.31073
+    width: 1.4462996
+  - id: m034
+    size: 2
+    model: 2
+    position: {x: 177.52713, y: 27.78442, z: 976.81006}
+    yaw: 57.08903
+    width: 1.5440034
+  - id: s069
+    size: 1
+    model: 1
+    position: {x: 183.2092, y: 28.202747, z: 977.88086}
+    yaw: 25.018469
+    width: 0.9288816
+  - id: s070
+    size: 1
+    model: 1
+    position: {x: 178.58734, y: 28.124409, z: 974.30457}
+    yaw: 337.66232
+    width: 0.7384604
+  - id: s071
+    size: 1
+    model: 0
+    position: {x: 182.332, y: 28.223835, z: 978.9447}
+    yaw: 161.26833
+    width: 0.7945554
+  - id: s072
+    size: 1
+    model: 0
+    position: {x: 177.18837, y: 27.696014, z: 978.65656}
+    yaw: 107.92834
+    width: 0.72205776
+  - id: l025
+    size: 3
+    model: 5
+    position: {x: 0.21040946, y: 48.929787, z: 783.2802}
+    yaw: 162.53151
+    width: 2.5764706
+  - id: m035
+    size: 2
+    model: 3
+    position: {x: -1.2726235, y: 49.205265, z: 785.7735}
+    yaw: 139.56628
+    width: 1.5766889
+  - id: m036
+    size: 2
+    model: 3
+    position: {x: 3.7498775, y: 49.04588, z: 782.3558}
+    yaw: 253.97711
+    width: 1.5861773
+  - id: s073
+    size: 1
+    model: 1
+    position: {x: 0.8025227, y: 49.273445, z: 786.16266}
+    yaw: 247.3887
+    width: 0.7006068
+  - id: s074
+    size: 1
+    model: 1
+    position: {x: 3.1794543, y: 49.220085, z: 786.3522}
+    yaw: 43.442146
+    width: 0.82665455
+  - id: s075
+    size: 1
+    model: 0
+    position: {x: -1.7469609, y: 49.392113, z: 788.02155}
+    yaw: 246.22787
+    width: 0.77719784
+  - id: s076
+    size: 1
+    model: 0
+    position: {x: 1.8906064, y: 49.285126, z: 787.3133}
+    yaw: 127.958046
+    width: 0.8797814
+  - id: l026
+    size: 3
+    model: 5
+    position: {x: 20.698206, y: 51.404198, z: 821.0518}
+    yaw: 191.69594
+    width: 2.5310783
+  - id: m037
+    size: 2
+    model: 3
+    position: {x: 17.914965, y: 51.703056, z: 818.20514}
+    yaw: 82.92728
+    width: 1.5646453
+  - id: s077
+    size: 1
+    model: 1
+    position: {x: 25.917381, y: 50.02564, z: 819.7236}
+    yaw: 45.33742
+    width: 0.8757945
+  - id: s078
+    size: 1
+    model: 1
+    position: {x: 25.654177, y: 50.49966, z: 822.18756}
+    yaw: 131.5808
+    width: 0.7174142
+  - id: l027
+    size: 3
+    model: 4
+    position: {x: 66.65694, y: 41.49118, z: 778.59753}
+    yaw: 306.38272
+    width: 2.827403
+  - id: m038
+    size: 2
+    model: 3
+    position: {x: 67.83496, y: 41.119675, z: 775.9041}
+    yaw: 339.22464
+    width: 1.5810908
+  - id: m039
+    size: 2
+    model: 3
+    position: {x: 70.068054, y: 40.714848, z: 777.8602}
+    yaw: 196.90912
+    width: 1.5485177
+  - id: s079
+    size: 1
+    model: 0
+    position: {x: 69.91867, y: 41.23787, z: 780.90656}
+    yaw: 34.55632
+    width: 0.81614834
+  - id: s080
+    size: 1
+    model: 0
+    position: {x: 68.37456, y: 41.826984, z: 781.8787}
+    yaw: 135.27872
+    width: 0.9091453
+  - id: s081
+    size: 1
+    model: 0
+    position: {x: 66.49664, y: 42.869778, z: 784.36053}
+    yaw: 235.49034
+    width: 0.7524426
+  - id: s082
+    size: 1
+    model: 0
+    position: {x: 63.97331, y: 42.24511, z: 777.54144}
+    yaw: 125.63275
+    width: 0.7158501
+  - id: l028
+    size: 3
+    model: 4
+    position: {x: 201.94556, y: 25.591633, z: 1018.032}
+    yaw: 18.32283
+    width: 2.7650213
+  - id: m040
+    size: 2
+    model: 2
+    position: {x: 207.79327, y: 25.382828, z: 1019.2459}
+    yaw: 228.36441
+    width: 1.5310209
+  - id: s083
+    size: 1
+    model: 0
+    position: {x: 198.7908, y: 25.602362, z: 1021.6859}
+    yaw: 305.02228
+    width: 0.9153914
+  - id: s084
+    size: 1
+    model: 1
+    position: {x: 201.41559, y: 25.604473, z: 1023.8882}
+    yaw: 54.25663
+    width: 0.75690204
+  - id: l029
+    size: 3
+    model: 5
+    position: {x: 231.92296, y: 22.110458, z: 1041.4719}
+    yaw: 50.96604
+    width: 2.7900846
+  - id: m041
+    size: 2
+    model: 2
+    position: {x: 232.7108, y: 22.313698, z: 1036.7223}
+    yaw: 267.11023
+    width: 1.4605955
+  - id: s085
+    size: 1
+    model: 0
+    position: {x: 235.41446, y: 21.833332, z: 1038.3752}
+    yaw: 119.44299
+    width: 0.7818121
+  - id: s086
+    size: 1
+    model: 1
+    position: {x: 227.99011, y: 23.026854, z: 1037.9054}
+    yaw: 90.093285
+    width: 0.72502065
+  - id: s087
+    size: 1
+    model: 1
+    position: {x: 232.36906, y: 22.298203, z: 1038.918}
+    yaw: 37.852825
+    width: 0.8442739
+  - id: s088
+    size: 1
+    model: 1
+    position: {x: 229.01416, y: 22.881828, z: 1038.8514}
+    yaw: 65.49551
+    width: 0.88130677
+  - id: l030
+    size: 3
+    model: 4
+    position: {x: 145.46063, y: 29.363028, z: 975.4895}
+    yaw: 347.8605
+    width: 2.8646364
+  - id: m042
+    size: 2
+    model: 3
+    position: {x: 145.60365, y: 29.389648, z: 978.2809}
+    yaw: 359.54666
+    width: 1.56582
+  - id: m043
+    size: 2
+    model: 3
+    position: {x: 142.56381, y: 29.988714, z: 980.12836}
+    yaw: 247.81093
+    width: 1.5216024
+  - id: s089
+    size: 1
+    model: 0
+    position: {x: 140.35638, y: 30.905392, z: 972.48846}
+    yaw: 113.21564
+    width: 0.82923436
+  - id: s090
+    size: 1
+    model: 0
+    position: {x: 148.06287, y: 28.801275, z: 974.96936}
+    yaw: 158.28792
+    width: 0.7911462
+  - id: s091
+    size: 1
+    model: 0
+    position: {x: 148.6651, y: 28.552225, z: 973.06604}
+    yaw: 120.98488
+    width: 0.8131647
+  - id: s092
+    size: 1
+    model: 1
+    position: {x: 149.85347, y: 28.040577, z: 973.5137}
+    yaw: 130.9168
+    width: 0.7612018
+  - id: l031
+    size: 3
+    model: 4
+    position: {x: 44.754593, y: 40.880093, z: 936.6283}
+    yaw: 123.153244
+    width: 2.4924726
+  - id: m044
+    size: 2
+    model: 3
+    position: {x: 46.926167, y: 41.126602, z: 931.9985}
+    yaw: 80.29272
+    width: 1.5843623
+  - id: m045
+    size: 2
+    model: 2
+    position: {x: 45.270805, y: 40.3981, z: 940.3951}
+    yaw: 247.48734
+    width: 1.6106532
+  - id: s093
+    size: 1
+    model: 1
+    position: {x: 40.604294, y: 40.79679, z: 939.5534}
+    yaw: 250.71504
+    width: 0.9234177
+  - id: s094
+    size: 1
+    model: 0
+    position: {x: 41.25418, y: 41.034122, z: 938.35803}
+    yaw: 85.47574
+    width: 0.81525666
+  - id: s095
+    size: 1
+    model: 1
+    position: {x: 42.682446, y: 41.51396, z: 932.6907}
+    yaw: 27.194155
+    width: 0.703528
+  - id: l032
+    size: 3
+    model: 5
+    position: {x: 68.56155, y: 37.625412, z: 986.73737}
+    yaw: 273.06744
+    width: 2.9224792
+  - id: m046
+    size: 2
+    model: 2
+    position: {x: 62.652267, y: 38.09364, z: 987.034}
+    yaw: 59.341717
+    width: 1.5500847
+  - id: s096
+    size: 1
+    model: 0
+    position: {x: 67.310844, y: 38.114464, z: 988.9635}
+    yaw: 138.47726
+    width: 0.76760316
+  - id: s097
+    size: 1
+    model: 1
+    position: {x: 66.98431, y: 38.093212, z: 990.4928}
+    yaw: 311.59045
+    width: 0.7743169
+  - id: s098
+    size: 1
+    model: 0
+    position: {x: 68.89464, y: 37.85258, z: 989.9857}
+    yaw: 131.71841
+    width: 0.7127143
+  - id: m047
+    size: 2
+    model: 2
+    position: {x: 98.70779, y: 33.31049, z: 983.87366}
+    yaw: 151.8196
+    width: 1.4069736
+  - id: m048
+    size: 2
+    model: 2
+    position: {x: 81.78862, y: 35.38595, z: 997.83185}
+    yaw: 209.63228
+    width: 1.5070902
+  - id: m049
+    size: 2
+    model: 3
+    position: {x: 112.24462, y: 27.539593, z: 1043.4152}
+    yaw: 128.30511
+    width: 1.5564829
+  - id: m050
+    size: 2
+    model: 2
+    position: {x: 213.33398, y: 24.76607, z: 1031.5745}
+    yaw: 109.05788
+    width: 1.5603172
+  - id: m051
+    size: 2
+    model: 2
+    position: {x: 157.93727, y: 30.269342, z: 810.05865}
+    yaw: 202.51543
+    width: 1.368084
+  - id: m052
+    size: 2
+    model: 2
+    position: {x: 32.477715, y: 41.033367, z: 958.7527}
+    yaw: 22.432076
+    width: 1.5767922
+  - id: m053
+    size: 2
+    model: 3
+    position: {x: 79.07816, y: 34.201866, z: 1043.1902}
+    yaw: 180.471
+    width: 1.5957797
+  - id: m054
+    size: 2
+    model: 2
+    position: {x: 85.136604, y: 37.2135, z: 944.6367}
+    yaw: 307.9968
+    width: 1.4762107
+  - id: m055
+    size: 2
+    model: 3
+    position: {x: 200.36877, y: 26.929012, z: 834.41895}
+    yaw: 76.82915
+    width: 1.477805
+  - id: m056
+    size: 2
+    model: 2
+    position: {x: 220.92285, y: 23.266855, z: 793.2793}
+    yaw: 54.346832
+    width: 1.6376827
+  - id: m057
+    size: 2
+    model: 3
+    position: {x: 42.256573, y: 47.869736, z: 885.6158}
+    yaw: 337.86664
+    width: 1.6144212
+  - id: m058
+    size: 2
+    model: 2
+    position: {x: 42.414993, y: 40.716415, z: 1021.96606}
+    yaw: 70.07756
+    width: 1.5639737
+  - id: m059
+    size: 2
+    model: 2
+    position: {x: -143.53423, y: 17.011398, z: 905.36584}
+    yaw: 118.91489
+    width: 1.4042236
+  - id: m060
+    size: 2
+    model: 2
+    position: {x: 104.68029, y: 38.39395, z: 815.82605}
+    yaw: 244.951
+    width: 1.4977682
+  - id: m061
+    size: 2
+    model: 3
+    position: {x: 187.86899, y: 26.389782, z: 995.3887}
+    yaw: 32.47451
+    width: 1.649053
+  - id: m062
+    size: 2
+    model: 3
+    position: {x: 28.533035, y: 48.934826, z: 890.33203}
+    yaw: 160.6166
+    width: 1.5587853
+  - id: m063
+    size: 2
+    model: 2
+    position: {x: 177.59238, y: 26.838402, z: 1010.344}
+    yaw: 209.64145
+    width: 1.6027185
+  - id: m064
+    size: 2
+    model: 2
+    position: {x: 224.24927, y: 24.777443, z: 1002.73114}
+    yaw: 71.48707
+    width: 1.5837786
+  - id: m065
+    size: 2
+    model: 3
+    position: {x: 179.21463, y: 30.799526, z: 876.8538}
+    yaw: 25.592096
+    width: 1.5951161
+  - id: m066
+    size: 2
+    model: 3
+    position: {x: 95.3581, y: 31.084208, z: 1010.3408}
+    yaw: 232.97826
+    width: 1.3897184
+  - id: m067
+    size: 2
+    model: 2
+    position: {x: 100.9233, y: 43.300217, z: 884.97437}
+    yaw: 335.07816
+    width: 1.3909509
+  - id: m068
+    size: 2
+    model: 2
+    position: {x: 103.398026, y: 40.156864, z: 827.918}
+    yaw: 106.15102
+    width: 1.5203542
+  - id: m069
+    size: 2
+    model: 3
+    position: {x: 0.050816298, y: 40.28685, z: 1021.8298}
+    yaw: 5.43648
+    width: 1.3681517
+  - id: m070
+    size: 2
+    model: 2
+    position: {x: 115.12414, y: 35.08606, z: 804.0182}
+    yaw: 193.47171
+    width: 1.37315
+  - id: m071
+    size: 2
+    model: 2
+    position: {x: 267.3573, y: 17.507017, z: 977.19403}
+    yaw: 103.343025
+    width: 1.6317409
+  - id: m072
+    size: 2
+    model: 3
+    position: {x: 174.98495, y: 30.704239, z: 910.5482}
+    yaw: 324.887
+    width: 1.3660362
+  - id: m073
+    size: 2
+    model: 2
+    position: {x: 258.28348, y: 17.766964, z: 855.87256}
+    yaw: 43.25361
+    width: 1.6963028
+  - id: m074
+    size: 2
+    model: 3
+    position: {x: 40.530865, y: 40.640488, z: 994.8521}
+    yaw: 121.95089
+    width: 1.3913249
+  - id: m075
+    size: 2
+    model: 3
+    position: {x: 22.713224, y: 50.461166, z: 805.794}
+    yaw: 141.02727
+    width: 1.699816
+  - id: m076
+    size: 2
+    model: 3
+    position: {x: 79.97156, y: 17.047485, z: 743.0281}
+    yaw: 358.03345
+    width: 1.4181104
+  - id: m077
+    size: 2
+    model: 3
+    position: {x: 171.37268, y: 29.180044, z: 814.4111}
+    yaw: 228.23077
+    width: 1.471325
+  - id: m078
+    size: 2
+    model: 3
+    position: {x: 26.615889, y: 42.31504, z: 1004.2925}
+    yaw: 323.55408
+    width: 1.5563476
+  - id: m079
+    size: 2
+    model: 2
+    position: {x: 149.70573, y: 30.056875, z: 796.0958}
+    yaw: 219.10289
+    width: 1.5364565
+  - id: m080
+    size: 2
+    model: 3
+    position: {x: 128.68748, y: 31.778477, z: 785.7629}
+    yaw: 355.69788
+    width: 1.4819024
+  - id: m081
+    size: 2
+    model: 2
+    position: {x: 264.26126, y: 16.83762, z: 873.31226}
+    yaw: 78.08214
+    width: 1.4898173
+  - id: m082
+    size: 2
+    model: 3
+    position: {x: -117.129135, y: 17.35596, z: 1010.0328}
+    yaw: 240.37247
+    width: 1.55511
+  - id: m083
+    size: 2
+    model: 3
+    position: {x: -29.71629, y: 16.965822, z: 769.01733}
+    yaw: 227.4452
+    width: 1.4165542
+  - id: m084
+    size: 2
+    model: 3
+    position: {x: 225.13538, y: 25.200104, z: 840.83844}
+    yaw: 65.38451
+    width: 1.6673111
+  - id: m085
+    size: 2
+    model: 3
+    position: {x: 183.99211, y: 24.456985, z: 768.73834}
+    yaw: 105.25917
+    width: 1.5429242
+  - id: m086
+    size: 2
+    model: 2
+    position: {x: 241.23334, y: 17.468868, z: 814.93317}
+    yaw: 53.88123
+    width: 1.4076414
+  - id: m087
+    size: 2
+    model: 3
+    position: {x: 19.273417, y: 41.822746, z: 961.8772}
+    yaw: 223.3546
+    width: 1.6127483
+  - id: m088
+    size: 2
+    model: 2
+    position: {x: 129.53386, y: 33.970055, z: 810.67755}
+    yaw: 39.601765
+    width: 1.5137728
+  - id: m089
+    size: 2
+    model: 3
+    position: {x: 87.55192, y: 43.60071, z: 834.29047}
+    yaw: 240.5401
+    width: 1.5502355
+  - id: m090
+    size: 2
+    model: 2
+    position: {x: 255.85852, y: 18.284023, z: 986.29474}
+    yaw: 147.41542
+    width: 1.635911
+  - id: m091
+    size: 2
+    model: 2
+    position: {x: -20.258524, y: 40.28685, z: 1027.2556}
+    yaw: 158.43213
+    width: 1.5221388
+  - id: m092
+    size: 2
+    model: 2
+    position: {x: -24.92975, y: 18.544083, z: 1139.4895}
+    yaw: 260.13925
+    width: 1.3908181
+  - id: m093
+    size: 2
+    model: 2
+    position: {x: -155.32762, y: 16.844336, z: 926.87103}
+    yaw: 177.36818
+    width: 1.4889519
+  - id: m094
+    size: 2
+    model: 3
+    position: {x: 121.53541, y: 29.126856, z: 1024.2518}
+    yaw: 53.96494
+    width: 1.6794869
+  - id: m095
+    size: 2
+    model: 2
+    position: {x: -17.126104, y: 41.351265, z: 1007.64105}
+    yaw: 100.035675
+    width: 1.6321099
+  - id: m096
+    size: 2
+    model: 3
+    position: {x: 136.33643, y: 24.42614, z: 1039.77}
+    yaw: 119.30642
+    width: 1.4016738
+  - id: m097
+    size: 2
+    model: 3
+    position: {x: 71.912506, y: 43.951977, z: 804.6193}
+    yaw: 252.87407
+    width: 1.6370968
+  - id: m098
+    size: 2
+    model: 3
+    position: {x: 187.8638, y: 28.043848, z: 834.47375}
+    yaw: 167.55219
+    width: 1.385451
+  - id: m099
+    size: 2
+    model: 2
+    position: {x: 111.043434, y: 40.455227, z: 852.3976}
+    yaw: 349.27103
+    width: 1.4130124
+  - id: m100
+    size: 2
+    model: 3
+    position: {x: 95.64624, y: 36.120117, z: 780.073}
+    yaw: 96.23427
+    width: 1.6868551
+  - id: m101
+    size: 2
+    model: 3
+    position: {x: 2.2596347, y: 50.14577, z: 802.23944}
+    yaw: 136.75798
+    width: 1.5922176
+  - id: m102
+    size: 2
+    model: 2
+    position: {x: 189.96216, y: 16.846647, z: 745.65015}
+    yaw: 34.12309
+    width: 1.4113787
+  - id: m103
+    size: 2
+    model: 3
+    position: {x: -51.88517, y: 17.093248, z: 1059.4888}
+    yaw: 142.98582
+    width: 1.5366383
+  - id: m104
+    size: 2
+    model: 2
+    position: {x: 62.990738, y: 38.003746, z: 961.3458}
+    yaw: 172.9072
+    width: 1.494639
+  - id: m105
+    size: 2
+    model: 2
+    position: {x: 57.475033, y: 46.20056, z: 799.14417}
+    yaw: 187.2665
+    width: 1.3557373
+  - id: m106
+    size: 2
+    model: 3
+    position: {x: 36.55605, y: 50.347282, z: 805.02234}
+    yaw: 359.60403
+    width: 1.4023857
+  - id: s099
+    size: 1
+    model: 0
+    position: {x: 193.39894, y: 28.31469, z: 863.32666}
+    yaw: 107.80442
+    width: 0.8663659
+  - id: s100
+    size: 1
+    model: 1
+    position: {x: -23.957937, y: 56.671413, z: 816.89386}
+    yaw: 301.75497
+    width: 0.85963625
+  - id: s101
+    size: 1
+    model: 1
+    position: {x: 268.2448, y: 17.268263, z: 929.98553}
+    yaw: 252.84782
+    width: 0.803393
+  - id: s102
+    size: 1
+    model: 0
+    position: {x: 101.317024, y: 42.831738, z: 841.74005}
+    yaw: 186.72089
+    width: 0.92956614
+  - id: s103
+    size: 1
+    model: 1
+    position: {x: 254.05257, y: 21.57726, z: 973.18536}
+    yaw: 159.84422
+    width: 0.8012129
+  - id: s104
+    size: 1
+    model: 1
+    position: {x: 240.11623, y: 21.057125, z: 839.6415}
+    yaw: 95.51076
+    width: 0.731724
+  - id: s105
+    size: 1
+    model: 1
+    position: {x: 117.74339, y: 37.75545, z: 934.2592}
+    yaw: 225.02129
+    width: 0.89623713
+  - id: s106
+    size: 1
+    model: 1
+    position: {x: 200.61522, y: 27.599422, z: 870.56195}
+    yaw: 231.32918
+    width: 0.7123278
+  - id: s107
+    size: 1
+    model: 1
+    position: {x: 119.71992, y: 33.864605, z: 797.67084}
+    yaw: 54.273586
+    width: 0.73676866
+  - id: s108
+    size: 1
+    model: 1
+    position: {x: 100.79724, y: 42.850357, z: 877.15717}
+    yaw: 35.83344
+    width: 0.7689883
+  - id: s109
+    size: 1
+    model: 1
+    position: {x: -33.882133, y: 40.28685, z: 1023.517}
+    yaw: 73.61217
+    width: 0.850876
+  - id: s110
+    size: 1
+    model: 1
+    position: {x: 100.617004, y: 39.0449, z: 932.536}
+    yaw: 4.9325175
+    width: 0.9466325
+  - id: s111
+    size: 1
+    model: 0
+    position: {x: 174.59543, y: 30.288702, z: 945.2889}
+    yaw: 54.534702
+    width: 0.79324126
+  - id: s112
+    size: 1
+    model: 0
+    position: {x: 244.04048, y: 25.58031, z: 949.3596}
+    yaw: 203.77039
+    width: 0.7288232
+  - id: s113
+    size: 1
+    model: 0
+    position: {x: 178.84837, y: 30.143764, z: 845.55676}
+    yaw: 41.7375
+    width: 0.93341756
+  - id: s114
+    size: 1
+    model: 1
+    position: {x: 57.797863, y: 47.024677, z: 887.5009}
+    yaw: 77.905945
+    width: 0.76060534
+  - id: s115
+    size: 1
+    model: 0
+    position: {x: 170.69096, y: 25.399925, z: 1031.3512}
+    yaw: 144.87544
+    width: 0.85670584
+  - id: s116
+    size: 1
+    model: 0
+    position: {x: 180.5938, y: 30.08951, z: 917.97296}
+    yaw: 71.64637
+    width: 0.88950586
+  - id: s117
+    size: 1
+    model: 0
+    position: {x: 94.70416, y: 40.846523, z: 820.98615}
+    yaw: 348.3354
+    width: 0.8865183
+  - id: s118
+    size: 1
+    model: 1
+    position: {x: 260.18973, y: 20.294668, z: 935.7519}
+    yaw: 66.99432
+    width: 0.70087266
+  - id: s119
+    size: 1
+    model: 1
+    position: {x: 256.76108, y: 18.292633, z: 875.8331}
+    yaw: 11.9027815
+    width: 0.8121554
+  - id: s120
+    size: 1
+    model: 1
+    position: {x: 186.18524, y: 26.070683, z: 1021.20667}
+    yaw: 71.802185
+    width: 0.90627086
+  - id: s121
+    size: 1
+    model: 1
+    position: {x: 29.72492, y: 45.32995, z: 907.86304}
+    yaw: 260.84726
+    width: 0.913385
+  - id: s122
+    size: 1
+    model: 1
+    position: {x: 158.6822, y: 28.450657, z: 787.87836}
+    yaw: 101.13693
+    width: 0.9149696
+  - id: s123
+    size: 1
+    model: 1
+    position: {x: 206.85138, y: 25.278397, z: 813.88403}
+    yaw: 297.3622
+    width: 0.78263456
+  - id: s124
+    size: 1
+    model: 1
+    position: {x: 221.76471, y: 26.163677, z: 945.6404}
+    yaw: 121.077446
+    width: 0.8276603
+  - id: s125
+    size: 1
+    model: 1
+    position: {x: -81.7498, y: 17.342281, z: 1040.9055}
+    yaw: 152.83838
+    width: 0.85826814
+  - id: s126
+    size: 1
+    model: 0
+    position: {x: 101.91676, y: 32.159374, z: 991.8637}
+    yaw: 277.025
+    width: 0.90420914
+  - id: s127
+    size: 1
+    model: 1
+    position: {x: -36.232937, y: 17.744179, z: 1064.022}
+    yaw: 222.10794
+    width: 0.90942055
+  - id: s128
+    size: 1
+    model: 0
+    position: {x: 29.92802, y: 41.313835, z: 967.28094}
+    yaw: 4.153151
+    width: 0.8142123
+  - id: s129
+    size: 1
+    model: 0
+    position: {x: 11.198204, y: 48.786625, z: 780.9928}
+    yaw: 345.0866
+    width: 0.8957665
+  - id: s130
+    size: 1
+    model: 0
+    position: {x: 108.82784, y: 34.44821, z: 780.1156}
+    yaw: 344.66174
+    width: 0.7863718
+  - id: s131
+    size: 1
+    model: 1
+    position: {x: 217.02185, y: 21.24526, z: 781.2586}
+    yaw: 207.32242
+    width: 0.93597436
+  - id: s132
+    size: 1
+    model: 1
+    position: {x: 244.29526, y: 24.320545, z: 900.5546}
+    yaw: 134.7385
+    width: 0.7472211
+  - id: s133
+    size: 1
+    model: 0
+    position: {x: 144.02402, y: 35.43847, z: 845.3068}
+    yaw: 190.81677
+    width: 0.78799456
+  - id: s134
+    size: 1
+    model: 1
+    position: {x: 105.3682, y: 38.27217, z: 939.0032}
+    yaw: 56.61255
+    width: 0.9109882
+  - id: s135
+    size: 1
+    model: 1
+    position: {x: 248.77026, y: 19.144869, z: 1001.85834}
+    yaw: 34.04062
+    width: 0.83566666
+  - id: s136
+    size: 1
+    model: 1
+    position: {x: 199.6739, y: 17.910513, z: 751.91174}
+    yaw: 48.209324
+    width: 0.71125466
+  - id: s137
+    size: 1
+    model: 0
+    position: {x: 252.49971, y: 23.595657, z: 962.9325}
+    yaw: 337.0983
+    width: 0.8217399
+  - id: s138
+    size: 1
+    model: 0
+    position: {x: 177.9091, y: 30.10844, z: 933.63617}
+    yaw: 21.271263
+    width: 0.9064878
+  - id: s139
+    size: 1
+    model: 0
+    position: {x: 249.71353, y: 21.010372, z: 879.7381}
+    yaw: 223.44672
+    width: 0.7240479
+  - id: s140
+    size: 1
+    model: 0
+    position: {x: 43.4674, y: 40.855244, z: 1041.0684}
+    yaw: 3.3265939
+    width: 0.93839735
+  - id: s141
+    size: 1
+    model: 0
+    position: {x: 171.74742, y: 28.60252, z: 807.3459}
+    yaw: 197.01408
+    width: 0.72039616
+  - id: s142
+    size: 1
+    model: 1
+    position: {x: 250.19951, y: 20.40475, z: 871.6828}
+    yaw: 171.08324
+    width: 0.78033805
+  - id: s143
+    size: 1
+    model: 0
+    position: {x: 220.64362, y: 25.535728, z: 982.2389}
+    yaw: 301.41565
+    width: 0.91968334
+  - id: s144
+    size: 1
+    model: 0
+    position: {x: -50.485603, y: 16.72111, z: 780.6803}
+    yaw: 3.1564732
+    width: 0.72782606
+  - id: s145
+    size: 1
+    model: 0
+    position: {x: 117.13049, y: 35.991184, z: 814.0202}
+    yaw: 89.55391
+    width: 0.73076516
+  - id: s146
+    size: 1
+    model: 1
+    position: {x: 231.77013, y: 24.840012, z: 988.55444}
+    yaw: 86.900024
+    width: 0.7892646
+  - id: s147
+    size: 1
+    model: 0
+    position: {x: 142.15675, y: 31.957722, z: 802.5565}
+    yaw: 109.9738
+    width: 0.76344055
+  - id: s148
+    size: 1
+    model: 0
+    position: {x: 258.60736, y: 17.57433, z: 1042.4966}
+    yaw: 251.72536
+    width: 0.9245989
+  - id: s149
+    size: 1
+    model: 1
+    position: {x: -28.550167, y: 18.272152, z: 1124.081}
+    yaw: 112.78715
+    width: 0.8262
+  - id: s150
+    size: 1
+    model: 1
+    position: {x: 266.82404, y: 16.798916, z: 905.77386}
+    yaw: 196.6894
+    width: 0.87410486
+  - id: s151
+    size: 1
+    model: 1
+    position: {x: 126.98969, y: 37.480316, z: 868.7327}
+    yaw: 189.17291
+    width: 0.8795687
+  - id: s152
+    size: 1
+    model: 1
+    position: {x: 189.9485, y: 29.240807, z: 895.81714}
+    yaw: 8.305343
+    width: 0.77058506
+  - id: s153
+    size: 1
+    model: 0
+    position: {x: 129.98628, y: 17.730503, z: 744.82684}
+    yaw: 273.74747
+    width: 0.9011247
+  - id: s154
+    size: 1
+    model: 1
+    position: {x: 158.52794, y: 31.595964, z: 827.4805}
+    yaw: 117.966354
+    width: 0.88414735
+  - id: s155
+    size: 1
+    model: 1
+    position: {x: 78.03795, y: 36.593216, z: 952.08234}
+    yaw: 121.22541
+    width: 0.9021472
+  - id: s156
+    size: 1
+    model: 1
+    position: {x: 177.20781, y: 23.862194, z: 764.71875}
+    yaw: 268.50098
+    width: 0.84924287
+  - id: s157
+    size: 1
+    model: 0
+    position: {x: 173.90953, y: 31.655539, z: 870.0474}
+    yaw: 345.83743
+    width: 0.7639042
+  - id: s158
+    size: 1
+    model: 1
+    position: {x: 123.013695, y: 35.490562, z: 913.1252}
+    yaw: 123.01133
+    width: 0.917383
+  - id: s159
+    size: 1
+    model: 0
+    position: {x: 30.844473, y: 51.088554, z: 828.16956}
+    yaw: 224.57698
+    width: 0.74566185
+  - id: s160
+    size: 1
+    model: 0
+    position: {x: 232.89095, y: 23.613983, z: 1003.1113}
+    yaw: 116.06437
+    width: 0.7781713
+  - id: s161
+    size: 1
+    model: 1
+    position: {x: 185.95863, y: 20.634657, z: 1043.0674}
+    yaw: 243.1115
+    width: 0.7754123
+  - id: s162
+    size: 1
+    model: 1
+    position: {x: 183.91208, y: 25.122955, z: 1031.2097}
+    yaw: 206.10075
+    width: 0.78421336
+  - id: s163
+    size: 1
+    model: 1
+    position: {x: 112.99597, y: 40.27475, z: 842.7369}
+    yaw: 228.0747
+    width: 0.71508026
+  - id: s164
+    size: 1
+    model: 0
+    position: {x: 101.60506, y: 34.103653, z: 955.17645}
+    yaw: 157.69495
+    width: 0.74539536
+  - id: s165
+    size: 1
+    model: 1
+    position: {x: 231.67319, y: 26.663256, z: 909.1056}
+    yaw: 311.60776
+    width: 0.8663643
+  - id: s166
+    size: 1
+    model: 0
+    position: {x: 88.82245, y: 34.17626, z: 1004.89984}
+    yaw: 261.45172
+    width: 0.9074445
+  - id: s167
+    size: 1
+    model: 0
+    position: {x: 157.66429, y: 32.37968, z: 935.31775}
+    yaw: 134.1419
+    width: 0.91950834
+  - id: s168
+    size: 1
+    model: 0
+    position: {x: 172.44919, y: 26.367414, z: 1015.65424}
+    yaw: 147.63211
+    width: 0.8167192
+  - id: s169
+    size: 1
+    model: 0
+    position: {x: 234.87813, y: 26.052677, z: 898.38007}
+    yaw: 318.17322
+    width: 0.8024632
+  - id: s170
+    size: 1
+    model: 0
+    position: {x: 12.736955, y: 51.247993, z: 811.1604}
+    yaw: 34.90447
+    width: 0.74578214
+  - id: s171
+    size: 1
+    model: 0
+    position: {x: -52.14157, y: 40.298264, z: 1014.3952}
+    yaw: 41.11588
+    width: 0.8040465
+  - id: s172
+    size: 1
+    model: 1
+    position: {x: 152.23743, y: 33.088043, z: 896.3048}
+    yaw: 124.76957
+    width: 0.7406431
+  - id: s173
+    size: 1
+    model: 1
+    position: {x: 185.89014, y: 29.508814, z: 860.50244}
+    yaw: 101.72416
+    width: 0.7145166
+  - id: s174
+    size: 1
+    model: 0
+    position: {x: 200.24348, y: 27.510273, z: 907.8469}
+    yaw: 38.928875
+    width: 0.85342366
+  - id: s175
+    size: 1
+    model: 1
+    position: {x: 94.32981, y: 37.747467, z: 791.1088}
+    yaw: 84.749756
+    width: 0.8441283
+  - id: s176
+    size: 1
+    model: 0
+    position: {x: 47.097572, y: 54.2979, z: 860.71014}
+    yaw: 359.7655
+    width: 0.84818715
+  - id: s177
+    size: 1
+    model: 0
+    position: {x: 222.00262, y: 25.254217, z: 856.2477}
+    yaw: 153.72571
+    width: 0.8142851
+  - id: s178
+    size: 1
+    model: 0
+    position: {x: 189.7275, y: 29.277517, z: 904.03143}
+    yaw: 251.01474
+    width: 0.8243119
+  - id: s179
+    size: 1
+    model: 0
+    position: {x: 211.27484, y: 26.00881, z: 856.86224}
+    yaw: 138.03957
+    width: 0.78067696
+  - id: s180
+    size: 1
+    model: 1
+    position: {x: -157.49323, y: 16.734852, z: 946.54114}
+    yaw: 5.0111794
+    width: 0.9401231
+  - id: s181
+    size: 1
+    model: 1
+    position: {x: 268.55038, y: 18.01186, z: 953.603}
+    yaw: 203.12161
+    width: 0.7645623
+  - id: s182
+    size: 1
+    model: 1
+    position: {x: 17.902193, y: 48.70892, z: 784.6047}
+    yaw: 220.66003
+    width: 0.8787328
+  - id: s183
+    size: 1
+    model: 1
+    position: {x: 214.74185, y: 26.798866, z: 922.0316}
+    yaw: 137.99664
+    width: 0.71025586
+  - id: s184
+    size: 1
+    model: 0
+    position: {x: 265.8967, y: 18.863724, z: 964.29626}
+    yaw: 210.63332
+    width: 0.93814015
+  - id: s185
+    size: 1
+    model: 1
+    position: {x: -18.612492, y: 40.28685, z: 1017.75616}
+    yaw: 194.99817
+    width: 0.8885729
+  - id: s186
+    size: 1
+    model: 1
+    position: {x: 234.5285, y: 23.544798, z: 850.13763}
+    yaw: 184.51103
+    width: 0.7481057
+  - id: s187
+    size: 1
+    model: 0
+    position: {x: 52.121513, y: 40.316063, z: 1042.3834}
+    yaw: 98.83696
+    width: 0.8057644
+  - id: s188
+    size: 1
+    model: 0
+    position: {x: -1.1831124, y: 61.19185, z: 837.133}
+    yaw: 217.61359
+    width: 0.7800552
+  - id: s189
+    size: 1
+    model: 1
+    position: {x: 179.61818, y: 21.136297, z: 758.1164}
+    yaw: 32.33991
+    width: 0.7700705
+  - id: s190
+    size: 1
+    model: 0
+    position: {x: 93.96903, y: 38.76516, z: 800.8157}
+    yaw: 165.22157
+    width: 0.83827686
+  - id: s191
+    size: 1
+    model: 0
+    position: {x: 150.03966, y: 30.997671, z: 933.7663}
+    yaw: 167.55167
+    width: 0.70384926
+  - id: s192
+    size: 1
+    model: 0
+    position: {x: 94.17179, y: 35.64183, z: 951.76227}
+    yaw: 28.049646
+    width: 0.81737024
+  - id: s193
+    size: 1
+    model: 0
+    position: {x: 107.87884, y: 32.11956, z: 986.5149}
+    yaw: 170.11676
+    width: 0.8553027
+  - id: s194
+    size: 1
+    model: 0
+    position: {x: 210.5273, y: 26.020882, z: 875.0044}
+    yaw: 243.21405
+    width: 0.7789417
+  - id: s195
+    size: 1
+    model: 0
+    position: {x: 262.3757, y: 20.003422, z: 945.8978}
+    yaw: 261.60593
+    width: 0.72275203
+  - id: s196
+    size: 1
+    model: 1
+    position: {x: 188.62984, y: 28.506464, z: 842.9346}
+    yaw: 242.5334
+    width: 0.9173484
+  - id: s197
+    size: 1
+    model: 1
+    position: {x: -9.608958, y: 40.467392, z: 1014.1199}
+    yaw: 293.05377
+    width: 0.7642865
+  - id: s198
+    size: 1
+    model: 1
+    position: {x: 142.8989, y: 25.459301, z: 1022.4577}
+    yaw: 209.8854
+    width: 0.8594755
+  - id: s199
+    size: 1
+    model: 1
+    position: {x: 242.3394, y: 25.38837, z: 961.4095}
+    yaw: 85.54983
+    width: 0.71087974
+  - id: s200
+    size: 1
+    model: 1
+    position: {x: -60.031193, y: 17.328953, z: 1055.1365}
+    yaw: 118.9967
+    width: 0.75464565
+  - id: s201
+    size: 1
+    model: 1
+    position: {x: 166.97224, y: 31.480679, z: 923.6924}
+    yaw: 107.1934
+    width: 0.8599527
+  - id: s202
+    size: 1
+    model: 0
+    position: {x: 181.84615, y: 29.846468, z: 926.93445}
+    yaw: 123.179184
+    width: 0.72181207
+  - id: s203
+    size: 1
+    model: 0
+    position: {x: 134.93323, y: 27.12141, z: 1017.6859}
+    yaw: 224.35254
+    width: 0.73487085
+  - id: s204
+    size: 1
+    model: 1
+    position: {x: 245.51816, y: 17.645473, z: 828.11383}
+    yaw: 297.93887
+    width: 0.7665283
+  - id: s205
+    size: 1
+    model: 0
+    position: {x: 90.47667, y: 34.249794, z: 987.8105}
+    yaw: 207.03502
+    width: 0.84078467
+  - id: s206
+    size: 1
+    model: 1
+    position: {x: 21.115059, y: 40.58595, z: 950.686}
+    yaw: 220.34926
+    width: 0.8558218
+  - id: s207
+    size: 1
+    model: 0
+    position: {x: 89.67106, y: 32.41451, z: 1041.1879}
+    yaw: 120.99557
+    width: 0.7511337
+  - id: s208
+    size: 1
+    model: 0
+    position: {x: 83.91905, y: 44.771603, z: 827.0481}
+    yaw: 25.845734
+    width: 0.88970923

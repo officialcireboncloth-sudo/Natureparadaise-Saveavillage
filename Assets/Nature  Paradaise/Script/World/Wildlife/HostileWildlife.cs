@@ -306,8 +306,8 @@ public sealed class HostileWildlife : MonoBehaviour
         int level = debugLevel > 0 ? debugLevel : Quarry.LevelAt(at, Unit(h, 20));
         a.scale *= Quarry.SizeOf(level);
         a.root.localScale = Vector3.one * a.scale;
-        if (species == Species.Boar) a.quarry.Begin("Babi Hutan", level, 48f, length, height, 2, 1, 1);
-        else a.quarry.Begin("Buaya", level, 95f, length, height, 1, 2, 1);
+        if (species == Species.Boar) a.quarry.Begin("Babi Hutan", level, 42f, length, height, 2, 1, 1);
+        else a.quarry.Begin("Buaya", level, 44f, length, height, 1, 2, 1);
         Place(a);
         return a;
     }

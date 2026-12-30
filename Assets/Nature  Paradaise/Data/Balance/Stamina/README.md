@@ -4,7 +4,7 @@ Sumber: daftar kegiatan dan keputusan berry dari pengguna pada 14 Oktober 2026.
 
 ## File yang diedit
 
-- StaminaActions.csv: 20 kegiatan. `quantity` adalah jumlah kegiatan/jam game; `stamina_delta` adalah TOTAL pengurangan untuk jumlah tersebut. Nilai negatif berarti stamina berkurang. Contoh mencangkul: quantity=9, stamina_delta=-2. Mengubah nilai ke -4 berarti sembilan kegiatan mengurangi empat stamina. Jangan membaca -2 sebagai biaya per satu kegiatan.
+- StaminaActions.csv: 23 kegiatan. `quantity` adalah jumlah kegiatan/jam game; `stamina_delta` adalah TOTAL pengurangan untuk jumlah tersebut. Nilai negatif berarti stamina berkurang. Contoh mencangkul: quantity=9, stamina_delta=-2. Mengubah nilai ke -4 berarti sembilan kegiatan mengurangi empat stamina. Jangan membaca -2 sebagai biaya per satu kegiatan.
 - StaminaLevels.csv: kapasitas maksimum empat tingkatan: 50, 75, 100, 150. Kolom `skill_requirement` kosong karena ambang skill belum diberikan; kosong bukan nol atau otomatis unlock.
 - StaminaBerry.csv: satu berry menaikkan kapasitas maksimum secara permanen ke tingkat berikutnya, tanpa menunggu skill. `tiers_per_berry=1`. Berry bukan makanan pemulih stamina biasa. `current_stamina_refill` belum diisi karena efek pengisian stamina saat ini belum ditentukan. `consume_at_max_tier=FALSE` adalah default agar buah tidak terbuang pada tingkat terakhir.
 - StaminaBerrySources.csv: empat sumber yang diminta: pickup desa, supermarket, reward kebun dan reward desa. Semua memakai item_id yang sama; posisi, harga, jumlah dan syarat reward belum diberikan. Kolom kosong adalah slot data yang belum diisi, bukan nilai gratis/tanpa syarat.
@@ -12,6 +12,8 @@ Sumber: daftar kegiatan dan keputusan berry dari pengguna pada 14 Oktober 2026.
 ## Aturan pembacaan
 
 Berlari: -5 untuk satu jam game berlari aktif; jangan mengurangi ketika player diam. Untuk aksi berkelompok, pertahankan totalnya; jika runtime membagi per aksi, gunakan float atau akumulator, bukan pembulatan integer (contoh mencangkul -2/9). Jumlah aksi dalam satu ayunan/AOE dan pembebanan per hit versus per resource belum diubah pada runtime.
+
+Batu Pulau C memakai biaya PER PUKULAN (hit_wild_rock_small/medium/large). Jumlah pukulan per level palu ada di ToolProgression.RockHits: kecil 4/3/2/2/1, sedang -/-/6/4/3, besar hanya Lv.5: 8.
 
 Memancing memiliki biaya cast terpisah dari hasil: cast -2, lalu berhasil -2 ATAU tidak berhasil -1. Jangan menerapkan kedua biaya hasil pada sesi yang sama.
 

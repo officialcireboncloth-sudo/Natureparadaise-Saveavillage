@@ -4,6 +4,9 @@ chop_large_tree,Menebang pohon besar,1,tree,-4,Kategori ukuran pohon besar.
 chop_small_tree,Menebang pohon kecil,1,tree,-2,Kategori ukuran pohon kecil.
 break_large_rock,Menghancurkan batu besar,1,rock,-3,Kategori ukuran batu besar.
 break_small_rock,Menghancurkan batu kecil,1,rock,-1,Kategori ukuran batu kecil.
+hit_wild_rock_small,Memukul batu kecil Pulau C,1,hit,-0.5,Per pukulan; jumlah pukulan mengikuti level palu.
+hit_wild_rock_medium,Memukul batu sedang Pulau C,1,hit,-0.75,Per pukulan; butuh palu Lv.3.
+hit_wild_rock_large,Memukul batu besar Pulau C,1,hit,-1,Per pukulan; butuh palu Lv.5.
 hoe,Mencangkul,9,action,-2,Berlaku di ladang maupun tambang.
 plant,Menanam,9,action,-2,Total biaya untuk sembilan kegiatan.
 water,Menyiram,9,action,-3,Total biaya untuk sembilan kegiatan.

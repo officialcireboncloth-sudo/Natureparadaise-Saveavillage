@@ -97,6 +97,7 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         bool occupied=(gathering!=null && gathering.IsCarrying) || (animalCarry!=null && animalCarry.HasAnimal) ||
             (placement!=null && placement.HeldItem!=null) || (movement!=null && (movement.IsCarrying || movement.IsRiding));
         if(occupied || rightHand==null)desired=null;
+        PoseDizzyBody();
         Show(desired);
         if(visual==null || shown==null)return;
         // World-unit offsets and compensated scale prevent oversized tools on a scaled humanoid skeleton.
@@ -104,6 +105,7 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         Vector3 target=Time.time<=actionUntil && actionTool==shown.tool?actionTarget:transform.position+transform.forward*2f;
         if(shown.tool==PlayerToolType.Hoe && Time.time>actionUntil)target.y=transform.position.y;
         PoseTool(visual.transform,shown,usingTool,target);
+        PoseRebound(visual.transform,shown);
     }
     void EnsureGripPoint()
     {

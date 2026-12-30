@@ -16,7 +16,7 @@ MonoBehaviour:
   itemName: Tombak
   icon: {fileID: 21300000, guid: ea138bc45720f35459995ed485798aed, type: 3}
   inventoryIllustration: {fileID: 0}
-  inventoryDescription: "Ketuk untuk menusuk, tahan lalu lepas untuk melempar. Satu tombak habis tiap lemparan, tapi bisa dipungut lagi. Tas memuat paling banyak 30."
+  inventoryDescription: "Ketuk untuk menusuk, tahan lalu lepas untuk melempar. Paling sakit, tapi berat: lepas sebelum tangan goyah. Satu tombak habis tiap lemparan, tapi bisa dipungut lagi. Tas memuat paling banyak 30."
   buyPrice: 60
   sellPrice: 0
   sellPricesByStars: 

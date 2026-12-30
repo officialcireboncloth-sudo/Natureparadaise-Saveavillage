@@ -8,7 +8,7 @@ using UnityEngine;
 /// Orkestrator interaksi resource di depan player: mencabut weed, menyabit rumput,
 /// memukul batu, menebang pohon, membawa hasil, dan memakai stamina/tool level.
 /// </summary>
-public sealed class PlayerGatheringTool : MonoBehaviour
+public sealed partial class PlayerGatheringTool : MonoBehaviour
 {
     [Header("Target")]
     [SerializeField, Min(0.5f)] float interactionRange = 2.5f;
@@ -238,10 +238,10 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         string prompt = null;
         if (hotbar.SelectedTool == PlayerToolType.Hammer && target.CanHammer)
         {
-            string rockLabel = target.RockSize == GatherableRockSize.Unspecified ? "Batu" : $"Batu {target.RockSize}";
+            string rockLabel = target.Sized ? ToolProgression.RockName(target.RockSize) : "Batu";
             prompt = HammerLevel < target.MinimumHammerLevel
-                ? "Level Hammer belum cukup"
-                : $"{pullOrStoreKey}: Pecahkan {rockLabel}\n<size=17>{target.HammerHitsRemaining(HammerLevel)} pukulan lagi</size>";
+                ? $"{rockLabel}\n<size=17>Butuh Palu Lv.{target.MinimumHammerLevel} (palumu Lv.{HammerLevel})</size>"
+                : $"{pullOrStoreKey}: Pecahkan {rockLabel}\n<size=17>{target.HammerHitsRemaining(HammerLevel)} pukulan lagi · stamina {target.StaminaCostPerHit(HammerLevel):0.##} per pukulan</size>";
         }
         else if (hotbar.SelectedTool == PlayerToolType.Sickle && target.CanSickle)
             prompt = "F: Sabit";
@@ -250,7 +250,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         else if (target.CanSickle)
             prompt = "Butuh Sickle";
         else if (target.CanHammer)
-            prompt = "Butuh Hammer";
+            prompt = target.Sized ? $"{ToolProgression.RockName(target.RockSize)}\n<size=17>Butuh Palu Lv.{target.MinimumHammerLevel}</size>" : "Butuh Palu";
 
         if (prompt != null)
         {
@@ -346,12 +346,14 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         var pending=RequestedGatherable();
         if (pending == null || !pending.CanHammer)
         {
-            SaveLoadFeedback.Instance?.ShowMessage("Tidak ada batu di depan");
+            if (treeTarget != null && treeTarget.IsAvailable)
+                StrikeInVain(PlayerToolType.Hammer, treeTarget, "Aduh! Pohon ditebang pakai Kapak, bukan Palu.");
+            else SaveLoadFeedback.Instance?.ShowMessage("Tidak ada batu di depan");
             return;
         }
         if (HammerLevel < pending.MinimumHammerLevel)
         {
-            SaveLoadFeedback.Instance?.ShowMessage("Level Hammer belum cukup");
+            StrikeInVain(PlayerToolType.Hammer, pending, $"Aduh! Butuh Palu Lv.{pending.MinimumHammerLevel}. Tingkatkan palu di Pandai Besi.");
             return;
         }
         PlayerToolApproach.For(this).Begin(this,()=>pending.GetInteractionPoint(transform.position+Vector3.up*.6f),.8f,()=>HammerReached(pending),()=>pending!=null&&pending.isActiveAndEnabled&&pending.CanHammer,pending.transform);
@@ -372,12 +374,18 @@ public sealed class PlayerGatheringTool : MonoBehaviour
         if(WorldInteractionPrompt.TryGetDisplayedAnchor(this,out var anchor))treeTarget=anchor.GetComponent<WorldTree>();else RefreshTarget();
         if (treeTarget == null)
         {
+            var rock = anchor != null ? anchor.GetComponent<WorldGatherable>() : target;
+            if (rock != null && rock.CanHammer)
+            {
+                StrikeInVain(PlayerToolType.Axe, rock, "Aduh! Batu dipecah pakai Palu, bukan Kapak.");
+                return;
+            }
             SaveLoadFeedback.Instance?.ShowMessage("Tidak ada pohon di depan");
             return;
         }
         if (AxeLevel < treeTarget.MinimumAxeLevel)
         {
-            SaveLoadFeedback.Instance?.ShowMessage("Level Axe belum cukup");
+            StrikeInVain(PlayerToolType.Axe, treeTarget, $"Aduh! Butuh Kapak Lv.{treeTarget.MinimumAxeLevel}. Tingkatkan kapak di Pandai Besi.");
             return;
         }
         if (!treeTarget.GrownEnoughToChop)
@@ -521,6 +529,7 @@ public sealed class PlayerGatheringTool : MonoBehaviour
     {
         GetComponent<PlayerToolApproach>()?.Cancel(this);
         StopAllCoroutines();
+        StopDizzy();
         RestoreAxeAnimator();
         if(sickleSweep!=null)sickleSweep.Cancel();
         movement?.ReleaseMovementLock(this);

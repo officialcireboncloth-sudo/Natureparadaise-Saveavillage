@@ -40,6 +40,7 @@ public class Inventory : MonoBehaviour
     public int BackpackLevel => backpackLevel;
     public bool HasStarterPitchfork { get; private set; }
     public bool HasStarterMilker { get; private set; }
+    public bool HasHuntingKit { get; private set; }
     /// <summary>Capacity used to validate an incoming save without resizing the live inventory.</summary>
     public int CapacityAtBackpackLevel(int level) => BagSlotsAtLevel(level)+HotbarSlotCount;
 
@@ -86,6 +87,7 @@ public class Inventory : MonoBehaviour
         GrantStartingHotbarIfEmpty();
         RestoreStarterPitchfork(HasStarterPitchfork);
         RestoreStarterMilker(HasStarterMilker);
+        RestoreHuntingKit(HasHuntingKit);
         OnInventoryChanged?.Invoke();
     }
 
@@ -120,6 +122,33 @@ public class Inventory : MonoBehaviour
             if (entry != null && entry.item == item && entry.count > 0) { HasStarterMilker = true; return; }
         HasStarterMilker = true;
         if (!Add(item, 1)) HasStarterMilker = false;
+    }
+
+    /// <summary>Bow with arrows, slingshot with pebbles and spears, once for new and old saves alike. What does not fit
+    /// into a full bag is given the next time the game is loaded.</summary>
+    public void RestoreHuntingKit(bool alreadyGranted)
+    {
+        HasHuntingKit = alreadyGranted;
+        if (alreadyGranted || GetComponent<PlayerController>() == null) return;
+        HuntingItems hunting = HuntingItems.Load();
+        if (hunting == null) return;
+        // Set before Add publishes inventory events.
+        HasHuntingKit = true;
+        bool all = true;
+        void Give(ItemSO item, int amount)
+        {
+            if (item == null) return;
+            int missing = amount - GetCount(item);
+            foreach (var entry in ToolStorageService.Entries) if (entry != null && entry.item == item) missing -= entry.count;
+            foreach (var entry in HouseStorageService.Entries) if (entry != null && entry.item == item) missing -= entry.count;
+            if (missing > 0 && (!CanAdd(item, missing) || !Add(item, missing))) all = false;
+        }
+        Give(Resources.Load<ItemSO>("Items/Tools/Bow Tool"), 1);
+        Give(Resources.Load<ItemSO>("Items/Tools/Slingshot Tool"), 1);
+        Give(hunting.spear, 10);
+        Give(hunting.arrow, 30);
+        Give(hunting.stone, 20);
+        HasHuntingKit = all;
     }
 
     /// <summary>

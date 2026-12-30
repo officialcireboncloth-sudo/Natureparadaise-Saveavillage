@@ -373,6 +373,111 @@ internal static class PlayHuntTest
             }
         }
 
+        if (what.Contains("mental"))
+        {
+            // Blows in vain: too weak, wrong tool. The tool must reach the forehead, birds must come and go, nothing may break.
+            AmbientWildlife.DebugCalm = true;
+            var tool = player.GetComponent<PlayerGatheringTool>();
+            var hands = player.GetComponent<PlayerHeldTools>();
+            status.SetToolLevel(PlayerToolType.Hammer, 1);
+            WorldGatherable Rock(GatherableRockSize size) { foreach (WorldGatherable g in WorldGatherable.Active) if (g.Sized && g.RockSize == size && g.IsAvailable) return g; return null; }
+            WorldGatherable large = Rock(GatherableRockSize.Large), small = Rock(GatherableRockSize.Small);
+            WorldTree tree = null;
+            float nearest = float.MaxValue;
+            foreach (WorldTree candidate in WorldTree.Active)
+            {
+                float far = (candidate.transform.position - small.transform.position).magnitude;
+                if (candidate.IsAvailable && candidate.GrownEnoughToChop && far < nearest) { nearest = far; tree = candidate; }
+            }
+            foreach (var (name, kind, thing) in new (string, PlayerToolType, Component)[] { ("palu_batu", PlayerToolType.Hammer, large), ("palu_pohon", PlayerToolType.Hammer, tree), ("kapak_batu", PlayerToolType.Axe, small) })
+            {
+                Vector3 at = thing is WorldGatherable g ? g.GetInteractionPoint(thing.transform.position + new Vector3(0f, .5f, -6f)) : thing.GetComponent<Collider>().ClosestPoint(thing.transform.position + new Vector3(0f, .6f, -6f));
+                Put(Ground(at.x, at.z - .6f), 0f);
+                hotbar.SelectTool(kind);
+                yield return .5f;
+                int Left() => thing is WorldGatherable r ? r.Durability : ((WorldTree)thing).Durability;
+                int before = Left();
+                float stamina = status.Stamina, start = Time.time;
+                tool.SendMessage(kind == PlayerToolType.Hammer ? "UseHammer" : "UseAxe");
+                for (float t = 0f; t < 3f && !tool.IsDizzy; t += .02f) yield return .02f;
+                bool began = tool.IsDizzy;
+                float from = Time.time, strike = kind == PlayerToolType.Hammer ? .68f : .42f;
+                foreach (var (shot, when) in new[] { ("a", strike + .1f), ("b", strike + PlayerHeldTools.ReboundFlight + .03f), ("c", strike + 1.3f), ("d", strike + 2f) })
+                {
+                    while (Time.time < from + when) yield return .001f;
+                    Photo($"mental_{name}_{shot}");
+                }
+                bool birds = DizzyBirds.Visible, locked = player.GetComponent<PlayerController>().IsMovementLocked;
+                for (float t = 0f; t < 4f && tool.IsDizzy; t += .05f) yield return .05f;
+                Log($"{name}: mental {began}, jarak ke dahi {hands.ReboundGap:0.00} m, burung {birds}, terkunci {locked}, lama {Time.time - from:0.0} s, selesai {!tool.IsDizzy}, burung hilang {!DizzyBirds.Visible}, bebas {!player.GetComponent<PlayerController>().IsMovementLocked}, sisa {before}->{Left()}, stamina {stamina:0.##}->{status.Stamina:0.##}");
+                yield return .3f;
+            }
+            // Cut short in the middle: everything must be let go.
+            Put(Ground(tree.transform.position.x, tree.GetComponent<Collider>().ClosestPoint(tree.transform.position + new Vector3(0f, .6f, -6f)).z - .6f), 0f);
+            hotbar.SelectTool(PlayerToolType.Hammer);
+            yield return .4f;
+            tool.SendMessage("UseHammer");
+            yield return 1.6f;
+            bool was = DizzyBirds.Visible;
+            tool.CancelAction();
+            Log($"dibatalkan di tengah: burung {was}->{DizzyBirds.Visible}, bebas {!player.GetComponent<PlayerController>().IsMovementLocked}");
+        }
+
+        if (what.Contains("batu"))
+        {
+            // Every rock size with every hammer level that can break it: blows, stamina, stones; too weak; save and load.
+            AmbientWildlife.DebugCalm = true;
+            var bag = player.GetComponent<Inventory>();
+            var stone = Resources.Load<ItemSO>("Items/Materials/Stone");
+            var tool = player.GetComponent<PlayerGatheringTool>();
+            int levelBefore = status.GetToolLevel(PlayerToolType.Hammer);
+            hotbar.SelectTool(PlayerToolType.Hammer);
+            var used = new System.Collections.Generic.HashSet<WorldGatherable>();
+            int all = 0;
+            foreach (WorldGatherable g in WorldGatherable.Active) if (g.Sized) all++;
+            Log($"batu di pulau {all}");
+            WorldGatherable broken = null;
+            foreach (var (size, level) in new[] { (GatherableRockSize.Medium, 1), (GatherableRockSize.Large, 4), (GatherableRockSize.Small, 1), (GatherableRockSize.Small, 5), (GatherableRockSize.Medium, 3), (GatherableRockSize.Medium, 5), (GatherableRockSize.Large, 5) })
+            {
+                WorldGatherable rock = null;
+                foreach (WorldGatherable g in WorldGatherable.Active) if (g.Sized && g.RockSize == size && g.IsAvailable && !used.Contains(g)) { rock = g; break; }
+                used.Add(rock);
+                status.SetToolLevel(PlayerToolType.Hammer, level);
+                status.RestoreStamina(500f);
+                Vector3 near = rock.GetInteractionPoint(rock.transform.position + new Vector3(0f, .5f, -6f));
+                Put(Ground(near.x, near.z - .7f), 0f);
+                yield return .4f;
+                float stamina = status.Stamina;
+                int stones = bag.GetCount(stone), blows = 0;
+                bool allowed = level >= rock.MinimumHammerLevel;
+                for (int i = 0; i < (allowed ? 12 : 1) && rock.IsAvailable; i++)
+                {
+                    int left = rock.Durability;
+                    hotbar.SelectTool(PlayerToolType.Hammer);
+                    tool.SendMessage("UseHammer");
+                    for (float t = 0f; t < 2.6f && rock.Durability == left; t += .1f) yield return .1f;
+                    if (rock.Durability != left) blows++;
+                    if (i == 0 && allowed && level == 5) Photo("palu_" + size);
+                    yield return .45f;
+                }
+                Log($"{ToolProgression.RockName(size)} palu Lv.{level}: pecah {!rock.IsAvailable}, pukulan {blows}, stamina -{stamina - status.Stamina:0.##}, batu +{bag.GetCount(stone) - stones}");
+                if (!rock.IsAvailable) broken = rock;
+            }
+            var saved = WorldGatherable.CaptureAll();
+            WorldGatherable.RestoreAll(saved);
+            Log($"setelah simpan dan muat: tetap pecah {!broken.IsAvailable}, id {broken.Id}");
+            // The blacksmith: Lv.1 to 5 with everything in the bag.
+            SmithToolOffer offer = Resources.Load<BlacksmithCatalog>("Shops/Blacksmith Upgrades").tools.Find(t => t.item.equippedTool == PlayerToolType.Hammer);
+            for (int level = 1; level < 5; level++)
+            {
+                BuildingLevelDefinition next = offer.Next(level);
+                string cost = next == null ? "TIDAK ADA" : next.goldCost + " G";
+                if (next != null) foreach (var part in BuildingCostUtility.Aggregate(next)) cost += $", {part.Value} {part.Key.itemName}";
+                Log($"palu Lv.{level + 1}: {cost} | {ToolProgression.Describe(PlayerToolType.Hammer, level + 1)}");
+            }
+            status.SetToolLevel(PlayerToolType.Hammer, levelBefore);
+        }
+
         if (what.Contains("tombak"))
         {
             // Real items: how many fit, one gone with every throw, picked up again, and the phone button.
@@ -410,6 +515,59 @@ internal static class PlayHuntTest
             Put(field, 0f);
             HuntingWeapons.DebugTarget = null;
             HuntingWeapons.DebugFree = true;
+        }
+
+        if (what.Contains("tas"))
+        {
+            // The hunting kit: there from the start, given once only, and again to an old save without it.
+            var bag = player.GetComponent<Inventory>();
+            HuntingItems kit = HuntingItems.Load();
+            ItemSO bow = Resources.Load<ItemSO>("Items/Tools/Bow Tool"), sling = Resources.Load<ItemSO>("Items/Tools/Slingshot Tool");
+            string Bag() => $"busur {bag.GetCount(bow)}, ketapel {bag.GetCount(sling)}, tombak {bag.GetCount(kit.spear)}, anak panah {bag.GetCount(kit.arrow)}, batu {bag.GetCount(kit.stone)}, diberi {bag.HasHuntingKit}, slot terpakai {bag.UsedSlots}/{bag.Capacity}";
+            Log("awal: " + Bag());
+            bag.Remove(kit.arrow, 25); bag.RestoreHuntingKit(true);
+            Log("save yang sudah dapat, panah dipakai 25: " + Bag());
+            bag.Remove(bow, 1); bag.RestoreHuntingKit(false);
+            Log("save lama tanpa busur: " + Bag());
+        }
+
+        if (what.Contains("darah"))
+        {
+            // How many real shots each animal of level 1 takes, and the spear held too long.
+            AmbientWildlife.DebugCalm = true;
+            foreach (PlayerToolType kind in new[] { PlayerToolType.Bow, PlayerToolType.Slingshot, PlayerToolType.Spear })
+                foreach (string name in new[] { "Rusa", "Babi", "Buaya" })
+                {
+                    Put(field, 0f);
+                    hotbar.SelectTool(kind);
+                    // One measured blow, then the count that follows from it: a wounded animal runs or attacks.
+                    if (name == "Rusa") AmbientWildlife.DebugSpawn(AmbientWildlife.Species.Deer, field + new Vector3(0f, 0f, 5f), 90f);
+                    else HostileWildlife.DebugSpawn(name == "Babi", field + new Vector3(0f, 0f, 5f), 90f, 1);
+                    yield return .3f;
+                    Quarry q = Nearest(name);
+                    if (q == null) { Log(name + " tidak muncul"); continue; }
+                    int blows = 0;
+                    string each = "";
+                    for (int i = 0; i < 6 && !q.Dead; i++)
+                    {
+                        float health = q.Health, end = Time.time + (kind == PlayerToolType.Spear ? 1.6f : kind == PlayerToolType.Bow ? 1f : .65f);
+                        HuntingWeapons.DebugHold = true;
+                        while (Time.time < end + .4f)
+                        {
+                            HuntingWeapons.DebugTarget = q.Centre + q.Velocity * .3f;
+                            HuntingWeapons.DebugHold = Time.time < end;
+                            if ((q.Centre - player.transform.position).magnitude > 9f) Put(Ground(q.Centre.x, q.Centre.z - 5f), 0f);
+                            status.Heal(300f);
+                            yield return 0f;
+                        }
+                        yield return .55f;
+                        if (q.Health < health) { blows++; each += $" {health - q.Health:0}"; }
+                    }
+                    Log($"{kind} ke {q.Name} Lv.{q.Level} HP {q.MaxHealth}: kena {blows}x ({each.Trim()}), mati {q.Dead}");
+                    if (!q.Dead) q.Hit(9999f, player.transform.position, q.Centre, false);
+                    yield return .2f;
+                }
+            HuntingWeapons.DebugTarget = null;
         }
 
         if (what.Contains("klik"))

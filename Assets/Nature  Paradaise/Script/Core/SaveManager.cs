@@ -77,6 +77,7 @@ public class SaveManager : MonoBehaviour
         public PlayerLocationSaveData savedPlayerLocation;
         public bool hasStarterPitchfork;
         public bool hasStarterMilker;
+        public bool hasHuntingKit;
 
         // -------------------------
         // TIME
@@ -375,6 +376,7 @@ public class SaveManager : MonoBehaviour
             new PlayerLocationSaveData{worldPosition=player.position,worldEuler=player.eulerAngles};
         data.hasStarterPitchfork=playerInv.HasStarterPitchfork;
         data.hasStarterMilker=playerInv.HasStarterMilker;
+        data.hasHuntingKit=playerInv.HasHuntingKit;
 
         // -------------------------
         // TIME
@@ -815,6 +817,7 @@ public class SaveManager : MonoBehaviour
         KitchenService.Restore(data.kitchen);
         playerInv.RestoreStarterPitchfork(data.hasStarterPitchfork);
         playerInv.RestoreStarterMilker(data.hasStarterMilker);
+        playerInv.RestoreHuntingKit(data.hasHuntingKit);
         AquariumService.Restore(data.aquariums);
         FishCollectionService.Restore(data.fishCollection);
 

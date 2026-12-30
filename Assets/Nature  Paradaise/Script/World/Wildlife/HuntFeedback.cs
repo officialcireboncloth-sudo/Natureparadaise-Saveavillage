@@ -72,9 +72,9 @@ public sealed class HitNumbers : MonoBehaviour
 /// <summary>The small sounds of hunting, worked out in code at first use (no files): string, throw, thud, bite.</summary>
 public static class HuntSounds
 {
-    public enum Kind { Bow, Sling, Throw, Thud, Hit, Draw, Collect, Growl }
+    public enum Kind { Bow, Sling, Throw, Thud, Hit, Draw, Collect, Clang, Bonk, Chirp, Growl }
     const int Rate = 22050;
-    static readonly AudioClip[] clips = new AudioClip[8];
+    static readonly AudioClip[] clips = new AudioClip[11];
     static AudioSource[] voices;
     static int voice;
 
@@ -115,7 +115,7 @@ public static class HuntSounds
 
     static AudioClip Make(Kind kind)
     {
-        float seconds = kind switch { Kind.Bow => .4f, Kind.Sling => .22f, Kind.Throw => .32f, Kind.Thud => .16f, Kind.Hit => .2f, Kind.Draw => .5f, Kind.Collect => .3f, _ => .9f };
+        float seconds = kind switch { Kind.Bow => .4f, Kind.Sling => .22f, Kind.Throw => .32f, Kind.Thud => .16f, Kind.Hit => .2f, Kind.Draw => .5f, Kind.Collect => .3f, Kind.Clang => .5f, Kind.Bonk => .3f, Kind.Chirp => .16f, _ => .9f };
         var data = new float[(int)(Rate * seconds)];
         var random = new System.Random(11 + (int)kind);
         float low = 0f, slow = 0f, phase = 0f;
@@ -135,6 +135,10 @@ public static class HuntSounds
                 Kind.Hit => Tone(140f - 70f * k) * Mathf.Exp(-22f * t) * .7f + low * Mathf.Exp(-34f * t) * .8f,
                 Kind.Draw => slow * 1.4f * Mathf.Sin(Mathf.PI * k) * (.5f + .5f * Mathf.Sin(t * 2f * Mathf.PI * (26f + 30f * k))),
                 Kind.Collect => (Tone(660f) * Mathf.Exp(-14f * t) + (t > .09f ? Tone(990f) * Mathf.Exp(-14f * (t - .09f)) : 0f)) * .28f,
+                // Iron on stone; a hollow knock on the head; two quick notes of a small bird.
+                Kind.Clang => (Tone(640f) + .7f * Tone(1510f) + .5f * Tone(2370f) * Mathf.Exp(-6f * t)) * Mathf.Exp(-11f * t) * .4f + noise * Mathf.Exp(-90f * t) * .8f,
+                Kind.Bonk => (Glide(ref phase, 560f - 260f * Mathf.Sqrt(k)) + .35f * Tone(1130f) * Mathf.Exp(-40f * t)) * Mathf.Exp(-15f * t) + low * Mathf.Exp(-80f * t) * .6f,
+                Kind.Chirp => Glide(ref phase, k < .5f ? 3000f + 2600f * k : 4300f - 1500f * k) * Mathf.Pow(Mathf.Sin(2f * Mathf.PI * k), 2f) * .5f,
                 _ => Growl(ref phase, t, k, low)
             };
         }
@@ -144,6 +148,12 @@ public static class HuntSounds
         var clip = AudioClip.Create("Berburu " + kind, data.Length, 1, Rate, false);
         clip.SetData(data, 0);
         return clip;
+    }
+
+    static float Glide(ref float phase, float hz)
+    {
+        phase += hz / Rate;
+        return Mathf.Sin(2f * Mathf.PI * phase);
     }
 
     // A rough buzz whose pitch wanders, breathing in and out.
