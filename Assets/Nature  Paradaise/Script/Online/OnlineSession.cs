@@ -102,6 +102,20 @@ public static class OnlineSession
         return response;
     }
 
+    /// <summary>A token that is still good for a while, for connections that are not plain requests. Null when signed out.</summary>
+    public static async Task<string> FreshToken()
+    {
+        if (!IsSignedIn) return null;
+        if (DateTime.UtcNow >= accessExpiresUtc.AddSeconds(-60) && !(await RenewAccessToken()).Ok) return null;
+        return accessToken;
+    }
+
+    public static async Task<ApiResponse> SendBytes(string method, string path, byte[] data = null)
+    {
+        string token = await FreshToken();
+        return token == null ? ApiResponse.Failed("Belum login.") : await ApiClient.SendBytes(method, path, data, token);
+    }
+
     /// <summary>Player chose to log out: revoke the token on the server and forget it locally.</summary>
     public static async Task SignOut()
     {

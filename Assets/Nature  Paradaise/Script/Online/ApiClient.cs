@@ -41,6 +41,8 @@ public sealed class ApiResponse
 {
     public long status;
     public string body;
+    /// <summary>The raw answer, only for <see cref="ApiClient.SendBytes"/>.</summary>
+    public byte[] bytes;
     public bool networkError;
     public string networkMessage;
     ApiProblem problem;
@@ -79,18 +81,24 @@ public static class ApiClient
 {
     public const int TimeoutSeconds = 20;
 
-    public static Task<ApiResponse> Send(string method, string path, object body = null, string bearerToken = null)
+    public static Task<ApiResponse> Send(string method, string path, object body = null, string bearerToken = null) =>
+        Run(method, path, body == null ? null : Encoding.UTF8.GetBytes(JsonUtility.ToJson(body)), "application/json", bearerToken, false);
+
+    /// <summary>For large packed data (a shared farm) instead of JSON.</summary>
+    public static Task<ApiResponse> SendBytes(string method, string path, byte[] data, string bearerToken) =>
+        Run(method, path, data, "application/octet-stream", bearerToken, true);
+
+    static Task<ApiResponse> Run(string method, string path, byte[] data, string contentType, string bearerToken, bool raw)
     {
-        string json = body == null ? null : JsonUtility.ToJson(body);
         var request = new UnityWebRequest(OnlineConfig.BaseUrl + path, method)
         {
             downloadHandler = new DownloadHandlerBuffer(),
-            timeout = TimeoutSeconds,
+            timeout = raw ? 60 : TimeoutSeconds,
         };
-        if (json != null)
+        if (data != null)
         {
-            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
-            request.SetRequestHeader("Content-Type", "application/json");
+            request.uploadHandler = new UploadHandlerRaw(data);
+            request.SetRequestHeader("Content-Type", contentType);
         }
         request.SetRequestHeader("Accept", "application/json");
         if (!string.IsNullOrEmpty(bearerToken)) request.SetRequestHeader("Authorization", "Bearer " + bearerToken);
@@ -111,7 +119,7 @@ public static class ApiClient
 
         operation.completed += _ =>
         {
-            var response = new ApiResponse { status = request.responseCode, body = request.downloadHandler?.text };
+            var response = new ApiResponse { status = request.responseCode, body = raw && request.responseCode < 300 ? null : request.downloadHandler?.text, bytes = raw ? request.downloadHandler?.data : null };
             if (request.result is UnityWebRequest.Result.ConnectionError or UnityWebRequest.Result.DataProcessingError)
             {
                 response.networkError = true;

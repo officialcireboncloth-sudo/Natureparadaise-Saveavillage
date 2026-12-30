@@ -19,15 +19,16 @@ public sealed class HuntingWeapons : MonoBehaviour
 {
     sealed class Kind
     {
-        public float drawSeconds, leastDamage, mostDamage, leastSpeed, mostSpeed, gravity, stamina, rest;
+        public float drawSeconds, leastDamage, mostDamage, leastSpeed, mostSpeed, gravity, rest;
+        public string cost;
     }
 
     // A full shot does 12 (bow) or 11 (slingshot): three or four of them for any animal of level 1 (33..44 HP, see Begin
     // in Quarry's animals), five or six quick taps. The spear does 34, but it is heavy: slow to draw, slow and steep in
     // the air, tiring, and the arm only stays steady for SteadySeconds at full draw.
-    static readonly Kind Bow = new() { drawSeconds = .85f, leastDamage = 7f, mostDamage = 9.3f, leastSpeed = 14f, mostSpeed = 34f, gravity = 7f, stamina = 1.2f, rest = .35f };
-    static readonly Kind Spear = new() { drawSeconds = 1.1f, leastDamage = 14f, mostDamage = 26f, leastSpeed = 8f, mostSpeed = 17f, gravity = 11f, stamina = 4f, rest = .9f };
-    static readonly Kind Sling = new() { drawSeconds = .5f, leastDamage = 6.3f, mostDamage = 8.5f, leastSpeed = 14f, mostSpeed = 28f, gravity = 8f, stamina = .6f, rest = .22f };
+    static readonly Kind Bow = new() { drawSeconds = .85f, leastDamage = 7f, mostDamage = 9.3f, leastSpeed = 14f, mostSpeed = 34f, gravity = 7f, cost = "hunt_bow", rest = .35f };
+    static readonly Kind Spear = new() { drawSeconds = 1.1f, leastDamage = 14f, mostDamage = 26f, leastSpeed = 8f, mostSpeed = 17f, gravity = 11f, cost = "hunt_spear", rest = .9f };
+    static readonly Kind Sling = new() { drawSeconds = .5f, leastDamage = 6.3f, mostDamage = 8.5f, leastSpeed = 14f, mostSpeed = 28f, gravity = 8f, cost = "hunt_sling", rest = .22f };
     const float StabDamage = 16f, StabReach = 1.7f, StabSeconds = .5f, StabRest = .75f, StabContact = .17f;
     const float SteadySeconds = .8f, TiredSeconds = 1f;
     /// <summary>The spear leaves the hand this long after letting go; the whole throw takes CastSeconds.</summary>
@@ -36,6 +37,10 @@ public sealed class HuntingWeapons : MonoBehaviour
     // A tap draws only this far, but quickly; a full draw is worth more than the time it takes.
     const float QuickDraw = .36f, QuickSeconds = .16f, FullBonus = 1.3f;
     const int MostStuck = 14;
+    // Energy (StaminaActions.csv) follows the draw: a tap costs half of a full shot, and an animal brought down gives some back.
+    const float KillReturn = 1.5f;
+    static float Energy(Kind kind, float draw) => StaminaBalance.Current.Cost(kind.cost) * Mathf.Lerp(.5f, 1f, Mathf.InverseLerp(QuickDraw, 1f, draw));
+    void Reward() { if (!DebugFree) status?.RestoreStamina(KillReturn); }
 
     sealed class Shot
     {
@@ -44,7 +49,8 @@ public sealed class HuntingWeapons : MonoBehaviour
         public PlayerToolType tool;
         public Vector3 velocity;
         public float damage, gravity, born, stuckAt;
-        public bool stuck, live;
+        public bool stuck, live, full;
+        public float nextSpark;
         public Transform holder;
     }
 
@@ -60,6 +66,8 @@ public sealed class HuntingWeapons : MonoBehaviour
     Camera view;
     // 0 = the arm holds the spear still, 1 = it shakes: held at full draw for too long.
     float shaky;
+    bool fullTold;
+    Vector3 Tip => Shoulder + aim * .8f;
     float nextSearch, heldSince, draw, restUntil, stabAt = -10f, shotAt = -10f, castAt = -10f, nextGripe;
     bool drawing, casting, quick, stabHit, byMouse, mobileHeld, mobileDragged, inReach = true;
     // A thrown spear leaves the bag when the throwing arm has come down, so the last one does not cut the move short.
@@ -169,6 +177,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         {
             // Put away or a menu opened: the string is let down, nothing is shot.
             drawing = Aiming = casting = quick = false;
+            HuntSounds.StopDraw();
             draw = 0f;
             mobileHeld = mobileDragged = false;
         }
@@ -215,7 +224,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         if (!drawing && now >= restUntil && Pressed(out bool mouse))
         {
             if (AmmoLeft(tool) <= 0) Gripe(tool, now);
-            else if (status != null && !DebugFree && !status.CanSpendStamina(kind.stamina)) { if (now > nextGripe) { nextGripe = now + 2f; GameplayInfoPanel.Notify("Terlalu lelah untuk membidik.", 2f); } }
+            else if (status != null && !DebugFree && !status.CanSpendStamina(Energy(kind, 0f))) { if (now > nextGripe) { nextGripe = now + 2f; GameplayInfoPanel.Notify("Terlalu lelah untuk membidik.", 2f); } }
             else
             {
                 drawing = true;
@@ -223,7 +232,8 @@ public sealed class HuntingWeapons : MonoBehaviour
                 byMouse = mouse;
                 heldSince = now;
                 draw = shaky = 0f;
-                if (tool != PlayerToolType.Spear) HuntSounds.Play(HuntSounds.Kind.Draw, player.transform.position, tool == PlayerToolType.Bow ? .32f : .2f);
+                fullTold = false;
+                if (tool != PlayerToolType.Spear) HuntSounds.StartDraw(tool == PlayerToolType.Bow ? HuntSounds.Kind.Draw : HuntSounds.Kind.DrawSling, tool == PlayerToolType.Bow ? .34f : .22f);
             }
         }
         Aiming = drawing && (tool != PlayerToolType.Spear || now - heldSince > TapSeconds) || third && !Application.isMobilePlatform && GameplayInput.GetMouseButton(1);
@@ -231,7 +241,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         if (!drawing) { draw = Mathf.MoveTowards(draw, 0f, dt / .12f); return; }
 
         // Second thoughts: the right button (from above) lets the string down, on a phone sliding back to the middle.
-        if (!third && !Touch && GameplayInput.GetMouseButtonDown(1)) { drawing = false; restUntil = now + .2f; return; }
+        if (!third && !Touch && GameplayInput.GetMouseButtonDown(1)) { drawing = false; HuntSounds.StopDraw(); restUntil = now + .2f; return; }
         if (quick)
         {
             // Tapped: the string still goes back a little by itself, then the shot is off.
@@ -244,8 +254,13 @@ public sealed class HuntingWeapons : MonoBehaviour
         float since = now - heldSince - (tool == PlayerToolType.Spear ? TapSeconds : 0f);
         draw = Mathf.Clamp01(since / kind.drawSeconds);
         if (tool == PlayerToolType.Spear) shaky = Mathf.Clamp01((since - kind.drawSeconds - SteadySeconds) / TiredSeconds);
+        if (draw > 0f)
+        {
+            if (shaky <= 0f) HuntEffects.Gather(Tip, draw, tool);
+            if (draw >= 1f && !fullTold) { fullTold = true; HuntEffects.Full(Tip, tool); HuntSounds.Play(HuntSounds.Kind.Ready, player.transform.position, .2f); }
+        }
         if (Held()) return;
-        if (Cancelling) { drawing = false; restUntil = now + .2f; return; }
+        if (Cancelling) { drawing = false; HuntSounds.StopDraw(); restUntil = now + .2f; return; }
         if (tool == PlayerToolType.Spear && draw < .12f) { drawing = false; StartStab(now); return; }
         if (tool != PlayerToolType.Spear && now - heldSince <= TapSeconds) { quick = true; return; }
         drawing = false;
@@ -373,6 +388,9 @@ public sealed class HuntingWeapons : MonoBehaviour
 
     // ---- Shots ----
 
+    /// <summary>How far (degrees) a shot may stray now.</summary>
+    float Waver(PlayerToolType tool) => tool == PlayerToolType.Spear ? 4f * (1f - draw) + 5f * shaky : 1.6f * (1f - draw);
+
     void Shoot(PlayerToolType tool, Kind kind, float now)
     {
         restUntil = now + kind.rest;
@@ -382,20 +400,30 @@ public sealed class HuntingWeapons : MonoBehaviour
             if (AmmoLeft(tool) <= 0) return;
             if (tool == PlayerToolType.Spear) { Settle(true); owed = 1; owedAt = now + CastSeconds - CastDelay; }
             else if (!bag.Remove(Ammo(tool), 1)) return;
-            status?.TrySpendStamina(kind.stamina);
+            // Never more than there is: the shot is already off.
+            float energy = Energy(kind, draw);
+            if (status != null && !status.TrySpendStamina(energy)) status.TrySpendStamina(Energy(kind, 0f));
         }
         if (tool == PlayerToolType.Spear) spearAwayUntil = now + CastSeconds;
         bool full = draw >= .999f && shaky <= 0f;
         kick = 1f;
+        HuntSounds.StopDraw();
         Vector3 from = Shoulder + aim * .45f;
         // A half-drawn shot wavers, a heavy spear more, and most of all from a tired arm.
-        Quaternion waver = Quaternion.Euler(Random.insideUnitCircle * (tool == PlayerToolType.Spear ? 4f * (1f - draw) + 5f * shaky : 1.6f * (1f - draw)));
+        Quaternion waver = Quaternion.Euler(Random.insideUnitCircle * Waver(tool));
         Vector3 way = Quaternion.LookRotation(aim) * waver * Vector3.forward;
         Transform body = Body(tool);
         if (body == null) return;
         body.SetPositionAndRotation(from, Quaternion.LookRotation(way));
-        var shot = new Shot { body = body, tool = tool, velocity = way * Speed(kind), damage = Mathf.Lerp(kind.leastDamage, kind.mostDamage, draw) * (full ? FullBonus : 1f), gravity = kind.gravity, born = now, live = true, trail = body.GetComponent<TrailRenderer>() };
+        var shot = new Shot { body = body, tool = tool, velocity = way * Speed(kind), damage = Mathf.Lerp(kind.leastDamage, kind.mostDamage, draw) * (full ? FullBonus : 1f), gravity = kind.gravity, born = now, live = true, full = full, trail = body.GetComponent<TrailRenderer>() };
         shot.trail.Clear();
+        // A quick shot leaves a pale thread, a full one a bright ribbon in the colour of the weapon.
+        Color ribbon = full ? HuntEffects.ColourOf(tool) : new Color(1f, .98f, .92f);
+        shot.trail.time = full ? .26f : .16f;
+        shot.trail.startWidth = (tool == PlayerToolType.Spear ? .2f : .13f) * (full ? 1.25f : .7f);
+        shot.trail.startColor = Fade(ribbon, full ? .95f : .6f);
+        shot.trail.endColor = Fade(ribbon, 0f);
+        HuntEffects.Leave(Tip, way, tool, full);
         shots.Add(shot);
         HuntSounds.Play(tool == PlayerToolType.Bow ? HuntSounds.Kind.Bow : tool == PlayerToolType.Slingshot ? HuntSounds.Kind.Sling : HuntSounds.Kind.Throw, from, .5f, Mathf.Lerp(.85f, 1.1f, draw));
         if (view != null && view.TryGetComponent(out TopDownCameraFollow follow)) follow.AddImpulse(full ? .05f : .03f, .09f);
@@ -425,13 +453,10 @@ public sealed class HuntingWeapons : MonoBehaviour
         go.transform.localScale = Vector3.one * entry.scale;
         go.SetActive(true);
         var trail = go.AddComponent<TrailRenderer>();
-        if (trailMaterial == null) trailMaterial = new Material(Shader.Find("Sprites/Default"));
+        if (trailMaterial == null) trailMaterial = HuntArt.Material(HuntArt.Ribbon, .4f, false);
         trail.sharedMaterial = trailMaterial;
-        trail.time = .16f;
-        trail.startWidth = tool == PlayerToolType.Spear ? .05f : .035f;
         trail.endWidth = 0f;
-        trail.startColor = new Color(1f, .98f, .9f, .5f);
-        trail.endColor = new Color(1f, .98f, .9f, 0f);
+        trail.minVertexDistance = .08f;
         trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return go.transform;
     }
@@ -483,9 +508,7 @@ public sealed class HuntingWeapons : MonoBehaviour
                 Vector3 point = from + step * free * along;
                 quarry.Hit(s.damage, player.transform.position, point, head);
                 hitAt = now; hitHead = head; hitDown = quarry.Dead;
-                HuntSounds.Play(HuntSounds.Kind.Hit, point, .55f);
-                FarmActionEffects.Burst(FarmEffect.Axe, point, -step.normalized, .12f, 1, false);
-                if (view != null && view.TryGetComponent(out TopDownCameraFollow follow)) follow.AddImpulse(.05f, .1f);
+                Landed(quarry, s.tool, point, step.normalized, s.full, head);
                 if (s.tool == PlayerToolType.Slingshot) { Remove(i); continue; }
                 // Stays in the animal and is found again beside it.
                 s.stuck = true;
@@ -509,8 +532,9 @@ public sealed class HuntingWeapons : MonoBehaviour
             }
             if (wall)
             {
-                HuntSounds.Play(HuntSounds.Kind.Thud, hit.point, .4f, s.tool == PlayerToolType.Slingshot ? 1.6f : 1f);
-                FarmActionEffects.Burst(FarmEffect.Hoe, hit.point, hit.normal, .08f, 1, false);
+                bool rock = hit.collider.GetComponentInParent<WorldGatherable>() != null, soil = !rock && hit.collider is TerrainCollider;
+                HuntSounds.Play(rock || s.tool == PlayerToolType.Slingshot && !soil ? HuntSounds.Kind.StoneClack : soil ? HuntSounds.Kind.Thud : HuntSounds.Kind.StickWood, hit.point, s.tool == PlayerToolType.Spear ? .6f : .45f, s.tool == PlayerToolType.Spear ? .84f : 1f);
+                HuntEffects.Stop(hit.point, hit.normal, rock ? new Color(.8f, .78f, .74f) : soil ? new Color(.72f, .58f, .4f) : new Color(.86f, .7f, .48f));
                 Quarry.Noise(hit.point, 7f);
                 if (s.tool == PlayerToolType.Slingshot) { Remove(i); continue; }
                 s.stuck = true;
@@ -521,6 +545,7 @@ public sealed class HuntingWeapons : MonoBehaviour
                 continue;
             }
             s.body.SetPositionAndRotation(to, Quaternion.LookRotation(s.velocity));
+            if (s.full && now >= s.nextSpark) { s.nextSpark = now + .028f; HuntEffects.Wake(to, step.normalized, s.tool); }
             if (now - s.born > 5f) Remove(i);
         }
     }
@@ -569,45 +594,57 @@ public sealed class HuntingWeapons : MonoBehaviour
     {
         stabAt = now;
         restUntil = now + StabRest;
-        if (!DebugFree) status?.TrySpendStamina(1.2f);
-        HuntSounds.Play(HuntSounds.Kind.Throw, player.transform.position, .35f, 1.25f);
+        if (!DebugFree) status?.TrySpendStamina(StaminaBalance.Current.Cost("hunt_stab"));
         // Where the player points, not at whatever happens to be near.
         Vector3 way = Flat(aim);
         if (way.sqrMagnitude < .001f) way = player.FacingDirection;
         way = way.normalized;
         aim = (way - Vector3.up * .22f).normalized;
         stabHit = true;
+        HuntSounds.Play(HuntSounds.Kind.Stab, player.transform.position, .5f);
     }
 
     void Strike()
     {
         Vector3 way = Flat(aim).normalized;
+        HuntEffects.Thrust(player.transform.position + Vector3.up * .8f, way, StabReach);
         // Generous sideways: everything a step in front of the player.
         Vector3 low = player.transform.position + Vector3.up * .55f;
         if (!Quarry.Sweep(low + way * .1f, low + way * StabReach, .45f, out Quarry quarry, out float along, out bool head)) return;
         Vector3 point = low + way * (StabReach * along);
         quarry.Hit(StabDamage, player.transform.position, point, head);
         hitAt = Time.time; hitHead = head; hitDown = quarry.Dead;
-        HuntSounds.Play(HuntSounds.Kind.Hit, point, .55f);
-        FarmActionEffects.Burst(FarmEffect.Axe, point, -way, .12f, 1, false);
-        if (view != null && view.TryGetComponent(out TopDownCameraFollow follow)) follow.AddImpulse(.05f, .1f);
+        Landed(quarry, PlayerToolType.Spear, point, way, false, head);
+    }
+
+    // What a hit sounds, looks and feels like.
+    void Landed(Quarry quarry, PlayerToolType tool, Vector3 point, Vector3 way, bool full, bool head)
+    {
+        HuntSounds.Play(tool == PlayerToolType.Spear ? HuntSounds.Kind.HitSpear : tool == PlayerToolType.Slingshot ? HuntSounds.Kind.HitStone : HuntSounds.Kind.Hit, point, full ? .75f : .6f);
+        if (head) HuntSounds.Play(HuntSounds.Kind.Crit, point, .34f);
+        if (quarry.Dead) { HuntSounds.Play(HuntSounds.Kind.Down, point, .6f); Reward(); }
+        HuntEffects.Impact(point, way, tool == PlayerToolType.Spear ? 1f : full ? .7f : .3f, head, quarry.Dead);
+        HuntEffects.Flash(quarry.Root);
+        if (view != null && view.TryGetComponent(out TopDownCameraFollow follow)) follow.AddImpulse(quarry.Dead ? .12f : head ? .09f : .06f, .12f);
     }
 
     // ---- Sight on the screen, ammunition and the mobile button ----
 
     RectTransform canvasRect, sight, button;
-    readonly Image[] cross = new Image[2], ticks = new Image[4], corners = new Image[4];
-    Image dot, powerBack, power, buttonFace, buttonFill;
+    readonly Image[] cross = new Image[2], petals = new Image[4];
+    Image centre, buttonFace, buttonFill;
     TextMeshProUGUI ammoText, buttonText;
     LineRenderer path;
+    const float PathWidth = .15f;
+    readonly Gradient pathGradient = new();
+    readonly GradientColorKey[] pathTint = new GradientColorKey[2];
+    readonly GradientAlphaKey[] pathFade = new GradientAlphaKey[4];
     readonly Vector3[] bends = new Vector3[22];
-    float spread = 1f, kick, fullSince = -1f, onTarget;
+    float kick, fullSince = -1f, onTarget;
     bool hitDown;
-    // Where the marks around the middle stand (degrees, 0 = up): a cross, a trident, a slanted cross.
-    static readonly float[] BowMarks = { 0f, 90f, 180f, 270f }, SpearMarks = { 0f, 125f, 235f }, SlingMarks = { 45f, 135f, 225f, 315f };
     bool cursorHidden;
     static Texture2D noCursor;
-    static readonly Color Light = new(1f, .99f, .95f, 1f), Gold = new(1f, .82f, .36f, 1f), Red = new(1f, .42f, .34f, 1f);
+    static readonly Color Light = new(1f, .99f, .95f, 1f), Gold = new(1f, .82f, .36f, 1f), Red = new(1f, .36f, .28f, 1f);
 
     void BuildSights()
     {
@@ -635,28 +672,10 @@ public sealed class HuntingWeapons : MonoBehaviour
             image.raycastTarget = false;
             return image;
         }
-        // Separate short marks that close in while the string is drawn, a small diamond in the middle, the power as a
-        // slim bar below, and four corners that lock onto the animal in the sight.
-        for (int i = 0; i < 4; i++)
-        {
-            corners[i] = Mark("Sudut " + i, Vector2.one * 26f);
-            corners[i].sprite = Corner();
-            corners[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f * i);
-        }
-        for (int i = 0; i < 4; i++)
-        {
-            ticks[i] = Mark("Garis " + i, new Vector2(8f, 20f));
-            ticks[i].sprite = Bar(8, 20, 1.5f);
-        }
-        dot = Mark("Titik", Vector2.one * 9f);
-        dot.sprite = Bar(9, 9, 2f);
-        dot.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        powerBack = Mark("Tenaga Dasar", new Vector2(PowerWidth, 4f));
-        powerBack.color = new Color(.08f, .07f, .06f, .55f);
-        power = Mark("Tenaga", new Vector2(PowerWidth, 4f));
-        power.rectTransform.pivot = new Vector2(0f, .5f);
-        powerBack.rectTransform.anchoredPosition = new Vector2(0f, -52f);
-        power.rectTransform.anchoredPosition = new Vector2(-PowerWidth * .5f, -52f);
+        // A dot and four petals around it that close in while the string goes back: white, red on an animal, golden at full power.
+        for (int i = 0; i < petals.Length; i++) { petals[i] = Mark("Kelopak " + i, new Vector2(19f, 28.5f)); petals[i].sprite = HuntArt.Petal; }
+        centre = Mark("Titik", Vector2.one * 15f);
+        centre.sprite = HuntArt.Dot;
         for (int i = 0; i < 2; i++)
         {
             cross[i] = Mark("Kena " + i, new Vector2(8f, 34f));
@@ -664,11 +683,12 @@ public sealed class HuntingWeapons : MonoBehaviour
             cross[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, i == 0 ? 45f : -45f);
         }
         ammoText = Box("Amunisi", sight, new Vector2(120f, 34f)).gameObject.AddComponent<TextMeshProUGUI>();
-        ammoText.rectTransform.anchoredPosition = new Vector2(104f, -50f);
-        ammoText.fontSize = 24f;
+        ammoText.rectTransform.anchoredPosition = new Vector2(94f, -26f);
+        ammoText.fontSize = 17f;
         ammoText.alignment = TextAlignmentOptions.Left;
         ammoText.raycastTarget = false;
-        GameplayInfoPanel.StyleMinimalText(ammoText);
+        ammoText.fontStyle = FontStyles.Bold;
+        HeadBar.Outline(ammoText);
 
         button = Box("Tombol Berburu", canvasRect, new Vector2(170f, 170f));
         button.anchorMin = button.anchorMax = new Vector2(1f, 0f);
@@ -713,20 +733,18 @@ public sealed class HuntingWeapons : MonoBehaviour
         });
         On(EventTriggerType.PointerUp, _ => mobileHeld = false);
 
-        // The way the shot will take, seen from above.
+        // The way the shot will take, seen from above: a plain line.
         path = new GameObject("Lintasan").AddComponent<LineRenderer>();
         path.transform.SetParent(transform, false);
-        if (trailMaterial == null) trailMaterial = new Material(Shader.Find("Sprites/Default"));
-        path.sharedMaterial = trailMaterial;
+        path.sharedMaterial = HuntArt.Material(HuntArt.Flight, 0f, true, 3600);
+        path.textureMode = LineTextureMode.Stretch;
+        path.numCornerVertices = 2;
         path.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         path.receiveShadows = false;
-        path.numCapVertices = 2;
-        path.startWidth = .035f;
-        path.endWidth = .06f;
+        path.startWidth = path.endWidth = PathWidth;
         path.enabled = false;
     }
 
-    const float PowerWidth = 62f;
 
     static Sprite Round()
     {
@@ -768,9 +786,6 @@ public sealed class HuntingWeapons : MonoBehaviour
 
     static Sprite Bar(int width, int height, float half) =>
         Shape(width, height, p => Outside(p, new Vector2(width, height) * .5f, width == height ? Vector2.one * half : new Vector2(half, height * .5f - 2.5f)));
-
-    // The upper left corner of a frame.
-    static Sprite Corner() => Shape(26, 26, p => Mathf.Min(Outside(p, new Vector2(4f, 15f), new Vector2(1.2f, 8f)), Outside(p, new Vector2(11f, 22f), new Vector2(8f, 1.2f))));
 
     // An empty picture instead of Cursor.visible: menus remember and restore that one.
     void HideCursor(bool hide)
@@ -822,33 +837,27 @@ public sealed class HuntingWeapons : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, at, null, out Vector2 local);
         sight.anchoredPosition = local;
 
-        // Wide while the shot still wavers, closed at full power. Faint when the shot would fall short of that place.
-        bool pulling = drawing && draw > 0f, full = pulling && draw >= .999f && shaky <= 0f;
-        float dt = Time.unscaledDeltaTime;
-        spread = Mathf.Lerp(spread, pulling ? 1f - draw + shaky * (1.1f + .35f * Mathf.Sin(Time.unscaledTime * 26f)) : Aiming ? .75f : 1f, 1f - Mathf.Exp(-18f * dt));
+        // Faint when the shot would fall short of that place.
+        bool pulling = drawing && draw > 0f && !quick, full = pulling && draw >= .999f && shaky <= 0f;
+        float dt = Time.unscaledDeltaTime, clock = Time.unscaledTime;
         kick = Mathf.MoveTowards(kick, 0f, dt / .22f);
-        onTarget = Mathf.MoveTowards(onTarget, target != null && !target.Dead ? 1f : 0f, dt / .1f);
-        if (!full) fullSince = -1f; else if (fullSince < 0f) fullSince = Time.unscaledTime;
-        // The moment of full power is felt: the marks snap in and glow.
-        float snap = full ? Mathf.Clamp01(1f - (Time.unscaledTime - fullSince) / .18f) : 0f;
-        float strength = !Aiming && !drawing ? .75f : drawing && !inReach ? .4f : 1f, gap = Mathf.Lerp(15f, 31f, spread) + 13f * kick * kick - 5f * snap;
-        Color tone = Color.Lerp(full ? Gold : Light, Red, onTarget);
-        float[] marks = tool == PlayerToolType.Bow ? BowMarks : tool == PlayerToolType.Spear ? SpearMarks : SlingMarks;
-        for (int i = 0; i < 4; i++)
+        onTarget = Mathf.MoveTowards(onTarget, target != null && !target.Dead ? 1f : 0f, dt / .12f);
+        if (!full) fullSince = -1f; else if (fullSince < 0f) fullSince = clock;
+        // The moment of full power is felt: the petals jump once and turn golden. A tired arm trembles.
+        float snap = full ? Mathf.Clamp01(1f - (clock - fullSince) / .2f) : 0f;
+        float strength = !Aiming && !drawing ? .85f : drawing && !inReach ? .45f : 1f;
+        Vector2 shake = new Vector2(Mathf.Sin(clock * 41f), Mathf.Sin(clock * 53f + 1f)) * (shaky * 4f);
+        Color tone = shaky > 0f ? Color.Lerp(Gold, Red, shaky * 3f) : full ? Gold : Color.Lerp(Light, Red, onTarget);
+        centre.rectTransform.anchoredPosition = shake;
+        centre.color = Fade(tone, strength);
+        float gap = Mathf.Lerp(29f, 20f, pulling ? draw : 0f) + 6f * snap + 7f * kick * kick + 6f * shaky;
+        for (int i = 0; i < petals.Length; i++)
         {
-            ticks[i].enabled = i < marks.Length;
-            if (i >= marks.Length) continue;
-            Quaternion turn = Quaternion.Euler(0f, 0f, -marks[i]);
-            ticks[i].rectTransform.localRotation = turn;
-            ticks[i].rectTransform.anchoredPosition = turn * Vector3.up * gap;
-            ticks[i].rectTransform.localScale = Vector3.one * (1f + .35f * snap);
-            ticks[i].color = Fade(tone, strength);
+            Quaternion turn = Quaternion.Euler(0f, 0f, i * 90f);
+            petals[i].rectTransform.localRotation = turn;
+            petals[i].rectTransform.anchoredPosition = shake + (Vector2)(turn * Vector3.up * gap);
+            petals[i].color = Fade(tone, strength);
         }
-        dot.color = Fade(tone, Mathf.Max(.7f, strength));
-        powerBack.enabled = power.enabled = pulling && !quick;
-        power.rectTransform.sizeDelta = new Vector2(PowerWidth * draw, 4f);
-        power.color = Color.Lerp(Color.Lerp(Light, Gold, draw * draw), Red, shaky * 3f);
-        Frame(local);
         // A hit is answered with a short cross: golden on the head, red when the animal goes down.
         float gone = (Time.time - hitAt) / (hitDown ? .5f : .28f);
         for (int i = 0; i < 2; i++)
@@ -859,44 +868,24 @@ public sealed class HuntingWeapons : MonoBehaviour
         }
         string count = AmmoLeft(tool).ToString();
         if (ammoText.text != count) ammoText.text = count;
-        ammoText.color = count == "0" ? Red : Light;
+        // Not over the body of the animal.
+        ammoText.color = Fade(count == "0" ? Red : Light, 1f - onTarget);
     }
 
-    // Corners around the animal in the sight, closing in on it.
-    void Frame(Vector2 centre)
-    {
-        bool locked = target != null && !target.Dead && target.Root != null && onTarget > 0f && (Aiming || drawing);
-        Vector2 middle = Vector2.zero, half = Vector2.zero;
-        if (locked)
-        {
-            Vector3 at = view.WorldToScreenPoint(target.Centre), side = view.WorldToScreenPoint(target.Centre + view.transform.right * target.Radius);
-            locked = at.z > 0f;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, at, null, out middle);
-            float wide = Mathf.Abs(side.x - at.x) / canvasRect.localScale.x;
-            half = new Vector2(Mathf.Clamp(wide, 34f, 260f), Mathf.Clamp(wide * .72f, 28f, 190f)) * (1f + .55f * Mathf.Pow(1f - Mathf.Clamp01((Time.time - Quarry.AimedSince) / .16f), 2f));
-        }
-        for (int i = 0; i < 4; i++)
-        {
-            corners[i].enabled = locked;
-            if (!locked) continue;
-            corners[i].rectTransform.anchoredPosition = middle - centre + new Vector2(i is 0 or 3 ? -half.x : half.x, i < 2 ? half.y : -half.y);
-            corners[i].color = Fade(Red, .95f * onTarget);
-        }
-    }
-
-    // From above it is hard to see how high and far a shot goes: a fine line to the place where it comes down.
     void ShowPath(PlayerToolType tool, bool show)
     {
         if (path == null) return;
         if (path.enabled != show) path.enabled = show;
         if (!show) return;
         Kind kind = Of(tool);
-        Vector3 at = Shoulder + aim * .5f, velocity = aim * Speed(kind);
+        Vector3 at = Shoulder + aim * .7f, velocity = aim * Speed(kind);
         float step = Mathf.Max(.02f, Flat(aimPoint - at).magnitude / Mathf.Max(1f, Flat(velocity).magnitude) * 1.15f / (bends.Length - 1));
         int count = 0;
+        float length = 0f;
         for (; count < bends.Length; count++)
         {
             bends[count] = at;
+            if (count > 0) length += Vector3.Distance(bends[count - 1], at);
             Vector3 next = at + velocity * step + Vector3.down * (.5f * kind.gravity * step * step);
             velocity += Vector3.down * (kind.gravity * step);
             float ground = FishingWaterSurface.GroundHeight(next);
@@ -907,9 +896,15 @@ public sealed class HuntingWeapons : MonoBehaviour
         }
         path.positionCount = count;
         path.SetPositions(bends);
-        Color colour = target != null ? Red : draw >= 1f ? Gold : Light;
-        path.startColor = Fade(colour, .22f * Mathf.Clamp01(draw * 3f));
-        path.endColor = Fade(colour, (inReach ? .55f : .25f) * Mathf.Clamp01(draw * 3f));
+        Color colour = shaky > 0f ? Red : draw >= 1f ? Gold : Light;
+        float seen = Mathf.Clamp01(draw * 3f) * (inReach ? 1f : .5f);
+        // Clear of the hands at the start, and of the animal at the end.
+        float clear = Mathf.Clamp(.5f / Mathf.Max(1f, length), .02f, .3f);
+        pathTint[0] = new GradientColorKey(colour, 0f); pathTint[1] = new GradientColorKey(colour, 1f);
+        pathFade[0] = new GradientAlphaKey(0f, 0f); pathFade[1] = new GradientAlphaKey(.6f * seen, clear);
+        pathFade[2] = new GradientAlphaKey(.95f * seen, 1f - clear); pathFade[3] = new GradientAlphaKey(0f, 1f);
+        pathGradient.SetKeys(pathTint, pathFade);
+        path.colorGradient = pathGradient;
     }
 
     static Color Fade(Color colour, float alpha) { colour.a = alpha; return colour; }

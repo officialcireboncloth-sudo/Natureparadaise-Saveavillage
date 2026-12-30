@@ -96,6 +96,8 @@ internal static class PlayHuntTest
         follow.SetTarget(follow.Target, true);
     }
 
+    [System.Serializable] sealed class SaveDataProbe { public System.Collections.Generic.List<PersonalAnimalSaveData> list; }
+
     static Quarry Nearest(string name)
     {
         Quarry best = null; float least = float.MaxValue;
@@ -517,6 +519,66 @@ internal static class PlayHuntTest
             HuntingWeapons.DebugFree = true;
         }
 
+        if (what.Contains("gaya"))
+        {
+            // How it looks: aiming at an animal and at the ground, half and full, the hit, the last hit; and what it costs.
+            AmbientWildlife.DebugCalm = true;
+            GameplayUISettings.Current.cameraView = 0;
+            foreach (PlayerToolType kind in new[] { PlayerToolType.Bow, PlayerToolType.Slingshot, PlayerToolType.Spear })
+            {
+                Put(field, 0f);
+                // The slingshot from behind the shoulder.
+                GameplayUISettings.Current.cameraView = kind == PlayerToolType.Slingshot ? 1 : 0;
+                hotbar.SelectTool(kind);
+                HuntingWeapons.DebugFree = false;
+                AmbientWildlife.DebugSpawn(AmbientWildlife.Species.Deer, kind == PlayerToolType.Slingshot ? field + new Vector3(0f, 0f, 7f) : field + new Vector3(3f, 0f, 4f), 60f);
+                yield return .5f;
+                Quarry q = Nearest("Rusa");
+                // The bow shows the last hit, the others a hit that leaves some life.
+                if (kind == PlayerToolType.Bow) typeof(Quarry).GetProperty("Health").SetValue(q, 5f);
+                HuntingWeapons.DebugPointer = (Vector2)Camera.main.WorldToScreenPoint(field + new Vector3(-6f, .3f, 1f));
+                status.RestoreStamina(500f);
+                float before = status.Stamina, draw = kind == PlayerToolType.Spear ? 1.45f : kind == PlayerToolType.Bow ? 1f : .7f;
+                HuntingWeapons.DebugHold = true; yield return draw * .6f; Photo($"gaya_{kind}_tanah");
+                yield return draw * .4f + .15f;
+                HuntingWeapons.DebugHold = false; yield return .24f; Photo($"gaya_{kind}_lepas"); yield return 1.1f;
+                float full = before - status.Stamina;
+                Log($"alat setelah menembak: {hotbar.SelectedTool}");
+                hotbar.SelectTool(kind); yield return .4f;
+                before = status.Stamina;
+                HuntingWeapons.DebugHold = true; yield return .06f; HuntingWeapons.DebugHold = false; yield return 1.2f;
+                Log($"{kind}: energi penuh {full:0.00}, ketuk {before - status.Stamina:0.00}");
+                for (int shot = 0; shot < 4 && q != null && !q.Dead; shot++)
+                {
+                    hotbar.SelectTool(kind);
+                    yield return .4f;
+                    float health = q.Health, end = Time.time + draw + .1f;
+                    bool taken = false;
+                    HuntingWeapons.DebugHold = true;
+                    while (Time.time < end + .6f && q.Health >= health)
+                    {
+                        HuntingWeapons.DebugPointer = (Vector2)Camera.main.WorldToScreenPoint(q.Centre);
+                        HuntingWeapons.DebugHold = Time.time < end;
+                        if (shot == 0 && !taken && Time.time > end - .06f) { taken = true; Photo($"gaya_{kind}_kunci"); }
+                        yield return 0f;
+                    }
+                    if (shot == 0 || q.Dead) { yield return .03f; Photo($"gaya_{kind}_{(q.Dead ? "tumbang" : "kena")}"); Log($"{kind} kena: HP {q.Health}/{q.MaxHealth}, kilau {HuntEffects.Alive}"); }
+                    yield return .13f;
+                    if (shot == 0 || q.Dead) Photo($"gaya_{kind}_{(q.Dead ? "tumbang" : "kena")}2");
+                    yield return .5f;
+                    // The next one brings it down.
+                    if (shot == 0 && !q.Dead && q.Health > 1f) q.Hit(q.Health - 1f, player.transform.position, q.Centre, false);
+                    if (shot == 0) yield return .4f;
+                }
+                if (q != null && !q.Dead) q.Hit(9999f, player.transform.position, q.Centre, false);
+                yield return .3f;
+            }
+            GameplayUISettings.Current.cameraView = 0;
+            HuntingWeapons.DebugFree = true;
+            HuntingWeapons.DebugPointer = null;
+            foreach (string kind in new[] { "Bow", "Sling", "Throw", "Stab", "Hit", "HitStone", "HitSpear", "StickWood", "StoneClack", "Thud" }) for (int i = 1; i <= 3; i++) if (Resources.Load<AudioClip>($"Audio/Berburu/{kind} {i}") == null) Log($"suara {kind} {i} TIDAK ADA");
+        }
+
         if (what.Contains("tas"))
         {
             // The hunting kit: there from the start, given once only, and again to an old save without it.
@@ -794,6 +856,193 @@ internal static class PlayHuntTest
             }
         }
 
+        if (what.Contains("jinak") || what.Contains("kawan"))
+        {
+            // Weak animals are nursed or ended; the nursed ones follow, fight, eat, go home, die and are saved.
+            AmbientWildlife.DebugCalm = WolfPack.DebugCalm = true;
+            var bag = player.GetComponent<Inventory>();
+            var whistle = player.GetComponent<PlayerWhistle>();
+            ItemSO meat = HuntingItems.Load().meat, cabbage = Resources.Load<ItemSO>("Items/Animal/Cabbage");
+            var before = PersonalAnimal.CaptureAll();
+            bag.Add(meat, 10); bag.Add(cabbage, 5);
+            string Pets() { string s = ""; foreach (PersonalAnimal a in PersonalAnimal.Active) if (a.IsWildPet) s += $"[{a.KindLabel} {a.GuardReport} {Vector3.Distance(a.transform.position, player.transform.position):0} m] "; return s.Length > 0 ? s : "kosong"; }
+            PersonalAnimal Pet(string name) { foreach (PersonalAnimal a in PersonalAnimal.Active) if (a.IsWildPet && a.DisplayName.Contains(name)) return a; return null; }
+            IEnumerator Weaken(string name)
+            {
+                Quarry q = Nearest(name);
+                if (q == null) { Log(name + " tidak ada"); yield break; }
+                q.Hit(Mathf.Ceil(q.Health - q.MaxHealth * .3f), player.transform.position, q.Centre, false);
+                yield return 1.6f;
+                Log($"{name} Lv.{q.Level}: HP {q.Health:0}/{q.MaxHealth:0} lemah {q.Weak}, kartu {MercyPrompt.Visible}");
+            }
+            if (what.Contains("jinak"))
+            {
+                AmbientWildlife.DebugSpawn(AmbientWildlife.Species.Deer, field + new Vector3(1.6f, 0f, 1.2f), 200f);
+                yield return .05f;
+                var part = Weaken("Rusa"); while (part.MoveNext()) yield return part.Current;
+                Log("rusa hanya buruan: " + Pets());
+                WolfPack.DebugSpawn(field + new Vector3(-1.8f, 0f, 1.2f), 1, 6);
+                yield return .05f;
+                part = Weaken("Serigala"); while (part.MoveNext()) yield return part.Current;
+                Photo("jinak_serigala"); yield return .4f;
+                MercyPrompt.DebugNurse = true; yield return 1.1f; MercyPrompt.DebugNurse = false; yield return .5f;
+                HostileWildlife.DebugSpawn(true, field + new Vector3(1.8f, 0f, -1.4f), 90f, 11);
+                yield return .1f;
+                part = Weaken("Babi"); while (part.MoveNext()) yield return part.Current;
+                Photo("jinak_babi"); yield return .4f;
+                MercyPrompt.DebugNurse = true; yield return 1.1f; MercyPrompt.DebugNurse = false; yield return .5f;
+                WolfPack.DebugSpawn(field + new Vector3(0f, 0f, 2f), 1, 3);
+                yield return .05f;
+                part = Weaken("Serigala"); while (part.MoveNext()) yield return part.Current;
+                MercyPrompt.DebugNurse = true; yield return 1.1f; MercyPrompt.DebugNurse = false; yield return .5f;
+                Log("tiga dirawat: " + Pets() + $" daging {bag.GetCount(meat)} kubis {bag.GetCount(cabbage)}");
+                HostileWildlife.DebugSpawn(true, player.transform.position + new Vector3(0f, 0f, 1.8f), 100f, 4);
+                yield return .05f;
+                part = Weaken("Babi"); while (part.MoveNext()) yield return part.Current;
+                MercyPrompt.DebugNurse = true; yield return 1.1f; MercyPrompt.DebugNurse = false; yield return .3f;
+                Photo("jinak_penuh"); yield return .4f;
+                Log($"yang keempat: jumlah {PersonalAnimal.WildCount}");
+                Quarry fourth = Nearest("Babi");
+                MercyPrompt.DebugEnd = true; yield return .7f; MercyPrompt.DebugEnd = false;
+                Log($"dihabisi: tumbang {(fourth != null ? fourth.Dead.ToString() : "-")}");
+                // They keep up with the player.
+                Put(field + new Vector3(0f, 0f, 9f), 0f); yield return 2.6f; Photo("jinak_ikut"); yield return .3f;
+                Log("setelah pemain pindah 9 m: " + Pets());
+                const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(PlayerWhistle).GetField("byTouch", Any).SetValue(whistle, true);
+                typeof(PlayerWhistle).GetField("pressedAt", Any).SetValue(whistle, -1f);
+                typeof(PlayerWhistle).GetMethod("OpenWheel", Any).Invoke(whistle, null);
+                yield return .5f; Photo("jinak_panggil"); yield return .4f;
+                typeof(PlayerWhistle).GetMethod("CloseWheel", Any).Invoke(whistle, null);
+                typeof(PlayerWhistle).GetField("byTouch", Any).SetValue(whistle, false);
+                CompanionCommandPanel.Show(Pet("Serigala"), player);
+                yield return .5f; Photo("jinak_panel"); yield return .4f;
+                Object.FindFirstObjectByType<CompanionCommandPanel>()?.Close();
+                yield return .2f;
+            }
+            if (what.Contains("kawan"))
+            {
+                PersonalAnimal.RestoreAll(before);
+                WolfPack.DebugSpawn(field + new Vector3(-1.8f, 0f, 1.2f), 1, 8);
+                HostileWildlife.DebugSpawn(true, field + new Vector3(2f, 0f, 1.4f), 90f, 8);
+                yield return .1f;
+                var part = Weaken("Serigala"); while (part.MoveNext()) yield return part.Current;
+                PersonalAnimal.Nurse(Nearest("Serigala"), player, out string one);
+                part = Weaken("Babi"); while (part.MoveNext()) yield return part.Current;
+                PersonalAnimal.Nurse(Nearest("Babi"), player, out string two);
+                Log(one + " | " + two);
+                PersonalAnimal wolf = Pet("Serigala"), boar = Pet("Babi");
+                int meals = 0; while (wolf.Feed(bag, out string ate)) { meals++; Log($"makan ke-{meals}: {ate}"); }
+                boar.Feed(bag, out string fed); Log("babi: " + fed);
+                WolfPack.DebugSpawn(field + new Vector3(0f, 0f, 9f), 2, 5);
+                yield return .2f;
+                WolfPack.DebugCalm = false;
+                float start = Time.time; int lured = 0, looked = 0, shots = 0;
+                while (Time.time - start < 11f)
+                {
+                    foreach (Quarry q in Quarry.All) if (q.Roused && !q.Dead) { looked++; if (q.Lured) lured++; }
+                    if (shots < 3 && Time.time - start > 3f + shots * 2.4f) Photo("kawan_" + ++shots);
+                    if (status.Health < 30f) status.Heal(300f);
+                    yield return 0f;
+                }
+                WolfPack.DebugCalm = true;
+                Log($"bertarung 11 detik: teralihkan {100f * lured / Mathf.Max(1, looked):0}% | {Pets()} | {WolfPack.DebugReport()}");
+                foreach (Quarry q in new System.Collections.Generic.List<Quarry>(Quarry.All)) if (!q.Dead) q.Hit(9999f, player.transform.position, q.Centre, false);
+                if (wolf == null || boar == null || !wolf.enabled || !boar.enabled) Log("ada yang gugur dalam tes");
+                else
+                {
+                    // Saved and loaded as text, the way a save file does it.
+                    var data = JsonUtility.FromJson<SaveDataProbe>(JsonUtility.ToJson(new SaveDataProbe { list = PersonalAnimal.CaptureAll() }));
+                    PersonalAnimal.RestoreAll(data.list);
+                    yield return .3f;
+                    Log("setelah simpan dan muat: " + Pets());
+                    wolf = Pet("Serigala"); boar = Pet("Babi");
+                    whistle.SendHome(wolf);
+                    yield return 6.5f;
+                    Log($"disuruh pulang: {Pets()}");
+                    wolf.Call(player.transform); yield return 4.5f;
+                    Log($"dipanggil lagi: {Pets()}");
+                    boar.TakeBite(boar.GuardMaxHealth, boar.transform.position + Vector3.forward);
+                    yield return .1f;
+                    Log($"babi masih hidup {boar.enabled}");
+                    boar.TakeBite(9999f, boar.transform.position + Vector3.forward);
+                    yield return 1f; Photo("kawan_gugur"); yield return .4f;
+                    Log($"setelah gugur: {Pets()} tersimpan {PersonalAnimal.CaptureAll().FindAll(d => d.wildKind != WildKind.None).Count}");
+                    if (wolf != null) wolf.Release();
+                    yield return .3f;
+                    Log($"setelah dilepas: {Pets()}");
+                }
+            }
+            PersonalAnimal.RestoreAll(before);
+        }
+
+        if (what.Contains("sunyi"))
+        {
+            // No music in the haunted swamp, and it comes back outside.
+            TimeManager.Instance.SetClockSameDay(10);
+            yield return 5f;
+            Log($"luar: zona {SpookyMood.Zone:0.00} {GameMusic.Report}");
+            foreach (Bounds swamp in WetlandDecor.SwampAreas())
+            {
+                Put(Ground(swamp.center.x, swamp.center.z), 0f);
+                yield return 7f;
+                Log($"rawa {swamp.center:0}: zona {SpookyMood.Zone:0.00} {GameMusic.Report} | {WorldAudio.Report}");
+                break;
+            }
+            Put(field, 0f);
+            yield return 9f;
+            Log($"keluar: zona {SpookyMood.Zone:0.00} {GameMusic.Report}");
+        }
+        if (what.Contains("seimbang"))
+        {
+            // Tools have to stand out from the music.
+            var heard = new float[1024];
+            float Loud() { AudioListener.GetOutputData(heard, 0); float sum = 0f; foreach (float v in heard) sum += v * v; return Mathf.Sqrt(sum / heard.Length); }
+            TimeManager.Instance.SetClockSameDay(10);
+            yield return 6f;
+            float music = 0f, till = Time.unscaledTime + 4f;
+            while (Time.unscaledTime < till) { music = Mathf.Max(music, Loud()); yield return 0f; }
+            // Every source that plays, and how loud it is by itself.
+            var all = new System.Collections.Generic.List<AudioSource>();
+            foreach (AudioSource s in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) if (s.isPlaying) all.Add(s);
+            foreach (AudioSource s in all)
+            {
+                float own = 0f; till = Time.unscaledTime + .6f;
+                while (Time.unscaledTime < till && s != null) { s.GetOutputData(heard, 0); float sum = 0f; foreach (float v in heard) sum += v * v; own = Mathf.Max(own, Mathf.Sqrt(sum / heard.Length)); yield return 0f; }
+                if (s != null) Log($"  bunyi {s.name} / {(s.clip != null ? s.clip.name : "-")}: {own:0.000} (volume {s.volume:0.00}, 3D {s.spatialBlend:0.0})");
+            }
+            Log($"musik saja: {music:0.000} ({GameMusic.Report})");
+            foreach (FarmEffect tool in new[] { FarmEffect.Axe, FarmEffect.Hammer, FarmEffect.Hoe, FarmEffect.Sickle, FarmEffect.Water, FarmEffect.Plant, FarmEffect.TreeFall })
+            {
+                float peak = 0f;
+                FarmActionEffects.PlaySound(tool, player.transform.position + player.transform.forward);
+                till = Time.unscaledTime + 1.2f;
+                while (Time.unscaledTime < till) { peak = Mathf.Max(peak, Loud()); yield return 0f; }
+                Log($"{tool}: {peak:0.000} = {peak / Mathf.Max(.0001f, music):0.0}x musik");
+            }
+        }
+        if (what.Contains("musik"))
+        {
+            // Music: by day, faded into its own start, silence for a track that is not there, and the main menu.
+            var heard = new float[1024];
+            float Loud() { AudioListener.GetOutputData(heard, 0); float sum = 0f; foreach (float v in heard) sum += v * v; return Mathf.Sqrt(sum / heard.Length); }
+            IEnumerator Listen(string name, float seconds)
+            {
+                float start = Time.unscaledTime, next = 0f, peak = 0f;
+                while (Time.unscaledTime - start < seconds)
+                {
+                    peak = Mathf.Max(peak, Loud());
+                    if (Time.unscaledTime - start >= next) { Log($"{name} {next:0} s: {GameMusic.Report} keras {peak:0.000}"); next += 3f; peak = 0f; }
+                    yield return 0f;
+                }
+            }
+            TimeManager.Instance.SetClockSameDay(10);
+            var ear = Listen("siang", 28f); while (ear.MoveNext()) yield return ear.Current;
+            TimeManager.Instance.SetClockSameDay(20);
+            ear = Listen("malam", 7f); while (ear.MoveNext()) yield return ear.Current;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            ear = Listen("menu", 13f); while (ear.MoveNext()) yield return ear.Current;
+        }
         if (what.Contains("menu"))
         {
             const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;

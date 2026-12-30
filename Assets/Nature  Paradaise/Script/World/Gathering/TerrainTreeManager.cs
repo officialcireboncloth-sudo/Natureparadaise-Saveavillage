@@ -217,6 +217,11 @@ public sealed class TerrainTreeManager : MonoBehaviour
                     if (filter.sharedMesh != null) tall[i] = Mathf.Max(tall[i], filter.sharedMesh.bounds.max.y * filter.transform.lossyScale.y);
         for (int i = 0; i < originalInstances.Length; i++)
         {
+            if (HighFalls.KeepsClear(targetTerrain.transform.position + Vector3.Scale(originalInstances[i].position, sourceData.size)))
+            {
+                originalInstances[i].heightScale = originalInstances[i].widthScale = 0f;
+                continue;
+            }
             float height = tall[originalInstances[i].prototypeIndex] * originalInstances[i].heightScale;
             if (height <= Full) continue;
             float factor = (Full + (height - Full) * Rest) / height;
@@ -412,6 +417,8 @@ public sealed class TerrainTreeManager : MonoBehaviour
         if (pool.Count > 0) { tree = pool.Pop(); pooledCount--; }
         else tree = Instantiate(prefab, runtimeRoot);
         tree.SetManagedIdentity(record.id, settingByPrototype[record.prototypeIndex].removeStumpAfterFelling && !leaveStumps);
+        // Raised ground takes its trees along.
+        record.worldPosition = targetTerrain.transform.position + Vector3.Scale(runtimeData.GetTreeInstance(record.terrainInstanceIndex).position, runtimeData.size);
         tree.transform.SetPositionAndRotation(record.worldPosition,
             Quaternion.Euler(0f, record.rotationRadians * Mathf.Rad2Deg, 0f) * prefab.transform.localRotation);
         tree.transform.localScale = Vector3.Scale(prefab.transform.localScale,
@@ -531,6 +538,7 @@ public sealed class TerrainTreeManager : MonoBehaviour
         Vector3 scale = GrowthScale(record);
         if (record.terrainVisible == visible && record.displayedScale == scale) return false;
         TreeInstance instance = originalInstances[record.terrainInstanceIndex];
+        instance.position = runtimeData.GetTreeInstance(record.terrainInstanceIndex).position;
         if (!visible) { instance.widthScale = 0f; instance.heightScale = 0f; }
         else { instance.widthScale *= scale.x; instance.heightScale *= scale.y; }
         runtimeData.SetTreeInstance(record.terrainInstanceIndex, instance);
@@ -555,6 +563,31 @@ public sealed class TerrainTreeManager : MonoBehaviour
         }
         return result;
     }
+
+    /// <summary>On a visit: a tree too far away to be an object of its own changed in the owner's game.</summary>
+    public static void Echo(TreeSaveData data)
+    {
+        // Still falling there; the message after this one says what is left of it.
+        if (data.state == TreeGrowthState.Standing && data.durability <= 0) return;
+        foreach (TerrainTreeManager manager in EnabledManagers)
+        {
+            if (manager == null) continue;
+            if (manager.recordById == null)
+            {
+                manager.recordById = new Dictionary<string, TreeRecord>(manager.records.Count);
+                foreach (TreeRecord one in manager.records) manager.recordById[one.id] = one;
+            }
+            if (!manager.recordById.TryGetValue(data.id, out TreeRecord record)) continue;
+            record.state = data.state;
+            record.durability = data.durability;
+            record.workDone = data.workDone;
+            record.respawnDay = data.respawnDay;
+            if (data.progress != null) record.progress = data.progress.Copy();
+            manager.QueueVisual(record);
+            return;
+        }
+    }
+    Dictionary<string, TreeRecord> recordById;
 
     public void RestoreManagedTrees(List<TreeSaveData> data)
     {

@@ -83,7 +83,7 @@ public sealed partial class WildRoads : MonoBehaviour
             for (int i = 0; i < plan.pieces.Count; i++)
             {
                 WildRoadPlan.Model model = plan.models[plan.pieces[i].model];
-                if (model.prefab == null || (Mobile && model.small && i % 2 == 1)) continue;
+                if (model.prefab == null || HighFalls.Buried(plan.pieces[i].position, 3.5f) || HighFalls.InPool(plan.pieces[i].position.x, plan.pieces[i].position.z) || model.tree && HighFalls.KeepsClear(plan.pieces[i].position) || (model.fence || model.box || model.post) && HighFalls.Gateway(plan.pieces[i].position) || (Mobile && model.small && i % 2 == 1)) continue;
                 Vector2Int cell = CellOf(plan.pieces[i].position);
                 if (!cells.TryGetValue(cell, out List<int> list)) cells[cell] = list = new List<int>();
                 list.Add(i);
@@ -95,6 +95,7 @@ public sealed partial class WildRoads : MonoBehaviour
         SceneManager.MoveGameObjectToScene(root.gameObject, island.gameObject.scene);
         ShapeGround();
         ClearStones();
+        HighFalls.Build(root, plan, island);
         WildRockPlan.Build(root);
         if (plan.bridgePrefab == null) return;
         foreach (WildRoadPlan.Bridge bridge in plan.bridges)

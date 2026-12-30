@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using NatureParadise.Api;
 using NatureParadise.Api.Admin;
 using NatureParadise.Api.Auth;
+using NatureParadise.Api.Coop;
 using NatureParadise.Api.Data;
 using NatureParadise.Api.Economy;
 using NatureParadise.Api.Portal;
@@ -65,6 +66,7 @@ services.AddSingleton<NatureParadise.Api.Social.PresenceTracker>();
 services.AddScoped<NatureParadise.Api.Social.HomeService>();
 services.AddScoped<NatureParadise.Api.Social.GroupChatService>();
 services.AddMemoryCache();
+services.AddSingleton<CoopHub>();
 
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -146,6 +148,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseStatusCodePages();
 app.UseRateLimiter();
+app.UseWebSockets();
 app.UseAuthentication();
 app.UseAuthorization();
 // Remember who is active (for "Teman Online"); the chat long poll counts too, so an open portal tab stays online.
@@ -172,6 +175,7 @@ app.MapForumEndpoints();
 app.MapFishEndpoints();
 NatureParadise.Api.Social.SocialEndpoints.MapSocialEndpoints(app);
 app.MapSiteEndpoints();
+app.MapCoopEndpoints();
 
 app.Run();
 

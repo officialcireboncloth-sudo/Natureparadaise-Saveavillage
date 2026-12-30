@@ -67,12 +67,14 @@ internal static class PlayWalkTest
         EditorApplication.ExitPlaymode();
     }
 
+    static float wounds;
+
     static void Next(PlayerController player)
     {
         index++;
         if (index >= tests.Count) return;
         Test t = tests[index];
-        point = 1; deepest = 0f; stuck.Clear();
+        point = 1; deepest = wounds = 0f; stuck.Clear();
         var controller = player.GetComponent<CharacterController>();
         controller.enabled = false;
         player.transform.position = t.route[0] + Vector3.up * .08f;
@@ -111,6 +113,9 @@ internal static class PlayWalkTest
             Object.Destroy(go);
             shots = 2;
         }
+        // Wolves must not end the walk: every wound is healed and counted.
+        var status = player.GetComponentInParent<PlayerStatusSystem>();
+        if (status != null && status.Health < status.MaxHealth) { wounds += status.MaxHealth - status.Health; status.Heal(status.MaxHealth); }
         Vector3 at = player.transform.position;
         float age = Time.time - began;
         if (FishingWaterSurface.TrySample(at, out float water, out _)) deepest = Mathf.Max(deepest, water - at.y);
@@ -136,7 +141,7 @@ internal static class PlayWalkTest
         }
         if (point >= t.route.Count || age > t.seconds)
         {
-            Write($"{t.name}: {(point >= t.route.Count ? "SAMPAI" : "WAKTU HABIS")} {age:0} s, tinggi {t.route[0].y:0.0} -> {at.y:0.0}, kedalaman terbesar {deepest:0.00}");
+            Write($"{t.name}: {(point >= t.route.Count ? "SAMPAI" : "WAKTU HABIS")} {age:0} s, tinggi {t.route[0].y:0.0} -> {at.y:0.0}, kedalaman terbesar {deepest:0.00}, luka digigit {wounds:0}");
             Next(player);
             return;
         }
@@ -148,7 +153,7 @@ internal static class PlayWalkTest
     }
 
     static string Blocker(Vector3 at, Vector3 to) => string.Join(", ", Physics.OverlapCapsule(at + Vector3.up * .3f + to.normalized * .35f, at + Vector3.up * 1.2f + to.normalized * .35f, .3f, ~(1 << 4), QueryTriggerInteraction.Ignore)
-        .Where(c => c is not CharacterController).Select(c => c.transform.root.name + "/" + c.name + " [" + c.GetType().Name + "]").Distinct());
+        .Where(c => c.GetComponentInParent<PlayerController>() == null).Select(c => c.transform.root.name + "/" + c.name + " [" + c.GetType().Name + "]").Distinct());
 
     static void Write(string line) => File.AppendAllText(Report, line + "\n");
 
@@ -183,6 +188,30 @@ internal static class PlayWalkTest
                 list.Add(new Test { name = $"jembatan {i + 1}", seconds = 40f, route = new List<Vector3> { Ground(a - d * half), Ground(a), Ground(a + d * half) } });
                 list.Add(new Test { name = $"jembatan {i + 1} balik", seconds = 40f, route = new List<Vector3> { Ground(a + d * half), Ground(a), Ground(a - d * half) } });
             }
+        if (Wanted("curug"))
+        {
+            // From the foot of the hill path over the rope bridge to the summit trail, and back down.
+            var way = Enumerable.Range(0, 13).Select(i => HighFalls.Footpath[96 - i * 8]).Select(p => new Vector2(p.x, p.z)).Append(new Vector2(20f, 12f)).Concat(new[] { new Vector2(0f, 12f), new Vector2(-17.5f, 12f), new Vector2(-23f, 12f), new Vector2(-30f, 10f) })
+                .Select(p => { Vector3 w = HighFalls.World(p.x, 0f, p.y); return Ground(new Vector2(w.x, w.z)); }).ToList();
+            way.Add(Ground(new Vector2(9f, 861f)));
+            list.Add(new Test { name = "air terjun naik", seconds = 90f, route = way });
+            list.Add(new Test { name = "air terjun turun", seconds = 90f, route = Enumerable.Reverse(way).ToList() });
+        }
+        if (Wanted("cabang"))
+            {
+                // From the coast road up the side way to the bridge, and from the junction down to the bench.
+                List<Vector3> Way(params Vector2[] local) => local.Select(p => { Vector3 w = HighFalls.World(p.x, 0f, p.y); return Ground(new Vector2(w.x, w.z)); }).ToList();
+                Vector2 On(int i) => new(HighFalls.Footpath[i].x, HighFalls.Footpath[i].z);
+                list.Add(new Test { name = "cabang pantai", seconds = 45f, route = Way(new(63f, 23f), new(56f, 27f), new(51f, 30f), new(45f, 31.6f), On(54), On(46), On(38), On(30), On(22), On(12), On(0), new(20f, 12f)) });
+                list.Add(new Test { name = "jalan ke bangku", seconds = 30f, route = Way(On(54), On(64), On(74), On(84), On(94), new(17f, 27f), new(12f, 27.2f)) });
+            }
+        if (Wanted("kubangan"))
+        {
+            // Into the plunge pool: the shallow edge must be reached and left again; the middle is too deep to stand in.
+            Vector3 P(float x, float z) { Vector3 w = HighFalls.World(x, 0f, z); return Ground(new Vector2(w.x, w.z)); }
+            list.Add(new Test { name = "kolam tepi dan keluar", seconds = 14f, route = new List<Vector3> { P(10f, 21f), P(8f, 15.5f), P(10f, 21f) } });
+            list.Add(new Test { name = "kolam ke tengah (harus berhenti sebatas leher)", seconds = 12f, route = new List<Vector3> { P(10f, 21f), P(4f, 9f) } });
+        }
         if (Wanted("puncak") && plan.trail.Count > 2)
         {
             var up = plan.trail.Where((_, i) => i % 3 == 0).Select(v => new Vector3(v.x, v.y, v.z)).ToList();

@@ -6,7 +6,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Siulan player untuk memanggil hewan pendamping (anjing, kuda, dan hewan liar yang sudah dijinakkan).
 /// Tekan V sebentar: memanggil hewan terakhir yang dipilih. Tahan V: muncul roda pilihan; arahkan mouse
-/// atau tekan angka 1-9, lalu lepas V untuk bersiul memanggil hewan itu (atau "Semua").
+/// atau tekan angka 1-9, lalu lepas V untuk bersiul memanggil hewan itu (atau "Semua"). Memilih hewan liar yang sedang
+/// ikut menyuruhnya pulang; baris terakhir memulangkan semua yang ikut. Di HP tombol tapak di kanan membuka daftar ini.
 /// Hanya PersonalAnimal yang sudah jinak yang dapat merespons.
 /// </summary>
 [DisallowMultipleComponent]
@@ -39,7 +40,7 @@ public sealed class PlayerWhistle : MonoBehaviour
     RectTransform card, rowLayer;
     float lockedDrag;
     TMP_Text wheelTitle;
-    readonly List<(RectTransform root, MainMenuRoundedImage back, MainMenuRoundedImage keyBack, TMP_Text key, Image picture, TMP_Text name, TMP_Text detail)> rows = new();
+    readonly List<(RectTransform root, MainMenuRoundedImage back, MainMenuRoundedImage keyBack, TMP_Text key, Image picture, TMP_Text name, TMP_Text detail, RectTransform health, RectTransform healthFill)> rows = new();
     Canvas wheelCanvas;
     CompanionCommandTheme theme;
 
@@ -59,10 +60,11 @@ public sealed class PlayerWhistle : MonoBehaviour
                     { hasTrigger = true; break; }
     }
 
-    void OnDisable() => CloseWheel();
+    void OnDisable() { byTouch = false; CloseWheel(); }
 
     void Update()
     {
+        if (PhoneView.Active) { TouchButton(); if (byTouch) return; }
         if (WorldInteractionPrompt.IsSuppressed && !wheelOpen) { pressedAt = -1f; return; }
         if (GameplayInput.GetKeyDown(whistleKey)) pressedAt = Time.unscaledTime;
         if (pressedAt < 0f) return;
@@ -78,6 +80,47 @@ public sealed class PlayerWhistle : MonoBehaviour
         if (!held) Release();
     }
 
+    // ---- Phone: a paw button on the right opens and closes the list ----
+
+    bool byTouch;
+    GameObject touchRoot;
+    float nextTouchCheck;
+
+    void TouchButton()
+    {
+        if (Time.unscaledTime < nextTouchCheck) return;
+        nextTouchCheck = Time.unscaledTime + .3f;
+        bool any = false;
+        foreach (PersonalAnimal animal in Callable()) { any = true; break; }
+        bool show = any && (byTouch || !GameplayInput.BlocksMovement && !WorldInteractionPrompt.IsSuppressed);
+        if (touchRoot == null)
+        {
+            if (!show) return;
+            Canvas canvas = ConnectStyle.Canvas(null, "Tombol Panggil Hewan", 474);
+            touchRoot = canvas.gameObject;
+            RectTransform safe = ConnectStyle.Stretch("Safe", canvas.transform);
+            safe.gameObject.AddComponent<SafeAreaFitter>();
+            RectTransform face = NewRect("Panggil", safe);
+            face.anchorMin = face.anchorMax = new Vector2(1f, .5f);
+            face.pivot = new Vector2(1f, .5f);
+            face.sizeDelta = new Vector2(92f, 92f);
+            face.anchoredPosition = new Vector2(-34f, 262f);
+            MainMenuRoundedImage back = GameplayHUDStyle.Surface(face, CardColor, 46f);
+            back.raycastTarget = true;
+            RectTransform paw = NewRect("Tapak", face);
+            Stretch(paw);
+            paw.offsetMin = new Vector2(19f, 19f); paw.offsetMax = new Vector2(-19f, -19f);
+            Image picture = paw.gameObject.AddComponent<Image>();
+            picture.sprite = Painted(PetIcons.CallAll) ?? Portrait("icon_paw_all"); picture.preserveAspect = true; picture.raycastTarget = false;
+            var button = face.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            button.onClick.AddListener(() => { if (byTouch) { byTouch = false; CloseWheel(); } else if (!GameplayInput.BlocksMovement) { byTouch = true; OpenWheel(); } });
+        }
+        if (touchRoot.activeSelf != show) touchRoot.SetActive(show);
+    }
+
+    void OnDestroy() { if (touchRoot != null) Destroy(touchRoot); if (wheelRoot != null) Destroy(wheelRoot); }
+
     void Release()
     {
         bool fromWheel = wheelOpen;
@@ -88,9 +131,36 @@ public sealed class PlayerWhistle : MonoBehaviour
         if (!canWhistle) return;
         if (!fromWheel) { Whistle(); return; }
         if (options.Count == 0) { Whistle(); return; }
-        if (SlotToAnimal(choice, out PersonalAnimal animal)) WhistleFor(animal);
-        else WhistleForAll();
+        Pick(choice);
     }
+
+    void Pick(int choice)
+    {
+        if (SlotToAnimal(choice, out PersonalAnimal animal)) { if (WouldSendHome(animal)) SendHome(animal); else WhistleFor(animal); }
+        else if (choice == options.Count && options.Count > 1) WhistleForAll();
+        else SendAllHome();
+    }
+
+    bool WouldSendHome(PersonalAnimal animal) => animal.IsWildPet && animal.Command == CompanionCommand.Follow && Vector3.Distance(animal.transform.position, transform.position) < 30f;
+
+    public void SendHome(PersonalAnimal animal)
+    {
+        PlayWhistle();
+        animal.SetCommand(CompanionCommand.GoHome);
+        SaveLoadFeedback.Instance?.ShowMessage($"{CompanionCommandPanel.LocalizedName(animal)} pulang ke rumah.");
+    }
+
+    /// <summary>Everyone that follows goes home, except the horse.</summary>
+    public void SendAllHome()
+    {
+        PlayWhistle();
+        int count = 0;
+        foreach (PersonalAnimal animal in new List<PersonalAnimal>(Callable()))
+            if (Follows(animal)) { animal.SetCommand(CompanionCommand.GoHome); count++; }
+        SaveLoadFeedback.Instance?.ShowMessage(count > 0 ? $"{count} hewan pulang ke rumah." : "Tidak ada hewan yang sedang ikut.");
+    }
+
+    static bool Follows(PersonalAnimal animal) => animal.Command == CompanionCommand.Follow && animal.Species != CompanionSpecies.Horse && !animal.NeedsMedicine;
 
     /// <summary>Siulan pendek: memanggil hewan pilihan terakhir, atau hewan aktif/terdekat.</summary>
     public bool Whistle()
@@ -168,26 +238,21 @@ public sealed class PlayerWhistle : MonoBehaviour
     // ---------- Kartu pilihan hewan (kecil, di sisi kanan layar) ----------
 
     const float CardWidth = 292f;
-    const float RowHeight = 60f;
-    const float RowGap = 6f;
+    const float RowHeight = 62f;
+    const float RowGap = 2f;
     const float CardPad = 12f;
-    static readonly Color CardColor = new(.985f, .955f, .90f, .96f);   // concept cream card
-    static readonly Color CardEdge = Color.clear;
-    static readonly Color RowColor = new(.93f, .87f, .78f, .55f);
-    static readonly Color PickColor = new(.70f, .84f, .64f, .95f);  // sage, like the hotbar selection
-    static readonly Color PickEdge = Color.clear;
-    static readonly Color LightText = new(.37f, .15f, .22f, 1f);   // plum ink on cream
-    static readonly Color MutedText = new(.56f, .40f, .42f, 1f);
-    static readonly Color DarkText = new(.30f, .12f, .18f, 1f);
-    static readonly Color AvatarColor = new(1f, .99f, .96f, 1f);
-
-    int SlotCount => options.Count > 1 ? options.Count + 1 : options.Count;
+    static readonly Color CardColor = ConnectStyle.Paper, RowColor = new(1f, 1f, 1f, 0f), PickColor = ConnectStyle.GreenWash;
+    static readonly Color LightText = ConnectStyle.Ink, MutedText = ConnectStyle.Muted, DarkText = ConnectStyle.Ink;
 
     bool SlotToAnimal(int slot, out PersonalAnimal animal)
     {
         animal = slot >= 0 && slot < options.Count ? options[slot] : null;
         return animal != null;
     }
+
+    // One row per animal, "all" when there are several, "home" when somebody follows.
+    int SlotCount => (options.Count > 1 ? options.Count + 1 : options.Count) + (AnyFollows() ? 1 : 0);
+    bool AnyFollows() { foreach (PersonalAnimal animal in options) if (animal != null && Follows(animal)) return true; return false; }
 
     void OpenWheel()
     {
@@ -248,7 +313,7 @@ public sealed class PlayerWhistle : MonoBehaviour
     {
         if (wheelRoot != null) return;
         theme = Resources.Load<CompanionCommandTheme>("UI/CompanionCommandTheme");
-        wheelRoot = new GameObject("Whistle Picker", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        wheelRoot = new GameObject("Whistle Picker", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         wheelCanvas = wheelRoot.GetComponent<Canvas>();
         wheelCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
         wheelCanvas.sortingOrder = 475;
@@ -277,7 +342,7 @@ public sealed class PlayerWhistle : MonoBehaviour
         whistle.sizeDelta = new Vector2(24f, 24f);
         whistle.anchoredPosition = new Vector2(CardPad + 2f, -2f);
         Image whistleImage = whistle.gameObject.AddComponent<Image>();
-        whistleImage.sprite = Portrait("icon_whistle");
+        whistleImage.sprite = Painted(PetIcons.Whistle) ?? Portrait("icon_whistle");
         whistleImage.preserveAspect = true;
         whistleImage.raycastTarget = false;
         whistleImage.enabled = whistleImage.sprite != null;
@@ -298,7 +363,7 @@ public sealed class PlayerWhistle : MonoBehaviour
         rowLayer.anchoredPosition = new Vector2(0f, -46f);
         rowLayer.sizeDelta = new Vector2(0f, 0f);
 
-        TMP_Text footer = Text(card, "1\u20139, scroll, atau mouse untuk memilih", 12, TextAlignmentOptions.Center);
+        TMP_Text footer = Text(card, PhoneView.Active ? "Ketuk salah satu" : "1\u20139, scroll, atau mouse untuk memilih", 12, TextAlignmentOptions.Center);
         RectTransform footerRect = footer.rectTransform;
         footerRect.anchorMin = new Vector2(0f, 0f);
         footerRect.anchorMax = new Vector2(1f, 0f);
@@ -327,7 +392,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             keyRect.pivot = new Vector2(0f, 0.5f);
             keyRect.sizeDelta = new Vector2(22f, 22f);
             keyRect.anchoredPosition = new Vector2(10f, 0f);
-            MainMenuRoundedImage keyBack = GameplayHUDStyle.Surface(keyRect, new Color(.37f, .15f, .22f, .10f), 6f);
+            MainMenuRoundedImage keyBack = GameplayHUDStyle.Surface(keyRect, Color.clear, 6f);
             keyBack.raycastTarget = false;
             TMP_Text key = Text(keyRect, "", 13, TextAlignmentOptions.Center);
             Stretch(key.rectTransform);
@@ -336,11 +401,11 @@ public sealed class PlayerWhistle : MonoBehaviour
             RectTransform avatarRect = NewRect("Avatar", root);
             avatarRect.anchorMin = avatarRect.anchorMax = new Vector2(0f, 0.5f);
             avatarRect.pivot = new Vector2(0f, 0.5f);
-            avatarRect.sizeDelta = new Vector2(46f, 46f);
-            avatarRect.anchoredPosition = new Vector2(42f, 0f);
+            avatarRect.sizeDelta = new Vector2(50f, 50f);
+            avatarRect.anchoredPosition = new Vector2(36f, 0f);
             Image disc = avatarRect.gameObject.AddComponent<Image>();
             disc.sprite = MapIconSprites.Disc();
-            disc.color = AvatarColor;
+            disc.color = ConnectStyle.Sage;
             disc.raycastTarget = false;
             RectTransform pictureRect = NewRect("Picture", avatarRect);
             Stretch(pictureRect);
@@ -358,7 +423,20 @@ public sealed class PlayerWhistle : MonoBehaviour
             TMP_Text detail = Text(root, "", 13, TextAlignmentOptions.TopLeft);
             PlaceLeft(detail.rectTransform, 100f, -11f, 170f, 20f);
             detail.textWrappingMode = TextWrappingModes.NoWrap;
-            rows.Add((root, back, keyBack, key, picture, name, detail));
+            RectTransform health = NewRect("Health", root);
+            PlaceLeft(health, 100f, -20f, 150f, 5f);
+            GameplayHUDStyle.Surface(health, new Color(.20f, .22f, .14f, .14f), 2.5f).raycastTarget = false;
+            RectTransform healthFill = NewRect("Fill", health);
+            healthFill.anchorMin = Vector2.zero; healthFill.anchorMax = Vector2.one;
+            healthFill.offsetMin = healthFill.offsetMax = Vector2.zero;
+            GameplayHUDStyle.Surface(healthFill, Color.white, 2.5f).raycastTarget = false;
+            // Under a finger a row is a button.
+            back.raycastTarget = true;
+            int index = rows.Count;
+            var button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = back; button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => { if (!wheelOpen || !byTouch) return; byTouch = false; CloseWheel(); Pick(index); });
+            rows.Add((root, back, keyBack, key, picture, name, detail, health, healthFill));
         }
 
         for (int i = 0; i < rows.Count; i++)
@@ -373,38 +451,57 @@ public sealed class PlayerWhistle : MonoBehaviour
             row.back.borderColor = Color.clear;
             row.back.borderWidth = 0f;
             row.back.SetVerticesDirty();
-            row.keyBack.color = picked ? new Color(.37f, .15f, .22f, .9f) : new Color(.37f, .15f, .22f, .10f);
+            row.keyBack.color = Color.clear;
             row.key.text = (i + 1).ToString();
-            row.key.color = picked ? Color.white : MutedText;
+            row.key.color = picked ? ConnectStyle.GreenDeep : MutedText;
 
             string title, detail;
+            float health = -1f;
             Sprite art;
             if (SlotToAnimal(i, out PersonalAnimal animal))
             {
-                title = animal.DisplayName;
-                detail = animal.NeedsMedicine ? "Sekarat · perlu obat" : $"{Vector3.Distance(animal.transform.position, transform.position):0} m" +
-                    (animal.CanGuard ? $" · HP {animal.GuardHealth:0}" : "");
-                art = SpeciesIcon(animal.Species);
+                title = CompanionCommandPanel.LocalizedName(animal) + (animal.IsWildPet ? $" <size=78%>Lv.{animal.WildLevel}</size>" : "");
+                bool home = WouldSendHome(animal);
+                detail = animal.NeedsMedicine ? "Sekarat · perlu obat" : home ? i == selected ? "Suruh pulang" : "Ikut bersamamu" :
+                    (animal.Command == CompanionCommand.Follow ? "Ikut" : animal.Command == CompanionCommand.GoHome ? "Pulang" : "Menunggu") + $" · {Vector3.Distance(animal.transform.position, transform.position):0} m";
+                if (animal.CanGuard) health = animal.GuardHealth / animal.GuardMaxHealth;
+                art = animal.IsWildPet ? PetIcons.Head(animal.Wild.Kind) ?? SpeciesIcon(animal.Species) : SpeciesIcon(animal.Species);
+                if (animal.IsWildPet && art != null) paintedSprites.Add(art);
+            }
+            else if (i > options.Count || options.Count < 2)
+            {
+                title = "Suruh pulang";
+                detail = "semua yang ikut";
+                art = Painted(PetIcons.Home) ?? (theme != null ? theme.homeIcon : null);
             }
             else
             {
-                title = "Semua";
+                title = "Panggil semua";
                 detail = $"{options.Count} hewan sekaligus";
-                art = Portrait("icon_paw_all") ?? (theme != null ? theme.followIcon : null);
+                art = Painted(PetIcons.CallAll) ?? Portrait("icon_paw_all") ?? (theme != null ? theme.followIcon : null);
             }
             row.picture.sprite = art;
             row.picture.enabled = art != null;
             row.picture.color = art != null && paintedSprites.Contains(art) ? Color.white : DarkText;
             row.name.text = title;
+            row.health.gameObject.SetActive(health >= 0f);
+            if (health >= 0f)
+            {
+                row.healthFill.anchorMax = new Vector2(Mathf.Clamp01(health), 1f);
+                row.healthFill.GetComponent<Graphic>().color = health < .3f ? new Color(.88f, .36f, .28f) : health < .6f ? new Color(.90f, .64f, .22f) : new Color(.40f, .66f, .32f);
+            }
+            // With a bar the two lines sit a little higher.
+            row.name.rectTransform.anchoredPosition = new Vector2(100f, health >= 0f ? 14f : 9f);
+            row.detail.rectTransform.anchoredPosition = new Vector2(100f, health >= 0f ? -5f : -11f);
             row.name.color = picked ? DarkText : LightText;
             row.detail.text = detail;
-            row.detail.color = picked ? new Color(.30f, .36f, .24f, 1f) : MutedText;
+            row.detail.color = picked ? ConnectStyle.GreenDeep : MutedText;
         }
 
         float listHeight = Mathf.Max(1, count) * (RowHeight + RowGap) - RowGap;
         card.sizeDelta = new Vector2(CardWidth, 46f + listHeight + 38f);
         if (options.Count == 0) wheelTitle.text = "belum ada hewan";
-        else wheelTitle.text = "lepas <b>V</b>";
+        else wheelTitle.text = byTouch ? "" : "lepas <b>V</b>";
     }
 
     static void PlaceLeft(RectTransform rect, float x, float y, float width, float height)
@@ -429,6 +526,13 @@ public sealed class PlayerWhistle : MonoBehaviour
             if (sprite != null) paintedSprites.Add(sprite);
             portraits[file] = sprite;
         }
+        return sprite;
+    }
+
+    static Sprite Painted(string file)
+    {
+        Sprite sprite = PetIcons.Get(file);
+        if (sprite != null) paintedSprites.Add(sprite);
         return sprite;
     }
 
@@ -479,7 +583,7 @@ public sealed class PlayerWhistle : MonoBehaviour
         RectTransform rect = NewRect("Text", parent);
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
         var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = TMP_Settings.defaultFontAsset;
+        text.font = ConnectStyle.Sans;
         text.text = value;
         text.fontSize = size;
         text.alignment = alignment;

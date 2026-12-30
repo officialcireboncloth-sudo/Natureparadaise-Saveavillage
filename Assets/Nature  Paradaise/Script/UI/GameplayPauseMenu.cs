@@ -202,11 +202,11 @@ public sealed class GameplayPauseMenu : MonoBehaviour
         if(animalFilter==3) {
             var pets=PersonalAnimal.Active.Where(a=>a!=null && a.IsTamed).ToArray();
             if(!pets.Contains(selectedCompanion)) selectedCompanion=pets.FirstOrDefault();
-            foreach(var pet in pets) ListButton(list,$"{pet.DisplayName}\n{pet.Species}  •  Kasih Sayang {pet.HeartPoints}/1000",()=>{selectedCompanion=pet;ShowPage(1);});
+            foreach(var pet in pets) ListButton(list,$"{pet.DisplayName}\n{pet.KindLabel}  •  Kasih Sayang {pet.HeartPoints}/1000",()=>{selectedCompanion=pet;ShowPage(1);});
             if(selectedCompanion==null) Text(detail,"Belum ada hewan pribadi.",new(.06f,.1f),new(.94f,.9f));
             else {
                 ArtSlot(detail,"Companion Illustration",theme?.defaultAnimalIllustration,new(.06f,.35f),new(.94f,.75f));
-                Text(detail,$"<b>{selectedCompanion.DisplayName}</b>\n{selectedCompanion.Species}",new(.06f,.77f),new(.94f,.95f),26);
+                Text(detail,$"<b>{selectedCompanion.DisplayName}</b>\n{selectedCompanion.KindLabel}",new(.06f,.77f),new(.94f,.95f),26);
                 Text(detail,$"Kasih Sayang {selectedCompanion.HeartPoints}/1000\nPerintah {selectedCompanion.Command}",new(.06f,.05f),new(.94f,.30f));
             }
             return;

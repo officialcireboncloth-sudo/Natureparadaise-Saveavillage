@@ -17,7 +17,7 @@ using UnityEngine.SceneManagement;
 /// only take fright. Walking slowly or standing still lets the player come closer; running and arrows scare them.
 /// Models come from Resources/Wildlife/Wetland Catalog; deer, tapirs and lizards are rigged by <see cref="ProceduralRig"/>.
 /// </summary>
-public sealed class AmbientWildlife : MonoBehaviour
+public sealed partial class AmbientWildlife : MonoBehaviour
 {
     const float Cell = 20f, ShowRadius = 60f, HideRadius = 76f, NearestSpawn = 24f;
     const float PythonDamage = 8f;
@@ -45,6 +45,10 @@ public sealed class AmbientWildlife : MonoBehaviour
         public State state;
         public bool hitDone, hasWater;
         public long cell;
+        public int id;
+        // Shown for the owner's game (AmbientWildlife.Share.cs).
+        public Vector3 told;
+        public float toldHeading, toldPitch, pace;
     }
 
     /// <summary>Test helper: while true the animals ignore the player (no fleeing, no strikes).</summary>
@@ -59,7 +63,9 @@ public sealed class AmbientWildlife : MonoBehaviour
     readonly int[] counts = new int[SpeciesCount];
     readonly Collider[] overlap = new Collider[6];
     WetlandCatalog catalog;
-    Transform player;
+    // self: the player of this game. player: the person nearest to the animal being moved, which can be a guest.
+    Transform self, player;
+    int world;
     Camera view;
     float nextScan, steps = 1f;
     Vector3 lastSeen;
@@ -80,7 +86,7 @@ public sealed class AmbientWildlife : MonoBehaviour
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ClearAll(); player = null; }
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ClearAll(); self = player = null; }
 
     void ClearAll()
     {
@@ -88,32 +94,36 @@ public sealed class AmbientWildlife : MonoBehaviour
         animals.Clear();
         occupied.Clear();
         examined.Clear();
+        shown.Clear();
     }
 
     void Update()
     {
         if (catalog == null && (catalog = WetlandCatalog.Load()) == null) return;
-        if (player == null)
+        if (self == null)
         {
             var controller = FindFirstObjectByType<PlayerController>();
             if (controller == null) return;
-            player = controller.transform;
+            self = player = controller.transform;
         }
         bool inside = SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
-        if (inside) { if (animals.Count > 0) ClearAll(); return; }
         if (view == null) view = Camera.main;
+        if (world != WildShare.World) { Quarry.Marking = world == 0 && WildShare.World == 1; ClearAll(); Quarry.Marking = true; world = WildShare.World; }
+        if (WildShare.Following) { ShowOwners(Time.time, Time.deltaTime); return; }
+        var people = WildShare.Gather(self, inside);
+        if (people.Count == 0) { if (animals.Count > 0) ClearAll(); return; }
 
         if (Time.time >= nextScan)
         {
             nextScan = Time.time + 1.2f;
             Despawn();
-            Spawn();
+            foreach (Transform one in people) Spawn(one.position);
         }
         float now = Time.time, dt = Time.deltaTime;
         if (dt > 0f)
         {
-            Vector3 moved = player.position - lastSeen;
-            lastSeen = player.position;
+            Vector3 moved = self.position - lastSeen;
+            lastSeen = self.position;
             moved.y = 0f;
             float speed = Mathf.Min(8f, moved.magnitude / dt);
             steps = Mathf.Lerp(steps, speed < .3f ? .65f : speed < 1.6f ? .82f : speed < 2.8f ? 1.05f : 1.3f, 1f - Mathf.Exp(-3f * dt));
@@ -121,7 +131,8 @@ public sealed class AmbientWildlife : MonoBehaviour
         for (int i = animals.Count - 1; i >= 0; i--)
         {
             Animal a = animals[i];
-            if (a.quarry != null && a.quarry.Dead ? Lying(a) : UpdateAnimal(a, now, dt)) { UpdateMark(a, now); continue; }
+            player = WildShare.Nearest(a.position, player);
+            if (a.quarry != null && a.quarry.Dead ? Lying(a) : a.quarry != null && a.quarry.Gone ? false : a.quarry != null && a.quarry.Weak ? Faint(a, now) : UpdateAnimal(a, now, dt)) { UpdateMark(a, now); continue; }
             // Gone for good (a heron that flew off): its cell stays examined, so it does not come straight back.
             occupied.Remove(a.cell);
             Give(a);
@@ -135,8 +146,23 @@ public sealed class AmbientWildlife : MonoBehaviour
         return a.quarry.Carcass(player);
     }
 
+    // No strength left: down where it is until the player decides or it gets up and runs.
+    bool Faint(Animal a, float now)
+    {
+        a.state = State.Idle;
+        a.stateSince = now;
+        a.home = a.target = a.position;
+        a.sink = a.pitch = a.lunge = 0f;
+        if (a.rig != null) a.rig.Kneel = 1f;
+        a.rig?.Pose(a.gait, 0f, a.species == Species.Deer ? 20f + Mathf.Sin(now * 3.2f) * 4f : 0f, 0f, 0f, 0f, now * .9f + a.seed);
+        Place(a);
+        return true;
+    }
+
     bool UpdateAnimal(Animal a, float now, float dt)
     {
+        a.quarry?.Rose();
+        if (a.rig != null) a.rig.Kneel = 0f;
         switch (a.species)
         {
             case Species.Deer:
@@ -165,13 +191,12 @@ public sealed class AmbientWildlife : MonoBehaviour
     static bool OnLand(Species s) => s == Species.Deer || s == Species.Tapir || s == Species.Python
                                      || s == Species.MonitorLizard || s == Species.Turtle;
 
-    void Spawn()
+    void Spawn(Vector3 centre)
     {
-        Vector3 centre = player.position;
         int cx = Mathf.FloorToInt(centre.x / Cell), cz = Mathf.FloorToInt(centre.z / Cell);
         int reach = Mathf.CeilToInt(ShowRadius / Cell);
         System.Array.Clear(counts, 0, SpeciesCount);
-        foreach (Animal a in animals) counts[(int)a.species]++;
+        foreach (Animal a in animals) if (Flat(a.position - centre) <= HideRadius) counts[(int)a.species]++;
         for (int x = cx - reach; x <= cx + reach; x++)
             for (int z = cz - reach; z <= cz + reach; z++)
             {
@@ -180,7 +205,7 @@ public sealed class AmbientWildlife : MonoBehaviour
                 Vector3 cellCentre = new((x + .5f) * Cell, 0f, (z + .5f) * Cell);
                 float d = Flat(cellCentre - centre);
                 // Never pop in right next to the player.
-                if (d > ShowRadius || d < NearestSpawn) continue;
+                if (d > ShowRadius || WildShare.NearestDistance(cellCentre) < NearestSpawn) continue;
                 examined.Add(key);
                 uint h = Hash(x, z);
                 Vector3 p = new((x + .2f + Unit(h, 0) * .6f) * Cell, 0f, (z + .2f + Unit(h, 8) * .6f) * Cell);
@@ -269,12 +294,11 @@ public sealed class AmbientWildlife : MonoBehaviour
 
     void Despawn()
     {
-        Vector3 at = player.position;
-        examined.RemoveWhere(k => Flat(new Vector3(((int)(k >> 32) + .5f) * Cell, 0f, ((int)k + .5f) * Cell) - at) > HideRadius);
+        examined.RemoveWhere(k => WildShare.NearestDistance(new Vector3(((int)(k >> 32) + .5f) * Cell, 0f, ((int)k + .5f) * Cell)) > HideRadius);
         for (int i = animals.Count - 1; i >= 0; i--)
         {
             Animal a = animals[i];
-            if (Flat(a.position - at) <= HideRadius) continue;
+            if (WildShare.NearestDistance(a.position) <= HideRadius) continue;
             occupied.Remove(a.cell);
             Give(a);
             animals.RemoveAt(i);
@@ -349,7 +373,7 @@ public sealed class AmbientWildlife : MonoBehaviour
     {
         int hits = Physics.OverlapSphereNonAlloc(at + Vector3.up * .7f, .8f, overlap, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < hits; i++)
-            if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(player)) return true;
+            if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(self)) return true;
         return false;
     }
 
@@ -372,13 +396,18 @@ public sealed class AmbientWildlife : MonoBehaviour
         a.body.localScale = Vector3.one;
         a.root.gameObject.SetActive(true);
         a.mark.gameObject.SetActive(false);
-        if (a.quarry == null) return a;
-        int level = Quarry.LevelAt(at, Unit(h, 20));
-        float length = a.rig != null ? a.rig.Length : a.length;
-        if (species == Species.Deer) a.quarry.Begin("Rusa", level, 36f, length, a.height, 2, 1, 0);
-        else if (species == Species.MonitorLizard) a.quarry.Begin("Biawak", level, 33f, length, a.height, 0, 1, 0);
-        else a.quarry.Begin("Ular Sanca", level, 34f, length, a.height, 0, 1, 1);
+        if (a.quarry == null) { a.id = Quarry.NextId(); return a; }
+        Begin(a, Quarry.LevelAt(at, Unit(h, 20)));
+        a.id = a.quarry.Id;
         return a;
+    }
+
+    static void Begin(Animal a, int level)
+    {
+        float length = a.rig != null ? a.rig.Length : a.length;
+        if (a.species == Species.Deer) a.quarry.Begin("Rusa", level, 36f, length, a.height, 2, 1, 0);
+        else if (a.species == Species.MonitorLizard) a.quarry.Begin("Biawak", level, 33f, length, a.height, 0, 1, 0);
+        else a.quarry.Begin("Ular Sanca", level, 34f, length, a.height, 0, 1, 1);
     }
 
     Animal Create(Species species)
@@ -434,7 +463,7 @@ public sealed class AmbientWildlife : MonoBehaviour
         if (a.root == null) return;
         if (a.quarry != null)
         {
-            if (a.quarry.Dead) Quarry.MarkHunted(1, a.cell);
+            if (a.quarry.Dead || a.quarry.Gone) Quarry.MarkHunted(1, a.cell);
             a.quarry.End();
         }
         a.root.gameObject.SetActive(false);
@@ -596,7 +625,7 @@ public sealed class AmbientWildlife : MonoBehaviour
                     a.hitDone = true;
                     Vector3 mouth = a.position + Forward(a) * (1.1f * a.scale);
                     if (Flat(player.position - mouth) < 1.4f)
-                        HostileWildlife.HurtPlayer(PythonDamage * (1f + 1.2f * Quarry.SkillOf(a.quarry != null ? a.quarry.Level : 1)), PythonHorseLove, Forward(a), "Dipatuk ular sanca!", "dipatuk ular sanca");
+                        HostileWildlife.HurtPlayer(PythonDamage * (1f + 1.2f * Quarry.SkillOf(a.quarry != null ? a.quarry.Level : 1)), PythonHorseLove, Forward(a), "Dipatuk ular sanca!", "dipatuk ular sanca", player);
                 }
                 if (t > .45f) { a.lunge = 0f; a.cooldownUntil = now + 6f; Enter(a, State.Idle, now); }
                 break;
@@ -677,7 +706,7 @@ public sealed class AmbientWildlife : MonoBehaviour
         if (a.quarry != null && Time.time - a.quarry.HurtAt < .4f) return true;
         if (DebugCalm || !player.gameObject.activeInHierarchy) return false;
         if (Quarry.Heard(a.position, out _)) return true;
-        return distance < radius * steps;
+        return distance < radius * (player == self ? steps : 1f);
     }
 
     static bool Wet(Vector3 p) => FishingWaterSurface.TrySample(p, out _, out _);
@@ -719,7 +748,7 @@ public sealed class AmbientWildlife : MonoBehaviour
                 Vector3 probe = next + delta.normalized * .7f * a.scale + Vector3.up * .6f;
                 int hits = Physics.OverlapSphereNonAlloc(probe, .35f, overlap, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < hits; i++)
-                    if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(player)) return false;
+                    if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(self)) return false;
                 break;
             case Species.MonitorLizard:
             case Species.Turtle:
@@ -789,7 +818,7 @@ public sealed class AmbientWildlife : MonoBehaviour
     /// <summary>Test helper: puts an animal right here, ignoring the usual rules. water: the water beside a bank, if any.</summary>
     public static bool DebugSpawn(Species species, Vector3 at, float facing, Vector3? water = null)
     {
-        if (instance == null || instance.catalog == null || instance.player == null || instance.Prefab(species) == null) return false;
+        if (instance == null || instance.catalog == null || instance.self == null || instance.Prefab(species) == null) return false;
         float ground = FishingWaterSurface.GroundHeight(at);
         if (float.IsNegativeInfinity(ground)) return false;
         at.y = ground;
@@ -821,10 +850,10 @@ public sealed class AmbientWildlife : MonoBehaviour
     /// <summary>Test helper: one entry per animal with its kind, state and distance to the player.</summary>
     public static string DebugReport()
     {
-        if (instance == null || instance.player == null) return "tidak aktif";
+        if (instance == null || instance.self == null) return "tidak aktif";
         var lines = new System.Text.StringBuilder();
         foreach (Animal a in instance.animals)
-            lines.Append($"{a.species} {a.state} {Flat(a.position - instance.player.position):0} m{(a.rig != null ? " rig" : "")}; ");
+            lines.Append($"{a.species} {a.state} {Flat(a.position - instance.self.position):0} m{(a.rig != null ? " rig" : "")}; ");
         return lines.Length > 0 ? lines.ToString() : "tidak ada hewan";
     }
 

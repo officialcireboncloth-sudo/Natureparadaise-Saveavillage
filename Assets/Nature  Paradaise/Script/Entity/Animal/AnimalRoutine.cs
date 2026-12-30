@@ -228,6 +228,8 @@ public sealed class AnimalRoutine : MonoBehaviour
     void Update()
     {
         if(Animal!=null&&Animal.IsInIncubator){Activity="Di penetasan";return;}
+        // On a shared farm the host's game leads the herd; guests only see it walk.
+        if(CoopSession.IsGuest&&!CoopSession.HostAway){FollowHost();return;}
         if (Time.timeScale <= 0 || (TimeManager.Instance != null && TimeManager.Instance.IsPaused) || Animal == null) return;
         if(careLocks.Count>0)
         {
@@ -347,6 +349,22 @@ public sealed class AnimalRoutine : MonoBehaviour
         }
         DebugMovementTick();
         FollowPath(destination, home);
+    }
+
+    void FollowHost()
+    {
+        if (Animal == null || !CoopSession.TryGetHerdPlace(Animal.AnimalId, out Vector3 place, out float yaw, out bool inside)) return;
+        if (inside != housed)
+        {
+            housed = inside;
+            if (!inside) { ShowModel(); transform.position = place; }
+        }
+        if (housed || careLocks.Count > 0) return;
+        Vector3 away = place - transform.position;
+        // Far apart: it was let out or carried elsewhere, so it does not slide across the map.
+        if (away.sqrMagnitude > 36f) transform.position = place;
+        else if (away.sqrMagnitude > .0004f) transform.position = Vector3.MoveTowards(transform.position, place, Mathf.Max(.5f, away.magnitude * 3f) * Time.deltaTime);
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, yaw, 0f), Time.deltaTime * 6f);
     }
 
     void UpdateWithoutHome()

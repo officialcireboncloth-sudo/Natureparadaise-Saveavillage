@@ -90,7 +90,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     /// <summary>Tools may act without a world prompt, but cannot take input from another visible interaction.</summary>
     public static bool AllowsAction(Object owner)
     {
-        if (owner == null || IsSuppressed) return false;
+        if (owner == null || IsSuppressed || !CoopSession.Allows(owner)) return false;
         if (!HasDisplayedPrompt || IsDisplayedFor(owner)) return true;
         // Farming, seeds, eating and held-item hints share one player action context.
         // A world object (door/NPC/animal/etc.) never grants that access to the player.
@@ -128,7 +128,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
     static void RequestInternal(Object owner, Vector3 worldPosition, string text, float distance, bool cleanStyle,
         Transform anchor = null, System.Action action = null, bool holdToAct = false)
     {
-        if (owner == null || string.IsNullOrWhiteSpace(text) || IsSuppressed)
+        if (owner == null || string.IsNullOrWhiteSpace(text) || IsSuppressed || !CoopSession.Allows(owner))
             return;
 
         EnsureExists();

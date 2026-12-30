@@ -167,6 +167,11 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
     }
     float wheelAccumulator;
 
+    /// <summary>A place with a view asks for a wider picture: x adds to the zoom size, y lifts the picture (metres).</summary>
+    public static Vector2 Vista;
+    Vector2 vista, vistaVelocity;
+    float plainSize;
+
     void LateUpdate()
     {
         if (GameplayPauseMenu.IsOpen) { ReleaseCursor(); return; }
@@ -176,6 +181,8 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         if (target == null)
             return;
 
+        vista = Vector2.SmoothDamp(vista, IsInterior ? Vector2.zero : Vista, ref vistaVelocity, .9f);
+        if (!IsInterior && plainSize > 0f) cachedCamera.orthographicSize = plainSize + vista.x;
         Vector3 wanted = FocusPoint();
         if (smoothTime <= 0f)
         {
@@ -197,7 +204,7 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         float safe = SafeFollowDistance(focus);
         if (safe >= viewDistance) { viewDistance = safe; distanceVelocity = 0f; }
         else viewDistance = Mathf.SmoothDamp(viewDistance, safe, ref distanceVelocity, .5f, maximumFollowSpeed, dt);
-        transform.position = focus - transform.forward * viewDistance;
+        transform.position = focus - transform.forward * viewDistance + transform.up * vista.y;
         ApplyImpulseOffset();
     }
 
@@ -327,6 +334,7 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         }
         float safeDistance=Mathf.Max(distance,cachedCamera.nearClipPlane+
             (highestGround-focus.y+size*cosine+terrainClipClearance)/sine);
+        if(!interiorTerrain)safeDistance=Mathf.Max(safeDistance,HighFalls.Clearance(focus,transform.forward));
         float farthestGround=safeDistance+(size*cosine+Mathf.Max(0,focus.y-lowestGround))/sine+5f;
         cachedCamera.farClipPlane=Mathf.Max(sceneFarClipPlane>0?sceneFarClipPlane:cachedCamera.farClipPlane,farthestGround);
         return safeDistance;
@@ -379,6 +387,7 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         cachedCamera.orthographicSize = adaptSizeToNarrowScreens
             ? Mathf.Min(adjustedSize, Mathf.Max(baseOrthographicSize, maximumOrthographicSize))
             : adjustedSize;
+        plainSize = cachedCamera.orthographicSize;
         hasGroundProbe=false;
     }
 

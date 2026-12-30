@@ -396,7 +396,7 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         Vector3 delta=grip-offset-shoulder.position;
         return delta.magnitude>reach?shoulder.position+delta.normalized*reach+offset:grip;
     }
-    static Vector3 PalmOffset(Transform hand)
+    public static Vector3 PalmOffset(Transform hand)
     {
         if(hand==null)return Vector3.zero;
         Vector3 knuckles=Vector3.zero;int count=0;

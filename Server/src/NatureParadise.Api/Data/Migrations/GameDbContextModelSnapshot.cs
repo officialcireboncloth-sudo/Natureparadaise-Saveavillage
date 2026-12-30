@@ -584,6 +584,46 @@ namespace NatureParadise.Api.Data.Migrations
                     b.ToTable("EconomySettings");
                 });
 
+            modelBuilder.Entity("NatureParadise.Api.Data.FarmHelp", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsGift")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestId", "Key")
+                        .IsUnique();
+
+                    b.HasIndex("HostId", "Id");
+
+                    b.ToTable("FarmHelp");
+                });
+
             modelBuilder.Entity("NatureParadise.Api.Data.FishSpecies", b =>
                 {
                     b.Property<string>("FishId")
@@ -1664,6 +1704,21 @@ namespace NatureParadise.Api.Data.Migrations
                     b.HasOne("NatureParadise.Api.Data.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NatureParadise.Api.Data.FarmHelp", b =>
+                {
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("GuestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NatureParadise.Api.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("HostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

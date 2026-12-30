@@ -8,7 +8,7 @@ using UnityEngine.Playables;
 /// player comes too close. Made only while the player is around; not farm animals, nothing is saved. What lives where is
 /// in <see cref="WildRoadPlan.herds"/>.
 /// </summary>
-public sealed class SavannaHerds : MonoBehaviour
+public sealed partial class SavannaHerds : MonoBehaviour
 {
     const float ShowDistance = 62f, HideDistance = 78f, Blend = 5f;
 
@@ -20,6 +20,10 @@ public sealed class SavannaHerds : MonoBehaviour
         public Vector3 target;
         public float speed, until, size;
         public Clip clip;
+        public int id, look;
+        // Shown for the owner's game (SavannaHerds.Share.cs).
+        public Vector3 told;
+        public float heading, toldHeading;
         public PlayableGraph graph;
         public AnimationMixerPlayable mixer;
         public readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[4];
@@ -39,8 +43,10 @@ public sealed class SavannaHerds : MonoBehaviour
 
     readonly List<Group> groups = new();
     WildRoadPlan plan;
-    Transform player;
+    Transform self, player;
+    int world;
     float nextScan;
+    static SavannaHerds instance;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
@@ -48,19 +54,22 @@ public sealed class SavannaHerds : MonoBehaviour
         Near.Clear();
         var go = new GameObject("Savanna Herds");
         DontDestroyOnLoad(go);
-        go.AddComponent<SavannaHerds>();
+        instance = go.AddComponent<SavannaHerds>();
     }
 
     void OnDisable() { foreach (Group g in groups) Clear(g); }
 
     void Update()
     {
+        if (world != WildShare.World) { world = WildShare.World; foreach (Group g in groups) Clear(g); shown.Clear(); }
         if (Time.time >= nextScan)
         {
             nextScan = Time.time + 1f;
             Scan();
         }
-        if (player == null) return;
+        if (self == null) return;
+        if (WildShare.Following) { ShowOwners(Time.deltaTime); return; }
+        WildShare.Gather(self, SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior);
         foreach (Group g in groups)
         {
             if (g.members.Count == 0) continue;
@@ -69,7 +78,7 @@ public sealed class SavannaHerds : MonoBehaviour
                 g.nextMove = Time.time + Random.Range(35f, 70f);
                 if (Spot(new Vector3(g.herd.home.x, 0f, g.herd.home.y), 20f, out Vector3 next)) g.centre = next;
             }
-            foreach (Member m in g.members) Live(g, m, Time.deltaTime);
+            foreach (Member m in g.members) { player = WildShare.Nearest(m.body.position, player); Live(g, m, Time.deltaTime); }
         }
     }
 
@@ -81,16 +90,17 @@ public sealed class SavannaHerds : MonoBehaviour
             if (plan == null) return;
             foreach (WildRoadPlan.Herd h in plan.herds) groups.Add(new Group { herd = h });
         }
-        if (player == null)
+        if (self == null)
         {
             var controller = FindFirstObjectByType<PlayerController>();
             if (controller == null) return;
-            player = controller.transform;
+            self = player = controller.transform;
         }
-        bool away = WildRoads.Plan == null || SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
+        if (WildShare.Following) return;
+        bool away = WildRoads.Plan == null || WildShare.Gather(self, SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior).Count == 0;
         foreach (Group g in groups)
         {
-            float d = new Vector2(player.position.x - g.herd.home.x, player.position.z - g.herd.home.y).magnitude;
+            float d = WildShare.NearestDistance(new Vector3(g.herd.home.x, 0f, g.herd.home.y));
             if (g.members.Count > 0 && (away || d > HideDistance)) Clear(g);
             else if (g.members.Count == 0 && !away && d < ShowDistance) Make(g);
         }
@@ -103,11 +113,20 @@ public sealed class SavannaHerds : MonoBehaviour
         g.nextMove = Time.time + Random.Range(25f, 60f);
         for (int i = 0; i < g.herd.count; i++)
         {
-            GameObject prefab = g.herd.prefabs[i % g.herd.prefabs.Count];
-            if (prefab == null || !Spot(g.centre, 7f, out Vector3 at)) continue;
-            GameObject go = Instantiate(prefab, at, Quaternion.Euler(0f, Random.value * 360f, 0f), transform);
+            if (!Spot(g.centre, 7f, out Vector3 at)) continue;
+            Member m = Join(g, i % g.herd.prefabs.Count, at, Random.value * 360f, g.herd.scale * Random.Range(.93f, 1.07f));
+            if (m != null) m.clip = i % 2 == 0 ? Clip.Eat : Clip.Idle;
+        }
+    }
+
+    Member Join(Group g, int look, Vector3 at, float heading, float size)
+    {
+        GameObject prefab = g.herd.prefabs[look];
+        if (prefab == null) return null;
+        {
+            GameObject go = Instantiate(prefab, at, Quaternion.Euler(0f, heading, 0f), transform);
             go.name = "Liar " + g.herd.kind;
-            var m = new Member { body = go.transform, target = at, until = Time.time + Random.Range(2f, 7f), size = g.herd.scale * Random.Range(.93f, 1.07f), clip = i % 2 == 0 ? Clip.Eat : Clip.Idle };
+            var m = new Member { id = Quarry.NextId(), look = look, body = go.transform, target = at, told = at, heading = heading, toldHeading = heading, until = Time.time + Random.Range(2f, 7f), size = size };
             go.transform.localScale = Vector3.one * m.size;
             foreach (Collider c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
             // Nobody rides them: no saddles, bridles or nose rings.
@@ -130,19 +149,22 @@ public sealed class SavannaHerds : MonoBehaviour
             m.graph.Play();
             g.members.Add(m);
             Near.Add((g.herd.kind, m.body));
+            return m;
         }
     }
 
     static void Clear(Group g)
     {
-        foreach (Member m in g.members)
-        {
-            if (m.graph.IsValid()) m.graph.Destroy();
-            if (m.body == null) continue;
-            Near.RemoveAll(n => n.body == m.body);
-            Destroy(m.body.gameObject);
-        }
+        foreach (Member m in g.members) Discard(m);
         g.members.Clear();
+    }
+
+    static void Discard(Member m)
+    {
+        if (m.graph.IsValid()) m.graph.Destroy();
+        if (m.body == null) return;
+        Near.RemoveAll(n => n.body == m.body);
+        Destroy(m.body.gameObject);
     }
 
     /// <summary>Dry, fairly level savanna ground around a point.</summary>
@@ -214,6 +236,11 @@ public sealed class SavannaHerds : MonoBehaviour
             if (float.IsNegativeInfinity(y) || Mathf.Abs(y - at.y) > .6f || FishingWaterSurface.TrySample(next, out float water, out _) && water > y - .05f) { m.speed = 0f; m.until = 0f; }
             else { next.y = Mathf.Lerp(at.y, y, 1f - Mathf.Exp(-12f * dt)); m.body.position = next; }
         }
+        Animate(h, m, dt);
+    }
+
+    static void Animate(WildRoadPlan.Herd h, Member m, float dt)
+    {
         int playing = (int)(m.speed > h.walkSpeed * 1.6f ? Clip.Run : m.speed > .15f ? Clip.Walk : m.clip == Clip.Eat ? Clip.Eat : Clip.Idle);
         for (int k = 0; k < 4; k++)
         {

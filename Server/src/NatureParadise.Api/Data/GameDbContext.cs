@@ -40,6 +40,7 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     public DbSet<ChatGroup> ChatGroups => Set<ChatGroup>();
     public DbSet<ChatGroupMember> ChatGroupMembers => Set<ChatGroupMember>();
     public DbSet<GroupMessage> GroupMessages => Set<GroupMessage>();
+    public DbSet<FarmHelp> FarmHelp => Set<FarmHelp>();
     public DbSet<PlayerBlock> PlayerBlocks => Set<PlayerBlock>();
     public DbSet<SocialReport> SocialReports => Set<SocialReport>();
     public DbSet<AuditLog> AuditLog => Set<AuditLog>();
@@ -354,6 +355,17 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
             e.HasIndex(m => new { m.GroupId, m.Id });
             e.HasIndex(m => new { m.SenderId, m.CreatedAtUtc });
             e.HasOne<ChatGroup>().WithMany().HasForeignKey(m => m.GroupId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<FarmHelp>(e =>
+        {
+            e.HasKey(h => h.Id);
+            e.Property(h => h.Key).HasMaxLength(40).IsRequired();
+            e.Property(h => h.Action).HasMaxLength(Coop.CoopLimits.MaxHelpLength).IsRequired();
+            e.HasIndex(h => new { h.HostId, h.Id });
+            e.HasIndex(h => new { h.GuestId, h.Key }).IsUnique();
+            e.HasOne<Account>().WithMany().HasForeignKey(h => h.HostId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(h => h.GuestId).OnDelete(DeleteBehavior.NoAction);
         });
 
         model.Entity<PlayerBlock>(e =>

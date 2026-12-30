@@ -1,87 +1,107 @@
 using TMPro;
 using UnityEngine;
 
-/// <summary>Short damage numbers that float up from a hit. A handful, reused.</summary>
-public sealed class HitNumbers : MonoBehaviour
+/// <summary>A word over a head that rises and fades, such as the bark of the dog.</summary>
+public sealed class HeadWord : MonoBehaviour
 {
-    const int Count = 6;
-    const float Seconds = .9f;
-    static HitNumbers instance;
-    readonly TextMeshPro[] texts = new TextMeshPro[Count];
-    readonly float[] born = new float[Count];
-    readonly Vector3[] from = new Vector3[Count];
-    int next;
+    const float Seconds = 1f;
+    static HeadWord instance;
+    TextMeshProUGUI text;
+    float born;
+    Vector3 from;
     Camera view;
 
-    public static void Show(Vector3 at, string text, bool strong)
+    public static void Show(Vector3 at, string word)
     {
         if (instance == null)
         {
-            var go = new GameObject("Angka Serangan");
-            DontDestroyOnLoad(go);
-            instance = go.AddComponent<HitNumbers>();
+            instance = HeadBars.Rect.gameObject.AddComponent<HeadWord>();
+            TextMeshProUGUI made = instance.text = new GameObject("Kata", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            made.transform.SetParent(HeadBars.Rect, false);
+            HeadBar.Outline(made);
+            made.fontSize = 24f;
+            made.alignment = TextAlignmentOptions.Center;
+            made.textWrappingMode = TextWrappingModes.NoWrap;
+            made.raycastTarget = false;
+            made.rectTransform.sizeDelta = new Vector2(300f, 50f);
         }
-        instance.Put(at, text, strong);
-    }
-
-    void Put(Vector3 at, string value, bool strong)
-    {
-        TextMeshPro text = texts[next];
-        if (text == null)
-        {
-            text = texts[next] = new GameObject("Angka").AddComponent<TextMeshPro>();
-            text.transform.SetParent(transform, false);
-            text.alignment = TextAlignmentOptions.Center;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.outlineWidth = .24f;
-            text.outlineColor = new Color32(52, 30, 22, 255);
-            text.sortingOrder = 60;
-            text.rectTransform.sizeDelta = new Vector2(3f, .6f);
-        }
-        text.text = value;
-        text.fontSize = strong ? 3.4f : 2.7f;
-        text.color = strong ? new Color(1f, .82f, .3f) : Color.white;
-        text.gameObject.SetActive(true);
-        from[next] = at;
-        born[next] = Time.time;
-        next = (next + 1) % Count;
-        enabled = true;
+        instance.text.text = word;
+        instance.from = at;
+        instance.born = Time.time;
+        instance.enabled = true;
     }
 
     void LateUpdate()
     {
         if (view == null) view = Camera.main;
-        if (view == null) return;
-        bool any = false;
-        for (int i = 0; i < Count; i++)
-        {
-            if (texts[i] == null || !texts[i].gameObject.activeSelf) continue;
-            float t = (Time.time - born[i]) / Seconds;
-            if (t >= 1f) { texts[i].gameObject.SetActive(false); continue; }
-            any = true;
-            Vector3 at = from[i] + Vector3.up * (.7f * (1f - (1f - t) * (1f - t)));
-            float size = view.orthographic ? view.orthographicSize / 5f : Mathf.Clamp(Vector3.Distance(view.transform.position, at) / 8f, .35f, 2.4f);
-            texts[i].transform.SetPositionAndRotation(at, view.transform.rotation);
-            texts[i].transform.localScale = Vector3.one * (size * Mathf.Lerp(1.25f, 1f, Mathf.Clamp01(t / .15f)));
-            texts[i].alpha = 1f - Mathf.InverseLerp(.6f, 1f, t);
-        }
-        if (!any) enabled = false;
+        float t = (Time.time - born) / Seconds;
+        Vector3 screen = view != null ? view.WorldToScreenPoint(from) : Vector3.back;
+        text.enabled = t < 1f && screen.z > 0f;
+        if (t >= 1f) { enabled = false; return; }
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(HeadBars.Rect, screen, null, out Vector2 at);
+        text.rectTransform.anchoredPosition = at + Vector2.up * (28f + 26f * t);
+        text.alpha = 1f - Mathf.InverseLerp(.6f, 1f, t);
     }
 }
 
 /// <summary>The small sounds of hunting, worked out in code at first use (no files): string, throw, thud, bite.</summary>
 public static class HuntSounds
 {
-    public enum Kind { Bow, Sling, Throw, Thud, Hit, Draw, Collect, Clang, Bonk, Chirp, Growl }
+    public enum Kind { Bow, Sling, Throw, Thud, Hit, Draw, Collect, Clang, Bonk, Chirp, Growl, Stab, DrawSling, Ready, HitStone, HitSpear, Crit, Down, StickWood, StoneClack }
     const int Rate = 22050;
-    static readonly AudioClip[] clips = new AudioClip[11];
+    static readonly AudioClip[] clips = new AudioClip[20];
+    // Takes made by Source~/SuaraBerburu/buat.mjs: "Resources/Audio/Berburu/Bow 1", ... Null when there are none.
+    static readonly AudioClip[][] takes = new AudioClip[20][];
+    static readonly int[] lastTake = new int[20];
+    static AudioSource drawing;
     static AudioSource[] voices;
     static int voice;
 
     public static void Play(Kind kind, Vector3 at, float volume, float pitch = 1f)
     {
-        if (clips[(int)kind] == null) clips[(int)kind] = Make(kind);
-        Play(clips[(int)kind], at, volume, pitch);
+        Play(Clip(kind), at, volume, pitch);
+    }
+
+    /// <summary>One of the takes, never the same twice in a row; what has none is worked out in code.</summary>
+    static AudioClip Clip(Kind kind)
+    {
+        int k = (int)kind;
+        if (takes[k] == null)
+        {
+            var found = new System.Collections.Generic.List<AudioClip>();
+            var only = Resources.Load<AudioClip>("Audio/Berburu/" + kind);
+            if (only != null) found.Add(only);
+            for (int i = 1; i <= 3; i++) { var clip = Resources.Load<AudioClip>($"Audio/Berburu/{kind} {i}"); if (clip != null) found.Add(clip); }
+            takes[k] = found.ToArray();
+        }
+        if (takes[k].Length == 0) return clips[k] != null ? clips[k] : clips[k] = Make(kind);
+        int take = Random.Range(0, takes[k].Length);
+        if (take == lastTake[k]) take = (take + 1) % takes[k].Length;
+        lastTake[k] = take;
+        return takes[k][take];
+    }
+
+    /// <summary>The string under strain; ends at once when it is let go.</summary>
+    public static void StartDraw(Kind kind, float volume)
+    {
+        Voices();
+        drawing.Stop();
+        drawing.clip = Clip(kind);
+        drawing.pitch = Random.Range(.95f, 1.05f);
+        drawing.volume = volume * GameAudio.MainVolume;
+        drawing.Play();
+    }
+    public static void StopDraw() { if (drawing != null && drawing.isPlaying) drawing.Stop(); }
+
+    static void Voices()
+    {
+        if (voices != null && voices[0] != null) return;
+        var holder = new GameObject("Suara Berburu");
+        Object.DontDestroyOnLoad(holder);
+        voices = new AudioSource[8];
+        for (int i = 0; i < voices.Length; i++) { voices[i] = holder.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
+        drawing = holder.AddComponent<AudioSource>();
+        drawing.playOnAwake = false;
     }
 
     /// <summary>A recorded sound from Resources/Audio, such as "Suasana/Serigala".</summary>
@@ -93,13 +113,7 @@ public static class HuntSounds
 
     static void Play(AudioClip clip, Vector3 at, float volume, float pitch)
     {
-        if (voices == null || voices[0] == null)
-        {
-            var holder = new GameObject("Suara Berburu");
-            Object.DontDestroyOnLoad(holder);
-            voices = new AudioSource[5];
-            for (int i = 0; i < voices.Length; i++) { voices[i] = holder.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
-        }
+        Voices();
         // Loudness by the distance to the player, not to the camera, which hangs far away in the view from above.
         Camera view = Camera.main;
         Vector3 ear = PlantTouch.Legs, to = at - ear;

@@ -39,7 +39,7 @@ public sealed class WildRockPlan : ScriptableObject
         if (plan == null) return;
         var parent = new GameObject("Batu Pulau C").transform;
         parent.SetParent(root, false);
-        foreach (Rock rock in plan.rocks) plan.Make(rock, parent);
+        foreach (Rock rock in plan.rocks) if (!HighFalls.Buried(rock.position, 3f) && !HighFalls.InPool(rock.position.x, rock.position.z)) plan.Make(rock, parent);
     }
 
     void Make(Rock rock, Transform parent)

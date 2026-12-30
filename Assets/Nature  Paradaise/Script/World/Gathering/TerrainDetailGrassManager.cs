@@ -490,6 +490,29 @@ public sealed class TerrainDetailGrassManager : MonoBehaviour
         record.lastSpreadDay = -1;
         record.spreadBoosted = false;
         SetPatchDensity(record, 0f);
+        Touched?.Invoke(terrainId, record.id);
+    }
+
+    /// <summary>A patch was cut or eaten here: terrain, patch.</summary>
+    public static event System.Action<string, string> Touched;
+
+    /// <summary>On a visit: patches cut or eaten in the owner's game.</summary>
+    public static void Echo(string terrain, List<string> patches)
+    {
+        foreach (var manager in ActiveManagers)
+        {
+            if (manager == null || !manager.initialized || manager.terrainId != terrain) continue;
+            var changed = new HashSet<int>();
+            foreach (string id in patches)
+            {
+                if (!manager.recordById.TryGetValue(id, out PatchRecord record) || record.stage < 0) continue;
+                manager.Deplete(record);
+                changed.Add(record.prototypeIndex);
+                if (patches.Count < 12) FarmActionEffects.Burst(FarmEffect.Sickle, record.worldPosition, radius: manager.patchWorldSize * .3f);
+            }
+            manager.ApplyDirtyLayers(changed);
+            return;
+        }
     }
 
     void AdvanceDay()

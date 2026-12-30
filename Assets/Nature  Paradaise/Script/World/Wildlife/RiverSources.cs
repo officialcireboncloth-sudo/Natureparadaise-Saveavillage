@@ -120,7 +120,7 @@ public sealed class RiverSources : MonoBehaviour
         if (sources.Count == 0) return;
         float highest = sources.Max(s => s.centre.y);
         foreach (var (centre, downstream, width) in sources)
-            falls.Add(Build(centre, downstream, width, Mathf.Approximately(centre.y, highest)));
+            if (!HighFalls.Feeds(centre)) falls.Add(Build(centre, downstream, width, Mathf.Approximately(centre.y, highest)));
         if (Application.isEditor)
             Debug.Log("[RiverSources] " + string.Join(" | ", sources.Select(s => $"{s.centre:F1} hilir {s.downstream:F2} lebar {s.width:0.0}")));
     }
@@ -405,7 +405,7 @@ public sealed class RiverSources : MonoBehaviour
     }
 
     /// <summary>Two seconds of soft brown noise, looped: the low roar of falling water.</summary>
-    static AudioClip Roar()
+    internal static AudioClip Roar()
     {
         if (roar != null) return roar;
         const int rate = 22050;

@@ -232,6 +232,7 @@ public class AnimalController : MonoBehaviour
 
         string displayName=LocalizedAnimalName(growth);
         string interactionPrompt=displayName;
+        if(CoopSession.IsGuest){GuestCare(displayName,distance);return;}
         bool milkSelected=RequiresMilker && HasMilkerSelected;
         List<string> actions=new();
         if(milkSelected) actions.Add($"F / {milkKey}: Perah susu");
@@ -268,6 +269,26 @@ public class AnimalController : MonoBehaviour
         else WorldInteractionPrompt.RequestClean(this,transform,interactionPrompt,distance,1.75f);
 
         HandleInput();
+    }
+
+    /// <summary>A guest may be kind to the host's animals; milk, wool, feed and moving them are the host's.</summary>
+    void GuestCare(string displayName,float distance)
+    {
+        if(growth==null||!growth.HasBeenBorn||brushBusy)return;
+        bool cow=growth.Type==AnimalType.Cow&&!growth.InteractedToday;
+        if(growth.PetToday&&!cow)return;
+        var actions=new List<string>();
+        if(!growth.PetToday)actions.Add($"{petKey}: Gosok");
+        if(cow)actions.Add($"{interactKey}: Interaksi harian");
+        WorldInteractionPrompt.RequestClean(this,transform,displayName+"\n"+string.Join("   ",actions),distance,1.75f);
+        if(!growth.PetToday&&PlayerInteractionTarget.PressPrompt(this,petKey))TryStartBrush();
+        else if(cow&&PlayerInteractionTarget.PressPrompt(this,interactKey))
+        {
+            var controller=playerInv.GetComponent<PlayerController>();
+            controller?.FaceTowardsInteraction(transform.position);
+            controller?.PlayHandOverAnimation();
+            growth.Interact();
+        }
     }
 
     void HandleInput()

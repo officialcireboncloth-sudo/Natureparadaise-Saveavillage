@@ -25,6 +25,10 @@ public sealed class PersonalAnimalSaveData
     // Anjing penjaga: HP dan sekarat. Save lama tidak punya data ini, jadi anjingnya sehat.
     public bool hasGuardHealth, wounded;
     public float guardHealth;
+    // Hewan liar yang dirawat (maksimal tiga): dibuat ulang saat memuat. None untuk anjing, kucing, dan kuda.
+    public WildKind wildKind;
+    public int wildLevel;
+    public float wildSize, wildMost;
 }
 
 /// <summary>Hewan pribadi yang merespons whistle. Jangan pasang pada ternak Barn/Coop.</summary>
@@ -165,6 +169,13 @@ public sealed partial class PersonalAnimal : MonoBehaviour
     public static IReadOnlyList<PersonalAnimal> Active => Registry;
 
     /// <summary>Includes mounting and dismounting, when tools and normal player actions must remain suspended.</summary>
+    /// <summary>The animal this player rides now, or null.</summary>
+    public static PersonalAnimal MountOf(PlayerController player)
+    {
+        foreach (var animal in Registry) if (animal != null && player != null && animal.mountedPlayer == player) return animal;
+        return null;
+    }
+
     public static bool HasRider(PlayerController player)
     {
         if(player==null)return false;
@@ -184,7 +195,7 @@ public sealed partial class PersonalAnimal : MonoBehaviour
         if (species == CompanionSpecies.Horse && transform.localScale.sqrMagnitude < .0001f)
             transform.localScale = Vector3.one * Mathf.Max(0.1f, adultHorseScale);
         if (riderTransitionProfile == null) riderTransitionProfile = Resources.Load<HorseRiderTransitionProfile>("Profiles/Horse Rider Transitions");
-        if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (animator == null && wild == null) animator = GetComponentInChildren<Animator>();
         ResolveSeatReferences();
         ApplyAnimation(false, false);
         foreach (PersonalAnimal existing in Registry)
@@ -225,6 +236,7 @@ public sealed partial class PersonalAnimal : MonoBehaviour
         }
         ShowCommandPrompt();
         if (CanGuard && GuardStep(Time.deltaTime)) return;
+        if (wild != null && WildStep(Time.deltaTime)) return;
         if (command == CompanionCommand.Stay) { if (!TreadWater()) ApplyAnimation(false, false); return; }
 
         Vector3 destination;
@@ -1300,6 +1312,8 @@ public sealed partial class PersonalAnimal : MonoBehaviour
 
     void ApplyAnimation(bool moving, bool running)
     {
+        // It looks at the ground it covers by itself; only swimming on the spot has to be told.
+        if (wild != null) { wild.Alert = false; wild.Paddling = moving && swimming; return; }
         if (animator == null) return;
         if (locomotionController != null)
         {
@@ -1335,7 +1349,8 @@ public sealed partial class PersonalAnimal : MonoBehaviour
         tamed = tamed, activeCompanion = activeCompanion, heartPoints = heartPoints,
         homeScene = homeScene, homeX = homePosition.x, homeY = homePosition.y, homeZ = homePosition.z,
         x = transform.position.x, y = transform.position.y, z = transform.position.z,
-        hasGuardHealth = CanGuard, guardHealth = GuardHealth, wounded = wounded
+        hasGuardHealth = CanGuard, guardHealth = GuardHealth, wounded = wounded,
+        wildKind = wild != null ? wild.Kind : WildKind.None, wildLevel = WildLevel, wildSize = wild != null ? wild.Size : 0f, wildMost = wildMost
     };
 
     public void Restore(PersonalAnimalSaveData data)
@@ -1348,7 +1363,7 @@ public sealed partial class PersonalAnimal : MonoBehaviour
         transform.position = new Vector3(data.x, data.y, data.z); path = null; nextPathTime = 0f;
         ForgetGuard();
         guardHealth = data.hasGuardHealth && data.guardHealth < GuardMaxHealth ? Mathf.Max(1f, data.guardHealth) : -1f;
-        wounded = data.hasGuardHealth && data.wounded && CanGuard;
+        wounded = data.hasGuardHealth && data.wounded && species == CompanionSpecies.Dog;
         guardHurtAt = -100f;
         // Saved while it was still running off: it has arrived by now.
         runOffUntil = wounded && Vector3.Distance(transform.position, homePosition) > 2f ? .01f : -1f;
@@ -1363,6 +1378,7 @@ public sealed partial class PersonalAnimal : MonoBehaviour
 
     public static void RestoreAll(List<PersonalAnimalSaveData> data)
     {
+        RaiseSaved(data);
         if (data == null) return;
         foreach (PersonalAnimalSaveData saved in data)
             foreach (PersonalAnimal animal in Registry)

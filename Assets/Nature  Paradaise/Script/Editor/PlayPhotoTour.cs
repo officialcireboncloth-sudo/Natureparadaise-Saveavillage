@@ -102,6 +102,7 @@ internal static class PlayPhotoTour
         else if (done < step && inStep >= Settle)
         {
             SessionState.SetInt("PlayPhotoTour.Done", step);
+            if (spot.name.StartsWith("curug")) Waterfall(spot.name);
             ScreenCapture.CaptureScreenshot(Path.Combine(Folder, $"tur_{spot.name}.png"));
             if (measure) File.AppendAllText(Path.Combine(Folder, "tur.txt"), Load());
             var player = Object.FindFirstObjectByType<PlayerController>();
@@ -173,6 +174,42 @@ internal static class PlayPhotoTour
     {
         bool ground = Physics.Raycast(new Vector3(spot.x, 200f, spot.z), Vector3.down, out RaycastHit hit, 400f, ~(1 << 4), QueryTriggerInteraction.Ignore);
         return new Vector3(spot.x, ground ? hit.point.y + .05f : 60f, spot.z);
+    }
+
+    // The tall waterfall through a camera of its own, whatever the Game view looks like: from the bank and from above.
+    static void Waterfall(string name)
+    {
+        Transform root = HighFalls.Root;
+        Camera eye = Camera.main;
+        if (root == null || eye == null) return;
+        var go = new GameObject("Foto Air Terjun");
+        var close = go.AddComponent<Camera>();
+        close.CopyFrom(eye);
+        var target = RenderTexture.GetTemporary(1280, 720, 24);
+        close.targetTexture = target; close.farClipPlane = 600f; close.nearClipPlane = .1f;
+        for (int i = 0; i < 9; i++)
+        {
+            close.orthographic = i == 1 || i == 7; close.fieldOfView = 62f; close.orthographicSize = 20f;
+            Vector3 from = root.TransformPoint(new Vector3(6f, .8f, 31f)), look = root.TransformPoint(i == 7 ? new Vector3(32f, 3f, 20f) : new Vector3(1f, i == 1 ? 9f : 14f, 0f));
+            if (i == 1 || i == 7) { go.transform.rotation = Quaternion.Euler(30f, root.eulerAngles.y + 180f, 0f); from = look - go.transform.forward * 90f; }
+            go.transform.position = from;
+            if (i == 2) { go.transform.position = root.TransformPoint(new Vector3(9f, 9f, 27f)); look = root.TransformPoint(new Vector3(0f, -.5f, 8f)); }
+            if (i == 3) { go.transform.position = root.TransformPoint(HighFalls.OnBridge(.12f) + Vector3.up * 2.3f); look = root.TransformPoint(HighFalls.OnBridge(.6f) + Vector3.up * .6f); }
+            if (i == 4 || i == 5) { float x = i == 4 ? -7.6f : 8.2f; go.transform.position = root.TransformPoint(new Vector3(x * .7f, 2.5f, 13f)); look = root.TransformPoint(new Vector3(x, 1f, 0f)); }
+            if (i == 6) { go.transform.position = root.TransformPoint(new Vector3(24f, 25f, 3f)); look = root.TransformPoint(new Vector3(15f, 21f, -10f)); }
+            if (i == 8) { go.transform.position = root.TransformPoint(HighFalls.Footpath[94] + new Vector3(-3f, 2.6f, 3f)); look = root.TransformPoint(HighFalls.Footpath[40] + Vector3.up); }
+            if (i != 1 && i != 7) go.transform.LookAt(look);
+            close.Render();
+            RenderTexture.active = target;
+            var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); image.Apply();
+            File.WriteAllBytes(Path.Combine(Folder, $"{name}_{new[] { "tepi", "atas", "kolam", "jembatan", "kiri", "kanan", "bunga", "bukit", "jalan" }[i]}.png"), image.EncodeToPNG());
+            Object.Destroy(image);
+        }
+        RenderTexture.active = null;
+        close.targetTexture = null;
+        RenderTexture.ReleaseTemporary(target);
+        Object.Destroy(go);
     }
 
     static void Place(Spot spot)

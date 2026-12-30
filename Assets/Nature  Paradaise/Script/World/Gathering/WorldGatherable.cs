@@ -297,6 +297,7 @@ public sealed class WorldGatherable : MonoBehaviour
         if (sized) { if (currentDurability <= 0) GrantMiningHit(player, ToolProgression.RockStones(rockSize)); }
         else if (kind == GatherableKind.Rock) GrantMiningHit(player, Mathf.Max(1, (before - currentDurability) / Mathf.Max(1, hammerDamagePerHit)));
         if (currentDurability <= 0) Deplete(player, false, kind != GatherableKind.Rock);
+        else Touched?.Invoke(this);
         return true;
     }
 
@@ -332,6 +333,7 @@ public sealed class WorldGatherable : MonoBehaviour
         int today = TimeManager.Instance != null ? TimeManager.Instance.day : 1;
         respawnDay = canRespawn ? today + UnityEngine.Random.Range(minimumRespawnDays, Mathf.Max(minimumRespawnDays, maximumRespawnDays) + 1) : int.MaxValue;
 
+        Touched?.Invoke(this);
         bool handsUsed = false;
         if (!spawnDrops) return;
         for (int i = 0; i < drops.Count; i++)
@@ -460,6 +462,24 @@ public sealed class WorldGatherable : MonoBehaviour
         SetVisualActive(!depleted);
         if (interactionCollider != null) interactionCollider.enabled = !depleted;
         ApplyCrackVisual();
+    }
+
+    /// <summary>Someone worked on this one here, or an animal ate it.</summary>
+    public static event Action<WorldGatherable> Touched;
+
+    /// <summary>On a visit: struck, broken or cut in the owner's game, so here too.</summary>
+    public static void Echo(GatherableSaveData data)
+    {
+        foreach (WorldGatherable one in Registry)
+        {
+            if (one == null || one.gatherableId != data.id) continue;
+            bool gone = !one.depleted && data.depleted, struck = !data.depleted && data.currentDurability < one.currentDurability;
+            Vector3 at = one.interactionCollider != null ? one.interactionCollider.bounds.center : one.transform.position + Vector3.up * .3f;
+            one.Restore(data);
+            if (one.kind == GatherableKind.Rock) { if (gone || struck) FarmActionEffects.Burst(gone ? FarmEffect.HammerBreak : FarmEffect.Hammer, at, sound: true); }
+            else if (gone) FarmActionEffects.Burst(FarmEffect.Sickle, at, sound: true);
+            return;
+        }
     }
 
     public static List<GatherableSaveData> CaptureAll()

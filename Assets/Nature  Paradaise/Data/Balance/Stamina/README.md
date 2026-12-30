@@ -15,6 +15,8 @@ Berlari: -5 untuk satu jam game berlari aktif; jangan mengurangi ketika player d
 
 Batu Pulau C memakai biaya PER PUKULAN (hit_wild_rock_small/medium/large). Jumlah pukulan per level palu ada di ToolProgression.RockHits: kecil 4/3/2/2/1, sedang -/-/6/4/3, besar hanya Lv.5: 8.
 
+Berburu (hunt_*): biaya di CSV untuk tarikan penuh, ketuk cepat separuhnya. Hewan yang tumbang mengembalikan 1,5 stamina.
+
 Memancing memiliki biaya cast terpisah dari hasil: cast -2, lalu berhasil -2 ATAU tidak berhasil -1. Jangan menerapkan kedua biaya hasil pada sesi yang sama.
 
 Tingkatan kapasitas berbeda dari stamina yang sedang tersedia. Berry tidak menunggu syarat skill dan tidak menaikkan melewati 150 pada data sekarang. Semua sumber harus menggunakan item berry yang sama agar perilaku/ikon konsisten.

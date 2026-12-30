@@ -143,6 +143,9 @@ public sealed partial class FieldArea : MonoBehaviour
     }
 
     public event Action<FieldArea, Vector2Int> TileChanged;
+    /// <summary>Any tile of any field, for the shared farm. Not raised for drying and rain: every player's game does those itself.</summary>
+    public static event Action<FieldArea, int, int> TileTouched;
+    static bool ambient;
     public event Action<CropHarvestResult> CropHarvested;
 
     void Awake()
@@ -276,6 +279,7 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Mencangkul satu tile kosong tanpa mengubah durability tanah.</summary>
     public bool TryHoe(int x, int z)
     {
+        if (!CoopSession.MayFarm(true)) return false;
         if (!CanHoe(x, z) || !TryGetIndex(x, z, out int index))
             return false;
 
@@ -301,7 +305,7 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Memeriksa batas grid, occupancy, crop, dan aturan tile sebelum hoe.</summary>
     public bool CanHoe(int x, int z)
     {
-        return !IsSoilLocked && !FarmPlacement.Occupied(this, x, z) && TryGetIndex(x, z, out int index) && tiles[index].state == TileState.Empty;
+        return CoopSession.MayFarm() && !IsSoilLocked && !FarmPlacement.Occupied(this, x, z) && TryGetIndex(x, z, out int index) && tiles[index].state == TileState.Empty;
     }
 
     public bool CanPlaceFarmItem(int x, int z) => !IsSoilLocked && allowCrops &&
@@ -322,7 +326,7 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Validasi bersama untuk preview bibit dan transaksi penanaman.</summary>
     public bool CanPlant(int x, int z, CropDataSO crop)
     {
-        return !IsSoilLocked && allowCrops && crop != null && !FarmPlacement.Occupied(this, x, z) &&
+        return CoopSession.MayFarm() && !IsSoilLocked && allowCrops && crop != null && !FarmPlacement.Occupied(this, x, z) &&
             TryGetIndex(x, z, out int index) && tiles[index].state == TileState.Hoed &&
             (UsesFieldSoil || tiles[index].soilDurability > 0);
     }
@@ -378,19 +382,21 @@ public sealed partial class FieldArea : MonoBehaviour
     public bool TryWater(int x, int z, int amount = -1)
     {
         if (IsSoilLocked) return false;
-        if (WorldTree.WaterAt(GridToWorld(x, z), cellSize * 0.45f)) return true;
+        if (WorldTree.WaterAt(GridToWorld(x, z), cellSize * 0.45f)) { CoopSession.Watered(this, x, z); return true; }
         if (!IsEditableSoilTile(x, z, out int index))
             return false;
 
         int value = amount >= 0 ? amount : soilProfile != null ? soilProfile.waterAmount : 35;
         MarkWateredAtIndex(index, CropWaterSource.WateringCan, value);
         NotifyChanged(x, z);
+        CoopSession.Watered(this, x, z);
         return true;
     }
 
     /// <summary>Memulihkan durability tanah tanpa menggantikan air atau booster kualitas.</summary>
     public bool TryFertilize(int x, int z, int fertilizerLevel = 1, int restoreAmount = 0)
     {
+        if (!CoopSession.MayFarm(true)) return false;
         // Whole-field soil is restored only by Terra. Crop boosters remain independent.
         if (UsesFieldSoil) return false;
         if (!IsEditableSoilTile(x, z, out int index))
@@ -426,7 +432,7 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Menerapkan satu booster kualitas per hari pada tanaman yang masih tumbuh.</summary>
     public bool TryApplyCropBooster(int x, int z, int level, int durationDays = 1)
     {
-        if (IsSoilLocked) return false;
+        if (IsSoilLocked || !CoopSession.MayFarm(true)) return false;
         if (!TryGetIndex(x, z, out int index) || !tiles[index].HasCrop || level < 1 || level > 5)
             return false;
         FieldTileData tile = tiles[index];
@@ -562,7 +568,7 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Menghapus crop karena dimakan hewan atau fitur eksternal.</summary>
     public bool TryConsumeCrop(int x, int z)
     {
-        if (IsSoilLocked) return false;
+        if (IsSoilLocked || CoopSession.IsGuest) return false;
         if (!TryGetIndex(x, z, out int index) || !tiles[index].HasCrop)
             return false;
 
@@ -589,7 +595,7 @@ public sealed partial class FieldArea : MonoBehaviour
     public bool TryHarvest(int x, int z, Inventory inventory, out CropGrade grade)
     {
         grade = CropGrade.D;
-        if (IsSoilLocked) return false;
+        if (IsSoilLocked || !CoopSession.MayFarm(true)) return false;
         if (inventory == null || !TryGetIndex(x, z, out int index))
             return false;
 
@@ -842,7 +848,7 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Runs the existing dead-crop removal transaction at the blade's contact time.</summary>
     public bool TryCutDeadCrop(int x,int z)
     {
-        if (IsSoilLocked) return false;
+        if (IsSoilLocked || !CoopSession.MayFarm(true)) return false;
         if(!TryGetIndex(x,z,out int index))return false;
         var tile=tiles[index];if(tile.state!=TileState.Planted||tile.crop==null||tile.cropState!=CropLifecycleState.Dead)return false;
         tile.state = TileState.Empty;
@@ -912,6 +918,13 @@ public sealed partial class FieldArea : MonoBehaviour
 
     void HandleHourChanged()
     {
+        ambient = true;
+        try { DryOneHour(); }
+        finally { ambient = false; }
+    }
+
+    void DryOneHour()
+    {
         int evaporation = soilProfile != null ? soilProfile.hourlyEvaporation : 2;
         if (evaporation <= 0)
             return;
@@ -940,6 +953,13 @@ public sealed partial class FieldArea : MonoBehaviour
     }
 
     void HandleCurrentWeatherChanged(WeatherType weather)
+    {
+        ambient = true;
+        try { RainOn(weather); }
+        finally { ambient = false; }
+    }
+
+    void RainOn(WeatherType weather)
     {
         if (protectedFromWeather || IsSoilLocked) return;
         int rainAmount = WeatherSystem.GetRainMoistureAmount(weather);
@@ -1434,8 +1454,17 @@ public sealed partial class FieldArea : MonoBehaviour
             if (!changed)
                 continue;
 
+            data.tiles.Add(CaptureTile(index));
+        }
+
+        return data;
+    }
+
+    FieldTileSaveData CaptureTile(int index)
+    {
+            FieldTileData tile = tiles[index];
             IndexToCoordinate(index, out int x, out int z);
-            data.tiles.Add(new FieldTileSaveData
+            return new FieldTileSaveData
             {
                 x = x,
                 z = z,
@@ -1466,10 +1495,28 @@ public sealed partial class FieldArea : MonoBehaviour
                 soilDurability = tile.soilDurability,
                 soilRestDays = tile.soilRestDays,
                 fertilizedForCurrentCycle = tile.fertilizedForCurrentCycle
-            });
-        }
+            };
+    }
 
-        return data;
+    // ---------- Shared farm ----------
+
+    public static FieldArea Find(string id)
+    {
+        foreach (var area in ActiveAreasInternal) if (area != null && area.FieldId == id) return area;
+        return null;
+    }
+
+    public FieldTileSaveData CaptureTile(int x, int z) => TryGetIndex(x, z, out int index) ? CaptureTile(index) : null;
+
+    /// <summary>The host's word on one tile.</summary>
+    public void ApplyTile(FieldTileSaveData saved)
+    {
+        if (saved == null || !TryGetIndex(saved.x, saved.z, out int index)) return;
+        FieldTileData now = tiles[index];
+        // Redrawing a tile that looks the same would make the crop blink under the player's hands.
+        bool sameLook = now.state == saved.state && now.growthStage == saved.growthStage && now.cropState == saved.cropState &&
+            (now.crop != null ? now.crop.cropId : "") == (saved.cropId ?? "");
+        RestoreTile(saved, !sameLook);
     }
 
     /// <summary>Memulihkan grid dan membangun ulang visual dari save data.</summary>
@@ -1485,10 +1532,14 @@ public sealed partial class FieldArea : MonoBehaviour
 
         for (int i = 0; i < data.tiles.Count; i++)
         {
-            FieldTileSaveData saved = data.tiles[i];
-            if(saved==null)continue;
+            if (data.tiles[i] != null) RestoreTile(data.tiles[i], true);
+        }
+    }
+
+    void RestoreTile(FieldTileSaveData saved, bool redraw)
+    {
             if (!TryGetIndex(saved.x, saved.z, out int index))
-                continue;
+                return;
 
             FieldTileData tile = CreateDefaultTile();
             tile.state = saved.state;
@@ -1552,9 +1603,8 @@ public sealed partial class FieldArea : MonoBehaviour
 
             tiles[index] = tile;
             SetActive(index, tile.state != TileState.Empty);
-            RefreshViewAt(index);
+            if (redraw) RefreshViewAt(index);
             NotifyChanged(saved.x, saved.z);
-        }
     }
 
     void ResetRuntimeData()
@@ -1690,6 +1740,7 @@ public sealed partial class FieldArea : MonoBehaviour
         }
 
         TileChanged?.Invoke(this, new Vector2Int(x, z));
+        if (!ambient) TileTouched?.Invoke(this, x, z);
     }
 
     void SyncColliderToGrid()

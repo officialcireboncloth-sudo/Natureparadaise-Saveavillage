@@ -201,6 +201,8 @@ public class SaveManager : MonoBehaviour
         public bool hasStatusEffectSlots;
         public List<PlayerStatusEffectSaveData> activeBuffs;
         public List<PlayerStatusEffectSaveData> activeDebuffs;
+        /// <summary>Newest help from visitors this farm has had while the owner was away.</summary>
+        public long helpedUpTo;
     }
 
     [Serializable]
@@ -330,14 +332,166 @@ public class SaveManager : MonoBehaviour
             return false;
         }
 
+        SaveData data = CaptureData();
+        // Visiting: the world around the player belongs to the host. Only what the player carries goes into the own farm.
+        if (CoopSession.IsGuest)
+        {
+            if (!SaveStorage.Current.TryRead(slot, out string own, out _, out _)) return false;
+            var farm = JsonUtility.FromJson<SaveData>(own);
+            if (farm == null) return false;
+            CopyPersonal(data, farm);
+            data = farm;
+        }
+
         // -------------------------
-        // CREATE SAVE DATA
+        // JSON
         // -------------------------
 
+        string json =
+            JsonUtility.ToJson(
+                data,
+                true
+            );
+
+        return WriteSnapshot(slot, json, data, targetPath);
+    }
+
+    /// <summary>What belongs to the player and travels along on a visit.</summary>
+    static void CopyPersonal(SaveData from, SaveData to)
+    {
+        to.hasStarterPitchfork = from.hasStarterPitchfork;
+        to.hasStarterMilker = from.hasStarterMilker;
+        to.hasHuntingKit = from.hasHuntingKit;
+        to.hasWateringCanState = from.hasWateringCanState;
+        to.wateringCanWater = from.wateringCanWater;
+        to.seed = from.seed;
+        to.cabbage = from.cabbage;
+        to.milk = from.milk;
+        to.hasSlotInventory = from.hasSlotInventory;
+        to.inventoryLayoutVersion = from.inventoryLayoutVersion;
+        to.backpackLevel = from.backpackLevel;
+        to.inventorySlots = from.inventorySlots;
+        to.fishCollection = from.fishCollection;
+        to.hasFishingProgress = from.hasFishingProgress;
+        to.equippedFishingBaitItemId = from.equippedFishingBaitItemId;
+        to.fishingLevel = from.fishingLevel;
+        to.fishingExperience = from.fishingExperience;
+        to.questSystem = from.questSystem;
+        to.personalAnimals = from.personalAnimals;
+        to.hasPlayerStatus = from.hasPlayerStatus;
+        to.playerHealth = from.playerHealth;
+        to.playerStamina = from.playerStamina;
+        to.playerHunger = from.playerHunger;
+        to.hasExtendedPlayerStatus = from.hasExtendedPlayerStatus;
+        to.playerMaxHealth = from.playerMaxHealth;
+        to.playerMaxStamina = from.playerMaxStamina;
+        to.hasStaminaProgression = from.hasStaminaProgression;
+        to.staminaSkillTier = from.staminaSkillTier;
+        to.staminaBerryTier = from.staminaBerryTier;
+        to.playerMaxHunger = from.playerMaxHunger;
+        to.hungerEnabled = from.hungerEnabled;
+        to.playerLocation = from.playerLocation;
+        to.toolLevels = from.toolLevels;
+        to.hasStatusEffectSlots = from.hasStatusEffectSlots;
+        to.activeBuffs = from.activeBuffs;
+        to.activeDebuffs = from.activeDebuffs;
+    }
+
+    /// <summary>What stays at home and is no business of other players: money, chests, letters.</summary>
+    static void CopyPrivate(SaveData from, SaveData to)
+    {
+        to.gold = from.gold;
+        to.toolStorage = from.toolStorage;
+        to.refrigerator = from.refrigerator;
+        to.houseStorage = from.houseStorage;
+        to.kitchen = from.kitchen;
+        to.dialogueSystem = from.dialogueSystem;
+        to.mail = from.mail;
+        to.worldMap = from.worldMap;
+        to.helpedUpTo = from.helpedUpTo;
+    }
+
+    /// <summary>The farm as guests may see it: without the owner's bag, chests, money and letters. Null when it cannot be taken now.</summary>
+    public string CaptureForGuests()
+    {
+        if (IsLoading || playerInv == null || ScoreManager.Instance == null || TimeManager.Instance == null ||
+            SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsTransitioning ||
+            !FieldArea.ValidateSoilIdentities(out _)) return null;
+        SaveData data = CaptureData(), nothing = new SaveData();
+        CopyPersonal(nothing, data);
+        CopyPrivate(nothing, data);
+        // Emptied, not left out: goods in the host's bin must not be sold a second time in a guest's game.
+        if (data.shippingBins != null) foreach (var bin in data.shippingBins) if (bin != null) bin.listings = new();
+        if (data.marketStands != null) foreach (var stand in data.marketStands) if (stand != null) stand.listings = new();
+        return JsonUtility.ToJson(data);
+    }
+
+    /// <summary>Puts the host's farm around the player, who keeps the own bag, tools, energy and companions.</summary>
+    /// <param name="stay">The player is already there (a new morning) and stays where they stand.</param>
+    public bool LoadVisit(string hostJson, bool stay)
+    {
+        if (IsLoading || playerInv == null || SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsTransitioning) return false;
+        SaveData data;
+        try { data = JsonUtility.FromJson<SaveData>(hostJson); }
+        catch (ArgumentException) { return false; }
+        if (data == null || data.day < 1) return false;
+        SaveData mine = CaptureData();
+        CopyPersonal(mine, data);
+        CopyPrivate(mine, data);
+        data.hasPlayerLocation = true;
+        data.savedPlayerLocation = stay && mine.savedPlayerLocation != null && !mine.savedPlayerLocation.insideInterior
+            ? mine.savedPlayerLocation
+            : HouseFront(out Vector3 front, out float yaw)
+                ? new PlayerLocationSaveData { worldPosition = front, worldEuler = new Vector3(0f, yaw, 0f) }
+                : new PlayerLocationSaveData { worldPosition = playerInv.transform.position, worldEuler = Vector3.zero };
+        if (!TryPrepareInventory(data, out int bagLevel, out List<ItemStack> slots, out string problem) || !ValidateWorldItems(data, out problem))
+        {
+            Debug.LogWarning("[COOP] Kebun tuan rumah tidak bisa dimuat: " + problem);
+            return false;
+        }
+        locationRestore = StartCoroutine(LoadRoutine(data, SaveSlots.ActiveSlot, bagLevel, slots));
+        return true;
+    }
+
+    /// <summary>A free, level spot before the farmhouse door, looking away from the house.</summary>
+    static bool HouseFront(out Vector3 place, out float yaw)
+    {
+        place = default; yaw = 0f;
+        if (!PlayerSpawnPoint.TryGet("player-house-exit", out var door)) return false;
+        Vector3 at = door.transform.position;
+        yaw = door.transform.eulerAngles.y;
+        place = at;
+        foreach (float far in new[] { 1.2f, 2f, .4f })
+            foreach (float turn in new[] { 0f, 35f, -35f, 70f, -70f })
+            {
+                Vector3 way = Quaternion.Euler(0f, yaw + turn, 0f) * Vector3.forward * far;
+                if (Physics.Raycast(at + way + Vector3.up * 1.5f, Vector3.down, out var hit, 3.5f, ~0, QueryTriggerInteraction.Ignore) && hit.normal.y > .8f &&
+                    !Physics.CheckCapsule(hit.point + Vector3.up * .5f, hit.point + Vector3.up * 1.3f, .3f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    place = hit.point + Vector3.up * .05f;
+                    return true;
+                }
+            }
+        return true;
+    }
+
+    /// <summary>The host's house may be larger than the own one, so the place at its door is known only once it stands.</summary>
+    public static void PlaceAtHouse()
+    {
+        var player = Instance != null && Instance.playerInv != null ? Instance.playerInv.GetComponent<CharacterController>() : null;
+        if (player == null) return;
+        player.enabled = false; // the guest's own body must not count as something in the way
+        if (HouseFront(out Vector3 place, out float yaw)) player.transform.SetPositionAndRotation(place, Quaternion.Euler(0f, yaw, 0f));
+        player.enabled = true;
+    }
+
+    SaveData CaptureData()
+    {
         playerInv.GetComponent<FishingSystem>()?.CommitPendingCatchForSave();
 
         SaveData data =
             new SaveData();
+        data.helpedUpTo = CoopSession.HelpedUpTo;
 
         // -------------------------
         // GOLD
@@ -532,16 +686,11 @@ public class SaveManager : MonoBehaviour
             data.activeDebuffs = playerStatus.CaptureStatusEffects(PlayerStatusEffectType.Debuff);
         }
 
-        // -------------------------
-        // JSON
-        // -------------------------
+        return data;
+    }
 
-        string json =
-            JsonUtility.ToJson(
-                data,
-                true
-            );
-
+    bool WriteSnapshot(int slot, string json, SaveData data, string targetPath)
+    {
         // -------------------------
         // WRITE FILE
         // -------------------------
@@ -614,6 +763,8 @@ public class SaveManager : MonoBehaviour
     public void LoadFromSlot(int slot)
     {
         if (!SaveSlots.IsReadable(slot)) return;
+        // "Load" while visiting means: back to the own farm.
+        if (CoopSession.IsGuest) { CoopSession.GoHome(); return; }
         if(IsLoading || SceneTransitionManager.Instance!=null && SceneTransitionManager.Instance.IsTransitioning)return;
         // -------------------------
         // CHECK SAVE
@@ -898,6 +1049,8 @@ public class SaveManager : MonoBehaviour
         yield return RestoreSavedLocation(data);
         // Animal LateUpdate and additive UI/layout setup finish before the final cover is released.
         yield return null;
+        if (!CoopSession.IsGuest) CoopSession.HelpedUpTo = data.helpedUpTo;
+        CoopSession.WorldLoaded();
         }
         finally
         {
@@ -947,7 +1100,8 @@ public class SaveManager : MonoBehaviour
                 );
         }
 
-        if (feedback != null)
+        if (feedback != null && CoopSession.IsGuest) { }
+        else if (feedback != null)
         {
             feedback.ShowMessage(SaveSlots.ActiveSlot == SaveSlots.AutoSaveSlot ? "Autosave dimuat" : $"Slot {SaveSlots.ActiveSlot} dimuat");
         }

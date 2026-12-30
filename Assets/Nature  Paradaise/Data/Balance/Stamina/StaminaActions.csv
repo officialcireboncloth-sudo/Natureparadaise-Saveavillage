@@ -22,3 +22,7 @@ fail_fishing,Tidak mendapat ikan,1,fishing_result,-1,Tambahan setelah cast; tida
 feed_fish,Menabur pakan ikan,1,action,-1,
 sickle_wild_grass,Menebas rumput liar dengan sabit,9,action,-1,Total biaya untuk sembilan kegiatan.
 clean_manure,Membersihkan kotoran kandang,5,action,-1,Total biaya untuk lima kegiatan.
+hunt_bow,Memanah,1,full_shot,-0.4,Tarikan penuh; ketuk cepat separuhnya.
+hunt_sling,Menembak ketapel,1,full_shot,-0.2,Tarikan penuh; ketuk cepat separuhnya.
+hunt_spear,Melempar tombak,1,full_shot,-1.2,Tarikan penuh; lemparan pendek separuhnya.
+hunt_stab,Menusuk dengan tombak,1,action,-0.3,

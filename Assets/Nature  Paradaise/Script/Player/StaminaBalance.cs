@@ -38,7 +38,7 @@ public sealed class StaminaBalance : ScriptableObject
             if(quantity<=0||delta>0||next.ContainsKey(row[0])) throw new FormatException("Invalid stamina action: "+row[0]);
             next.Add(row[0],-delta/quantity);
         }
-        string[] required={"run","chop_large_tree","chop_small_tree","break_large_rock","break_small_rock","hit_wild_rock_small","hit_wild_rock_medium","hit_wild_rock_large","hoe","plant","water","fertilize","harvest","feed_animal","brush_cow","milk_cow","shear_sheep","cast_fishing_line","catch_fish","fail_fishing","feed_fish","sickle_wild_grass","clean_manure"};
+        string[] required={"run","chop_large_tree","chop_small_tree","break_large_rock","break_small_rock","hit_wild_rock_small","hit_wild_rock_medium","hit_wild_rock_large","hunt_bow","hunt_sling","hunt_spear","hunt_stab","hoe","plant","water","fertilize","harvest","feed_animal","brush_cow","milk_cow","shear_sheep","cast_fishing_line","catch_fish","fail_fishing","feed_fish","sickle_wild_grass","clean_manure"};
         foreach(var id in required) if(!next.ContainsKey(id)) throw new FormatException("Missing stamina action "+id);
         rows=Parse(levelsCsv.text);
         for(int i=1;i<rows.Count;i++)

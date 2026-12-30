@@ -54,8 +54,32 @@ public class TimeManager : MonoBehaviour
         else Destroy(gameObject);
     }
 
+    /// <summary>
+    /// Visiting: the clock shows the host's time. It never turns the day by itself; the host sends its farm anew
+    /// each morning, so nothing here grows, sells or respawns twice.
+    /// </summary>
+    public bool Following { get; private set; }
+
+    public void SetFollowing(bool value) { Following = value; timer = 0f; }
+
+    public void FollowClock(int hostHour, int hostMinute)
+    {
+        if (!Following || hour == hostHour && minute == hostMinute) return;
+        bool newHour = hour != hostHour;
+        hour = Mathf.Clamp(hostHour, 0, 23);
+        minute = Mathf.Clamp(hostMinute, 0, 59);
+        timer = 0f;
+        OnMinute?.Invoke();
+        if (newHour) OnHour?.Invoke();
+    }
+
     void Update()
     {
+        if (Following)
+        {
+            timer = Mathf.Min(timer + Time.deltaTime, SecondsPerGameTick);
+            return;
+        }
         if (IsPaused)
             return;
 
@@ -92,6 +116,7 @@ public class TimeManager : MonoBehaviour
     /// <summary>Memajukan waktu aksi instan dalam tick 10 menit dan tetap mengirim event kalender.</summary>
     public void AdvanceMinutes(int gameMinutes)
     {
+        if (Following) return;
         int ticks = Mathf.CeilToInt(Mathf.Max(0, gameMinutes) / 10f);
         int pausesBeforeAction=pauseGeneration;
         for (int index = 0; index < ticks; index++)
@@ -106,6 +131,7 @@ public class TimeManager : MonoBehaviour
     /// <summary>Memajukan kalender satu hari dan mengatur waktu ke jam bangun.</summary>
     public void AdvanceToNextDay(int wakeHour = 6)
     {
+        if (Following) return;
         OnBeforeDayChange?.Invoke();
         minute = 0;
         hour = Mathf.Clamp(wakeHour, 0, 23);
@@ -119,6 +145,7 @@ public class TimeManager : MonoBehaviour
     /// <summary>Mengubah jam tanpa memproses Daily Reset lagi; dipakai saat hari sudah berganti di 00:00.</summary>
     public void SetClockSameDay(int targetHour, int targetMinute = 0)
     {
+        if (Following) return;
         hour = Mathf.Clamp(targetHour, 0, 23);
         minute = Mathf.Clamp(targetMinute / 10 * 10, 0, 50);
         timer = 0f;

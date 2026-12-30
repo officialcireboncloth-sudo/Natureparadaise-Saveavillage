@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// The dog as a protector. While it follows the player it runs at any wild animal that is after them, barks (the animals
+/// The dog as a protector, and the tamed wild animals beside it (PersonalAnimal.Wild.cs). While it follows the player it runs at any wild animal that is after them, barks (the animals
 /// near it then go for the dog for a few seconds, see <see cref="Quarry.Lure"/>) and bites. It has HP that comes back
 /// slowly by itself. Down to a quarter it is badly hurt: it runs home at once, lies there and answers no whistle until it
 /// is given animal medicine (<see cref="CompanionCommandPanel"/>).
@@ -10,8 +10,9 @@ public sealed partial class PersonalAnimal
 {
     const float GuardReach = 17f, GuardTether = 24f, BarkReach = 7f, BarkEvery = 6.5f, BiteEvery = 1.25f, LungeSeconds = .34f, BadlyHurt = .25f, RunOffSeconds = 4f;
 
-    /// <summary>The dog that protects the player now, or null.</summary>
-    public static PersonalAnimal Guardian { get; private set; }
+    /// <summary>With the player and fit to fight: wild animals can be drawn away by it.</summary>
+    public bool Guards => guarding && !wounded && isActiveAndEnabled;
+    bool guarding;
 
     float guardHealth = -1f, guardHurtAt = -100f, nextBark, nextBite, lungeAt = -10f, nextLook, runOffUntil = -1f;
     bool wounded, bitten, closeUp, posed;
@@ -20,10 +21,10 @@ public sealed partial class PersonalAnimal
     HeadBar guardBar;
     static readonly Collider[] GuardObstacles = new Collider[8];
 
-    public bool CanGuard => species == CompanionSpecies.Dog;
+    public bool CanGuard => species == CompanionSpecies.Dog || wild != null;
     string CallName => CompanionCommandPanel.LocalizedName(this);
     /// <summary>More love makes a tougher dog: 100 to 180.</summary>
-    public float GuardMaxHealth => 100f + heartPoints * .08f;
+    public float GuardMaxHealth => wild != null ? wildMost + heartPoints * .06f : 100f + heartPoints * .08f;
     public float GuardHealth => guardHealth < 0f ? GuardMaxHealth : Mathf.Min(guardHealth, GuardMaxHealth);
     /// <summary>Badly hurt: stays at home until it gets medicine.</summary>
     public bool NeedsMedicine => CanGuard && wounded;
@@ -33,30 +34,31 @@ public sealed partial class PersonalAnimal
     bool GuardStep(float dt)
     {
         float now = Time.time;
-        if (wounded) { if (Guardian == this) Guardian = null; foe = null; return Hurting(now, dt); }
+        if (wounded) { guarding = false; foe = null; return Hurting(now, dt); }
         bool guards = command == CompanionCommand.Follow && followTarget != null;
-        if (guards) Guardian = this; else if (Guardian == this) Guardian = null;
+        guarding = guards;
         if (now - guardHurtAt > 9f && guardHealth >= 0f)
         {
-            guardHealth += dt * GuardMaxHealth * .008f;
+            // Resting at home it gets well sooner.
+            guardHealth += dt * GuardMaxHealth * (wild == null ? .008f : command == CompanionCommand.Stay ? .02f : .0015f);
             if (guardHealth >= GuardMaxHealth) guardHealth = -1f;
         }
         if (!guards) { foe = null; Rest(); return false; }
         if (now >= nextLook) { nextLook = now + .25f; foe = Threat(); if (foe == null) closeUp = false; }
-        if (foe == null || foe.Dead || foe.Root == null) { foe = null; Rest(); return false; }
+        if (foe == null || foe.Dead || foe.Weak || foe.Gone || foe.Root == null) { foe = null; Rest(); return false; }
 
         path = null;
         CancelSafeArrival();
         Vector3 to = foe.Root.position - transform.position;
         to.y = 0f;
-        float distance = to.magnitude, touch = foe.Radius + .5f;
+        float distance = to.magnitude, touch = foe.Radius + .5f + (wild != null ? wild.Nature.reach : 0f);
         Vector3 way = distance > .01f ? to / distance : transform.forward;
         // A little room between coming closer and stopping, so it does not change its gait all the time.
         closeUp = distance < touch + (closeUp ? .7f : .1f);
         Bark(now);
         if (!closeUp)
         {
-            if (Dash(way, 6.2f, dt)) ApplyAnimation(true, true);
+            if (Dash(way, wild != null ? wild.Nature.run : 6.2f, dt)) ApplyAnimation(true, true);
             // The water or a fence is between them: it stands there and barks.
             else { Face(way, dt); Standing(now); }
         }
@@ -64,15 +66,18 @@ public sealed partial class PersonalAnimal
         {
             Face(way, dt);
             Standing(now);
-            if (now >= nextBite) { nextBite = now + BiteEvery * Random.Range(.9f, 1.15f); lungeAt = now; bitten = false; }
+            if (now >= nextBite) { if (wild != null) wild.Bite(); nextBite = now + BitePause * Random.Range(.9f, 1.15f); lungeAt = now; bitten = false; }
         }
         float lunge = (now - lungeAt) / LungeSeconds;
         if (!bitten && lunge is > .4f and < 1f && distance < touch + 1f)
         {
             bitten = true;
             Vector3 mouth = Vector3.Lerp(transform.position, foe.Root.position, .7f) + Vector3.up * .4f;
-            foe.Hit(5f + heartPoints * .005f, transform.position, mouth, false);
-            HuntSounds.Play(HuntSounds.Kind.Hit, mouth, .3f, 1.3f);
+            foe.Hit(BiteStrength, transform.position, mouth, false);
+            HuntSounds.Play(HuntSounds.Kind.Hit, mouth, .35f, 1.25f);
+            HuntEffects.Impact(mouth, (foe.Root.position - transform.position).normalized, .2f, false, foe.Dead);
+            HuntEffects.Flash(foe.Root);
+            if (foe.Dead) HuntSounds.Play(HuntSounds.Kind.Down, mouth, .5f);
         }
         Lunge(lunge);
         return true;
@@ -85,7 +90,8 @@ public sealed partial class PersonalAnimal
         float least = float.MaxValue;
         foreach (Quarry q in Quarry.All)
         {
-            if (q.Dead || !q.Roused || q.Cover <= 0f || q.Root == null) continue;
+            // The tamed ones also go for what the player has just hit; none of them touches one that has given in.
+            if (q.Dead || q.Weak || q.Gone || !q.Roused && !(wild != null && Time.time - q.HurtAt < 6f) || q.Cover <= 0f || q.Root == null) continue;
             float player = (q.Root.position - followTarget.position).magnitude, own = (q.Root.position - transform.position).magnitude;
             if (player > GuardReach || own > GuardTether) continue;
             // Stays with the one it has unless another is clearly nearer.
@@ -99,26 +105,27 @@ public sealed partial class PersonalAnimal
     {
         if (now < nextBark || foe == null || (foe.Root.position - transform.position).magnitude > BarkReach) return;
         nextBark = now + BarkEvery;
-        HuntSounds.Play("Hewan/Anjing", transform.position, .55f);
-        HitNumbers.Show(transform.position + Vector3.up * (BodyHeight + .5f), "Guk! Guk!", true);
+        Voice();
         // The strongest are not fooled for long.
         foreach (Quarry q in Quarry.All)
-            if (!q.Dead && q.Roused && q.Root != null && (q.Root.position - transform.position).magnitude < BarkReach) q.Lure(Mathf.Lerp(5.5f, 3f, Quarry.SkillOf(q.Level)));
+            if (!q.Dead && q.Roused && q.Root != null && (q.Root.position - transform.position).magnitude < BarkReach) q.Lure(Mathf.Lerp(5.5f, 3f, Quarry.SkillOf(q.Level)), this);
     }
 
     /// <summary>A wild animal got the dog instead of the player.</summary>
     public void TakeBite(float amount, Vector3 from)
     {
-        if (!CanGuard || wounded) return;
+        if (!CanGuard || wounded || !enabled) return;
+        if (wild != null) { WildBitten(amount); return; }
         amount = Mathf.Max(1f, Mathf.Round(amount * .8f));
         guardHealth = Mathf.Max(1f, GuardHealth - amount);
         guardHurtAt = Time.time;
         hurtFrom = from;
-        HitNumbers.Show(transform.position + Vector3.up * (BodyHeight + .2f), $"-{amount:0}", false);
-        FarmActionEffects.Burst(FarmEffect.Axe, transform.position + Vector3.up * .4f, sound: true);
+        HuntEffects.Impact(transform.position + Vector3.up * (BodyHeight * .6f), Vector3.zero, .1f, false, false);
+        HuntEffects.Flash(transform);
+        HuntSounds.Play(HuntSounds.Kind.Hit, transform.position, .4f, 1.2f);
         if (guardHealth > GuardMaxHealth * BadlyHurt) return;
         wounded = true;
-        if (Guardian == this) Guardian = null;
+        guarding = false;
         foe = null;
         command = CompanionCommand.GoHome;
         path = null;
@@ -157,6 +164,7 @@ public sealed partial class PersonalAnimal
 
     void Standing(float now)
     {
+        if (wild != null) { wild.Paddling = false; wild.Alert = true; return; }
         HuntingItems items = HuntingItems.Load();
         if (items != null && items.dogBark != null) ApplyController(items.dogBark); else ApplyAnimation(false, false);
     }
@@ -195,7 +203,7 @@ public sealed partial class PersonalAnimal
     // The jump at the enemy: the model leaves its place for a moment, the body stays.
     void Lunge(float t)
     {
-        Transform model = animator != null && animator.transform != transform ? animator.transform : null;
+        Transform model = wild != null ? wild.Body : animator != null && animator.transform != transform ? animator.transform : null;
         if (model == null) return;
         if (!posed) { if (t is < 0f or >= 1f) return; modelRest = model.localPosition; posed = true; }
         float k = Mathf.Clamp01(t), scale = Mathf.Max(.01f, transform.lossyScale.y);
@@ -206,7 +214,7 @@ public sealed partial class PersonalAnimal
     {
         if (!posed) return;
         posed = false;
-        if (animator != null) animator.transform.localPosition = modelRest;
+        if (wild != null) wild.Body.localPosition = modelRest; else if (animator != null) animator.transform.localPosition = modelRest;
     }
 
     void ShowGuardBar()
@@ -215,8 +223,8 @@ public sealed partial class PersonalAnimal
         bool show = foe != null || wounded || Time.time - guardHurtAt < 7f;
         Camera view = show ? Camera.main : null;
         if (view == null) { guardBar?.Hide(); return; }
-        guardBar ??= new HeadBar(null, new Color(.42f, .74f, .38f));
-        guardBar.Show(view, transform.position + Vector3.up * (BodyHeight + .28f), GuardHealth / GuardMaxHealth, 0, wounded ? $"{CallName} <color=#FF8F5E>sekarat</color>" : CallName);
+        guardBar ??= new HeadBar(true);
+        guardBar.Show(view, transform.position + Vector3.up * (BodyHeight + .16f), GuardHealth, GuardMaxHealth, WildLevel, wounded ? $"{CallName} <color=#FF8F5E>sekarat</color>" : CallName);
     }
 
     /// <summary>The weakest animal medicine in the bag, or null.</summary>
@@ -248,6 +256,7 @@ public sealed partial class PersonalAnimal
         runOffUntil = -1f;
         guardHurtAt = -100f;
         if (saved) { command = CompanionCommand.Stay; ApplyAnimation(false, false); }
+        if (GuardHealth > GuardMaxHealth * .5f) warned = false;
         AddHeart(5);
         FarmActionEffects.Burst(FarmEffect.Harvest, transform.position + Vector3.up * .5f, sound: false);
         HuntSounds.Play(HuntSounds.Kind.Collect, transform.position, .5f);
@@ -257,12 +266,9 @@ public sealed partial class PersonalAnimal
 
     void ForgetGuard()
     {
-        if (Guardian == this) Guardian = null;
+        guarding = false;
         foe = null;
         Rest();
         guardBar?.Hide();
     }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetGuard() => Guardian = null;
 }

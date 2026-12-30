@@ -76,6 +76,11 @@ public sealed class AnimalGrowthSystem : MonoBehaviour
     static readonly List<AnimalGrowthSystem> Registry = new();
     static readonly List<AnimalGrowthSystem> SceneTemplates = new();
     public static IReadOnlyList<AnimalGrowthSystem> OwnedAnimals => Registry;
+    public static AnimalGrowthSystem Find(string id)
+    {
+        foreach (var animal in Registry) if (animal != null && animal.animalId == id) return animal;
+        return null;
+    }
 
     // Scene examples are restoration templates, not free starting livestock. Quarantine before Start/render.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -567,6 +572,7 @@ public sealed class AnimalGrowthSystem : MonoBehaviour
         pettedToday = true;
         happiness = Mathf.Min(100f, happiness + 3f);
         bool cowCareCompleted = TryRewardCompletedCowCare();
+        CoopSession.AnimalCared(this, "pet");
         SaveLoadFeedback.Instance?.ShowMessage(cowCareCompleted
             ? CowCareCompletedMessage()
             : Type == AnimalType.Cow
@@ -581,6 +587,7 @@ public sealed class AnimalGrowthSystem : MonoBehaviour
         heart.lastInteractionDay = CurrentDay;
         happiness = Mathf.Min(100f, happiness + 1f);
         bool cowCareCompleted = TryRewardCompletedCowCare();
+        CoopSession.AnimalCared(this, "talk");
         SaveLoadFeedback.Instance?.ShowMessage(cowCareCompleted
             ? CowCareCompletedMessage()
             : $"{AnimalName} senang diajak berinteraksi. {CowDailyCareSummary}. " +

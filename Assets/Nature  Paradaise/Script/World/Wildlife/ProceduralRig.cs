@@ -33,10 +33,12 @@ public sealed class ProceduralRig
     readonly Transform[] bones = new Transform[BoneCount];
     readonly Quaternion[] rest = new Quaternion[BoneCount];
     Layout layout;
-    float easedStride, easedHead, easedYaw, easedPaw;
+    float easedStride, easedHead, easedYaw, easedPaw, easedKneel;
 
     /// <summary>0..1: scraping the ground with a front hoof (only animals with knees).</summary>
     public float Paw;
+    /// <summary>0..1: down on folded legs (only animals with knees; the low ones lie on their belly anyway).</summary>
+    public float Kneel;
 
     /// <summary>1 when the head is at +X in model space, -1 at -X.</summary>
     public float HeadSign => layout.headSign;
@@ -106,6 +108,7 @@ public sealed class ProceduralRig
             headPitch = easedHead = Mathf.Lerp(easedHead, headPitch, soft);
             headYaw = easedYaw = Mathf.Lerp(easedYaw, headYaw, soft);
             easedPaw = Mathf.MoveTowards(easedPaw, Paw, dt * 5f);
+            easedKneel = Mathf.MoveTowards(easedKneel, Kneel, dt * 2.6f);
         }
         float swing = 32f * stride;
         // Diagonal pairs move together (trot): front-left with back-right.
@@ -144,11 +147,18 @@ public sealed class ProceduralRig
                 upper = Mathf.Lerp(upper, -22f + 52f * pull, easedPaw);
                 lower = Mathf.Lerp(lower, -(k < .4f ? Mathf.Sin(k / .4f * Mathf.PI) * 60f : 0f) - 8f, easedPaw);
             }
+            if (easedKneel > 0f)
+            {
+                float down = Mathf.SmoothStep(0f, 1f, easedKneel);
+                upper = Mathf.Lerp(upper, front ? 62f : 58f, down);
+                lower = Mathf.Lerp(lower, front ? -138f : -118f, down);
+            }
             SetPitch(LegFL + leg, upper + layout.upperFix[leg]);
             SetPitch(LowFL + leg, lower + layout.lowerFix[leg]);
         }
         float bob = Mathf.Lerp(Mathf.Abs(Mathf.Sin(gait)) * .03f * stride, Mathf.Max(0f, Mathf.Sin(gait + .6f)) * .09f, gallop) - .035f * easedPaw;
-        bones[Body].localPosition = layout.bonePositions[Body] + Vector3.up * (layout.lift + (bob + Mathf.Sin(breathe * Mathf.PI * 2f) * .008f) * layout.height);
+        bones[Body].localPosition = layout.bonePositions[Body] + Vector3.up * (layout.lift + (bob + Mathf.Sin(breathe * Mathf.PI * 2f) * .008f) * layout.height
+            - Mathf.SmoothStep(0f, 1f, easedKneel) * 1.45f * (layout.bonePositions[LegFL].y - layout.bonePositions[LowFL].y));
         float rock = Mathf.Lerp(Mathf.Sin(gait * 2f) * 1.5f * stride, Mathf.Sin(gait + .9f) * 7f, gallop) - 4f * easedPaw;
         bones[Body].localRotation = rest[Body] * Quaternion.AngleAxis(rock, Vector3.forward * layout.headSign) * Quaternion.AngleAxis(Mathf.Sin(gait) * 2f * stride * (1f - gallop), Vector3.right);
     }

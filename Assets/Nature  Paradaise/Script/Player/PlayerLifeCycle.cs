@@ -186,6 +186,8 @@ public sealed class PlayerLifeCycle : MonoBehaviour
     bool TryForcedSleep(bool clockAdvanced)
     {
         var clock=TimeManager.Instance;
+        // A guest stays up with the host; the next day begins when the host has slept.
+        if(clock!=null && clock.Following)return false;
         if(busy || status==null || status.IsFainted || clock==null)return false;
         if(!clockAdvanced && (clock.IsPaused || Time.timeScale<=0))return false;
         bool overdue=forcedSleepHour<wakeHour

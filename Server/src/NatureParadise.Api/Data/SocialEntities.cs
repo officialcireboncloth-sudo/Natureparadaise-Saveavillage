@@ -131,6 +131,22 @@ public sealed class GroupMessage
     public DateTime CreatedAtUtc { get; set; }
 }
 
+/// <summary>
+/// Something a member of the same group did on a farm while its owner was away (watering, petting, a gift). The owner's
+/// game carries it out at the next start and then removes it, so nobody else ever writes in a player's save.
+/// </summary>
+public sealed class FarmHelp
+{
+    public long Id { get; set; }
+    public Guid HostId { get; set; }
+    public Guid GuestId { get; set; }
+    /// <summary>Made by the guest's game, so a request sent twice counts once.</summary>
+    public string Key { get; set; } = "";
+    public string Action { get; set; } = "";
+    public bool IsGift { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+}
+
 /// <summary>The blocker no longer receives messages from, or sees statuses of, the blocked player.</summary>
 public sealed class PlayerBlock
 {

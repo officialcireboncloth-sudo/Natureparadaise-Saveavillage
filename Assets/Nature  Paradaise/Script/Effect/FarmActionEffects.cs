@@ -305,8 +305,17 @@ public sealed class FarmActionEffects : MonoBehaviour
         var sound=catalog!=null?catalog.Audio(effect):null;if(sound?.clip==null||Time.time-lastSound[(int)effect]<.075f)return;
         lastSound[(int)effect]=Time.time;
         AudioSource source=voices[voice];
-        if(source==null){var root=new GameObject("Farm FX Audio "+voice);root.transform.SetParent(transform,false);source=root.AddComponent<AudioSource>();source.playOnAwake=false;source.spatialBlend=.85f;source.rolloffMode=AudioRolloffMode.Linear;source.minDistance=2;source.maxDistance=20;voices[voice]=source;}
-        source.Stop();source.transform.position=point;source.pitch=Range(.94f,1.06f);source.volume=sound.volume*GameAudio.Volume(GameAudioBus.Main);source.clip=sound.clip;source.Play();voice=(voice+1)%voices.Length;
+        if(source==null){var root=new GameObject("Farm FX Audio "+voice);root.transform.SetParent(transform,false);source=root.AddComponent<AudioSource>();source.playOnAwake=false;source.spatialBlend=0;voices[voice]=source;}
+        source.Stop();source.transform.position=point;source.pitch=Range(.94f,1.06f);source.volume=sound.volume*GameAudio.Volume(GameAudioBus.Main)*Near(point,out float side);source.panStereo=side;source.clip=sound.clip;source.Play();voice=(voice+1)%voices.Length;
+    }
+    // Heard from where the player stands: the listener sits on the camera, so far up that every tool would sound distant.
+    PlayerController ear;
+    float Near(Vector3 point,out float side)
+    {
+        side=0;if(ear==null)ear=FindFirstObjectByType<PlayerController>();if(ear==null)return 1;
+        Vector3 to=point-ear.transform.position;Camera view=Camera.main;
+        if(view!=null)side=Mathf.Clamp(Vector3.Dot(to,view.transform.right)/14f,-.6f,.6f);
+        return 1-Mathf.Clamp01((to.magnitude-3f)/20f);
     }
     void OnDestroy(){if(instance==this)instance=null;foreach(var mesh in meshes)if(mesh!=null)Destroy(mesh);if(fallbackMaterial!=null)Destroy(fallbackMaterial);}
 }

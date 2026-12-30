@@ -28,6 +28,8 @@ public sealed class WorldTree : MonoBehaviour
 {
     static readonly List<WorldTree> Registry = new();
     public static IReadOnlyList<WorldTree> Active => Registry;
+    /// <summary>Someone worked on this tree here: chopped, picked or fertilized it.</summary>
+    public static event Action<WorldTree> Touched;
 
     /// <summary>Bends only the standing artwork; harvesting/fall animation owns its pose while transitioning.</summary>
     public void ApplyWeatherWind(Vector3 direction,float strength,float time)
@@ -57,7 +59,8 @@ public sealed class WorldTree : MonoBehaviour
         PropertySite.DebugShortcutsEnabled && debugHarvestDay == CurrentDay;
     public bool CanApplyQualityFertilizer=>definition!=null&&definition.UsesFruitCare&&progress!=null&&
         state==TreeGrowthState.Standing&&progress.fruitStage!=TreeFruitStage.Ready&&!progress.Care.FertilizerActive;
-    public bool TryApplyQualityFertilizer(int level,int days)=>CanApplyQualityFertilizer&&progress.Care.ApplyFertilizer(level,days);
+    public bool TryApplyQualityFertilizer(int level,int days)=>CanApplyQualityFertilizer&&progress.Care.ApplyFertilizer(level,days)&&Told();
+    bool Told(){Touched?.Invoke(this);return true;}
     public static bool TryFindFruitTree(Vector3 point,float radius,out WorldTree target)
     {
         target=null;float nearest=radius*radius;
@@ -251,7 +254,7 @@ public sealed class WorldTree : MonoBehaviour
             if (state == TreeGrowthState.Standing) StartCoroutine(FallToStumpRoutine());
             else DepleteStump();
         }
-        return true;
+        return Told();
     }
 
     IEnumerator ShakeRoutine()
@@ -319,6 +322,14 @@ public sealed class WorldTree : MonoBehaviour
         state = TreeGrowthState.Stump;
         ResetWork();
         transitioning = false;
+        if (echoing)
+        {
+            // Felled in the owner's game: how it lies there, and no wood here.
+            TreeSaveData after = echo;
+            echoing = false; echo = null;
+            if (after != null) Restore(after); else ApplyStateVisual();
+            return;
+        }
         if (terrainManaged && clearAfterFelling)
         {
             state = TreeGrowthState.Depleted;
@@ -331,6 +342,7 @@ public sealed class WorldTree : MonoBehaviour
         ApplyStateVisual();
         // The shared pickup toast reports wood only after it enters the inventory.
         SpawnWood(standingWoodMinimum, standingWoodMaximum, standingDropRadius, false);
+        Told();
     }
 
     void DepleteStump()
@@ -630,7 +642,8 @@ public sealed class WorldTree : MonoBehaviour
         durability = Mathf.Max(0, data.durability);
         workDone = Mathf.Max(0, data.workDone);
         respawnDay = data.respawnDay;
-        transitioning = false;
+        transitioning = echoing = false;
+        echo = null;
         if (!terrainManaged && definition != null && definition.regrowAfterFelling && !definition.wildTree && state != TreeGrowthState.Standing)
         {
             if (respawnDay <= 0 || respawnDay == int.MaxValue)
@@ -638,6 +651,40 @@ public sealed class WorldTree : MonoBehaviour
             HandleDayChanged();
         }
         ApplyStateVisual();
+    }
+
+    bool echoing;
+    TreeSaveData echo;
+
+    /// <summary>On a visit: what was done to a tree in the owner's game happens here too, with its shaking and falling.</summary>
+    public static void Echo(TreeSaveData data)
+    {
+        if (data == null || string.IsNullOrEmpty(data.id)) return;
+        foreach (WorldTree tree in Registry)
+            if (tree != null && tree.treeId == data.id) { tree.EchoThis(data); return; }
+        TerrainTreeManager.Echo(data);
+    }
+
+    void EchoThis(TreeSaveData data)
+    {
+        if (echoing) { if (data.state != TreeGrowthState.Standing) echo = data; return; }
+        bool falls = data.state == TreeGrowthState.Standing && data.durability <= 0;
+        if (state == TreeGrowthState.Standing && (falls || data.state == TreeGrowthState.Stump))
+        {
+            FarmActionEffects.Burst(FarmEffect.Axe, transform.position + Vector3.up * .6f, sound: true);
+            workDone = FullWork;
+            echo = falls ? null : data;
+            echoing = true;
+            StartCoroutine(FallToStumpRoutine());
+            return;
+        }
+        if (falls) return;
+        bool struck = data.state == TreeGrowthState.Depleted ? state == TreeGrowthState.Stump : data.state == state && data.workDone > workDone;
+        Restore(data);
+        if (!struck) return;
+        FarmActionEffects.Burst(FarmEffect.Axe, transform.position + Vector3.up * (state == TreeGrowthState.Standing ? .6f : .3f), sound: true);
+        if (state == TreeGrowthState.Standing && standingVisual != null) StartCoroutine(ShakeRoutine());
+        else if (state == TreeGrowthState.Stump && stumpVisual != null) StartCoroutine(StumpJoltRoutine());
     }
 
     static int CurrentDay => TimeManager.Instance != null ? TimeManager.Instance.day : 1;
@@ -768,7 +815,7 @@ public sealed class WorldTree : MonoBehaviour
         progress.fruitStage = TreeFruitStage.Flowering;
         if(definition.UsesFruitCare)progress.care=progress.Care.NextCycle();
         ApplyGrowthVisual();
-        return true;
+        return Told();
     }
 
     void ApplyGrowthVisual()

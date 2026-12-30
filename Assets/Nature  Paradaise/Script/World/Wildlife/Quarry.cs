@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -21,7 +20,16 @@ public sealed class Quarry
     public static Quarry AimedAt { get; private set; }
     public static float AimedSince { get; private set; }
 
-    static readonly Dictionary<long, int> killedOn = new();
+    // The hunted places of the own wilderness and those of the farm being visited are kept apart.
+    static readonly Dictionary<long, int> killedAtHome = new(), killedAway = new();
+    static Dictionary<long, int> killedOn => WildShare.World == 2 ? killedAway : killedAtHome;
+    public static void BeginVisit() => killedAway.Clear();
+    static int lastId;
+    public static int NextId() => ++lastId;
+    /// <summary>The same in the owner's game and in that of the guests.</summary>
+    public int Id { get; private set; }
+    /// <summary>Lives in the owner's game: hits are told there, and it does what that game says.</summary>
+    public bool Remote { get; private set; }
     static Vector3 noiseAt;
     static float noiseUntil, noiseReach;
 
@@ -40,12 +48,39 @@ public sealed class Quarry
     /// <summary>Shows name, level and HP now (a predator that is after the player).</summary>
     public bool Roused;
 
-    /// <summary>A dog is barking at it: until then it goes for the dog instead of the player.</summary>
+    // ---- No strength left: it lies down for a while and the player can nurse or end it (MercyPrompt) ----
+
+    /// <summary>At this share of its HP an animal that can be nursed gives in, once.</summary>
+    public const float WeakShare = .35f;
+    const float WeakSeconds = 18f;
+    public WildKind Kind { get; private set; }
+    float weakUntil = -1f;
+    bool gaveIn, rise;
+    string weakName;
+    static bool explained;
+    public bool Weak => weakUntil > Time.time && !Dead && !Gone;
+    /// <summary>1..0: how much of the time to decide is left.</summary>
+    public float WeakLeft => Mathf.Clamp01((weakUntil - Time.time) / WeakSeconds);
+    /// <summary>Became a companion: its own script puts it away.</summary>
+    public bool Gone { get; private set; }
+    public void Take() { Gone = true; Roused = false; bar?.Hide(); }
+    /// <summary>True once when it was left alone and has got up again.</summary>
+    public bool Rose()
+    {
+        if (!rise || Weak || Dead) return false;
+        rise = false;
+        Health = Mathf.Max(Health, Mathf.Round(MaxHealth * .5f));
+        return true;
+    }
+
+    /// <summary>A companion is barking at it: until then it goes for that one instead of the player.</summary>
     float luredUntil;
-    public void Lure(float seconds) => luredUntil = Mathf.Max(luredUntil, Time.time + seconds);
-    public bool Lured => Time.time < luredUntil && PersonalAnimal.Guardian != null;
+    public void Lure(float seconds, PersonalAnimal by) { luredUntil = Mathf.Max(luredUntil, Time.time + seconds); Decoy = by; }
+    /// <summary>The companion that draws it away.</summary>
+    public PersonalAnimal Decoy { get; private set; }
+    public bool Lured => Time.time < luredUntil && Decoy != null && Decoy.Guards;
     /// <summary>What a predator is after now: the player, or the dog that draws it away.</summary>
-    public Vector3 Prey(Transform player) => Lured ? PersonalAnimal.Guardian.transform.position : player.position;
+    public Vector3 Prey(Transform player) => Lured ? Decoy.transform.position : player.position;
 
     readonly Transform root;
     float length, height, diedAt, fallSide, lastMove;
@@ -64,7 +99,7 @@ public sealed class Quarry
     public float Radius => length * .5f * Scale;
 
     /// <summary>Alive and well again, for an animal that has just been put into the world. Length and height are unscaled metres.</summary>
-    public void Begin(string name, int level, float health, float bodyLength, float bodyHeight, int meatCount, int hideCount, int fangCount)
+    public void Begin(string name, int level, float health, float bodyLength, float bodyHeight, int meatCount, int hideCount, int fangCount, WildKind kind = WildKind.None)
     {
         Level = Mathf.Clamp(level, 1, MaxLevel);
         Name = Level >= 13 ? "Raja " + name : Level >= 9 ? name + " Buas" : name;
@@ -76,19 +111,52 @@ public sealed class Quarry
         fang = Level >= 3 && fangCount > 0 ? fangCount + more : 0;
         HurtAt = luredUntil = -100f;
         Cover = 1f;
-        Roused = told = collected = false;
+        Roused = told = collected = gaveIn = rise = Gone = false;
+        Kind = kind;
+        Id = NextId();
+        Remote = false;
+        weakUntil = -1f;
+        weakName = null;
+        Decoy = null;
         lastPosition = root.position;
         lastMove = Time.time;
         Velocity = Vector3.zero;
         if (!All.Contains(this)) All.Add(this);
     }
 
+    public void Lead(int id) { Id = id; Remote = true; }
+
+    /// <summary>How it is in the owner's game.</summary>
+    public void Follow(WildShare.Note note)
+    {
+        if (Dead) return;
+        if (note.health <= 0f)
+        {
+            Health = 0f;
+            diedAt = Time.time;
+            fallFrom = root.rotation;
+            fallSide = Id % 2 == 0 ? 1f : -1f;
+            weakUntil = -1f;
+            Roused = false;
+            if (Time.time - HurtAt < 2f) HuntSounds.Play(HuntSounds.Kind.Down, Centre, .6f);
+            return;
+        }
+        if (note.health < Health) HurtAt = Time.time;
+        // The own hit is still on its way there.
+        if (note.health <= Health || Time.time - struckAt > .7f) Health = note.health;
+        weakUntil = note.weak ? Time.time + 2f : -1f;
+        gaveIn |= note.weak;
+        Roused = note.roused;
+        Cover = note.under ? 0f : 1f;
+    }
+    float struckAt = -100f;
+
     /// <summary>The animal leaves the world (put back in its pool).</summary>
     public void End()
     {
         All.Remove(this);
         if (AimedAt == this) AimedAt = null;
-        bar?.Hide();
+        if (Dead) bar?.Empty(); else bar?.Hide();
         HuntingWeapons.Release(root);
     }
 
@@ -141,13 +209,28 @@ public sealed class Quarry
     public float Hit(float damage, Vector3 from, Vector3 point, bool head)
     {
         if (Dead) return 0f;
+        float raw = damage;
         damage = Mathf.Max(1f, Mathf.Round(damage * (head ? 1.35f : 1f) * Cover));
         Health = Mathf.Max(0f, Health - damage);
         HurtAt = Time.time;
         HurtFrom = from;
+        if (Remote)
+        {
+            struckAt = Time.time;
+            Health = Mathf.Max(1f, Health);
+            CoopSession.Struck(this, raw, point, head);
+            return damage;
+        }
         Noise(root.position, 9f);
-        HitNumbers.Show(point + Vector3.up * .25f, head ? $"Tepat! {damage:0}" : damage.ToString("0"), head);
-        if (Health > 0f) return damage;
+        if (Health > 0f)
+        {
+            if (Kind == WildKind.None || gaveIn || Share > WeakShare) return damage;
+            gaveIn = rise = true;
+            weakUntil = Time.time + WeakSeconds;
+            Roused = false;
+            if (!explained) { explained = true; GameplayInfoPanel.Notify($"{Name} lemah! Dekati untuk merawatnya jadi hewanmu, atau habisi.", 4f); }
+            return damage;
+        }
         diedAt = Time.time;
         fallFrom = root.rotation;
         fallSide = Vector3.Dot(root.right, root.position - from) >= 0f ? -1f : 1f;
@@ -174,14 +257,17 @@ public sealed class Quarry
     static int Today => TimeManager.Instance != null ? TimeManager.Instance.day : 0;
     /// <summary>kind keeps the grids of the different animals apart.</summary>
     public static bool HuntedToday(int kind, long cell) => killedOn.TryGetValue(cell * 7 + kind, out int day) && day == Today;
+    /// <summary>False while one wilderness is put away for another.</summary>
+    public static bool Marking = true;
     public static void MarkHunted(int kind, long cell)
     {
+        if (!Marking) return;
         if (killedOn.Count > 400) killedOn.Clear();
         killedOn[cell * 7 + kind] = Today;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void Reset() { All.Clear(); killedOn.Clear(); AimedAt = null; noiseUntil = 0f; }
+    static void Reset() { explained = false; All.Clear(); killedAtHome.Clear(); killedAway.Clear(); Marking = true; AimedAt = null; noiseUntil = 0f; }
 
     /// <summary>How dangerous a place is, 1..15: every spot has its own animal, another one each day. Weak ones are common,
     /// the strongest rare; the swamp and the night add to it.</summary>
@@ -217,6 +303,7 @@ public sealed class Quarry
         // Lying on its side the body is about a third of its height thick.
         at.y = Mathf.Lerp(at.y, rest + height * Scale * .16f * fall, 1f - Mathf.Exp(-10f * Time.deltaTime));
         root.position = at;
+        if (Remote) return true; // who gets it is decided in the owner's game
         if (collected) return Shrink(diedAt);
         Vector3 to = player.position - at;
         bool near = Mathf.Abs(to.y) < 2.5f && new Vector2(to.x, to.z).magnitude < CollectReach + length * Scale * .3f + (wet ? 2.5f : 0f);
@@ -233,6 +320,12 @@ public sealed class Quarry
 
     bool Collect(Transform player)
     {
+        if (WildShare.Guest(player) is { } guest)
+        {
+            CoopSession.GiveLoot(guest, meat, hide, fang);
+            meat = hide = fang = 0;
+            return true;
+        }
         var bag = player.GetComponent<Inventory>();
         if (bag == null) return false;
         HuntingItems items = HuntingItems.Load();
@@ -262,11 +355,10 @@ public sealed class Quarry
             lastPosition = root.position;
             lastMove = Time.time;
         }
-        bool show = view != null && !Dead && Cover > 0f && (Roused || Time.time - HurtAt < BarSeconds || AimedAt == this);
-        if (!show) { bar?.Hide(); return; }
-        // Not under the animal: it must not turn or scale with it.
-        bar ??= new HeadBar(root.parent, new Color(.88f, .31f, .27f));
-        bar.Show(view, root.position + Vector3.up * (height * Scale + .32f), Share, Level, Name);
+        bool show = view != null && !Dead && !Gone && Cover > 0f && (Roused || Weak || Time.time - HurtAt < BarSeconds || AimedAt == this);
+        if (!show) { if (Dead) bar?.Empty(); else bar?.Hide(); return; }
+        bar ??= new HeadBar(false);
+        bar.Show(view, root.position + Vector3.up * (height * Scale + .2f), Health, MaxHealth, Level, Weak ? weakName ??= Name + " · lemah" : Name, Kind != WildKind.None && !gaveIn ? WeakShare : 0f, Weak);
     }
 
     // ---- Geometry ----
@@ -288,89 +380,5 @@ public sealed class Quarry
         if (t < 0f) { t = 0f; s = Mathf.Clamp01(-c / a); }
         else if (t > 1f) { t = 1f; s = Mathf.Clamp01((b - c) / a); }
         return Vector3.Distance(p1 + d1 * s, p2 + d2 * t);
-    }
-}
-
-/// <summary>Name, level and HP over a head: wild animals (<see cref="Quarry"/>) and the dog that guards the player.</summary>
-public sealed class HeadBar
-{
-    const float BarWidth = .9f;
-    static string LevelColour(int level) => level switch { < 4 => "#BFE8A0", < 7 => "#F4E08A", < 10 => "#FFC06B", < 13 => "#FF8F5E", _ => "#FF6B6B" };
-
-    readonly Transform bar;
-    Transform fill, plaque;
-    TextMeshPro label;
-    int shownLevel = -1;
-    string shownName;
-
-    public void Hide() { if (bar != null && bar.gameObject.activeSelf) bar.gameObject.SetActive(false); }
-
-    /// <summary>level 0 shows only the name.</summary>
-    public void Show(Camera view, Vector3 at, float share, int level, string name)
-    {
-        if (bar == null) return;
-        if (!bar.gameObject.activeSelf) bar.gameObject.SetActive(true);
-        if (shownLevel != level || shownName != name)
-        {
-            shownLevel = level; shownName = name;
-            label.text = level > 0 ? $"<color={LevelColour(level)}>Lv.{level}</color> {name}" : name;
-            plaque.localScale = new Vector3(label.GetPreferredValues(label.text).x + .12f, .22f, 1f);
-        }
-        // About the same size on the screen near and far in the third person view.
-        float size = view.orthographic ? view.orthographicSize / 5f : Mathf.Clamp(Vector3.Distance(view.transform.position, at) / 9f, .35f, 2.2f);
-        bar.SetPositionAndRotation(at, view.transform.rotation);
-        bar.localScale = Vector3.one * size;
-        fill.localScale = new Vector3(BarWidth * share, .07f, 1f);
-        fill.localPosition = new Vector3(-BarWidth * .5f * (1f - share), 0f, -.01f);
-    }
-
-    static Sprite white;
-    static Material above;
-    // Tall grass must not hide the bar.
-    static Material Above()
-    {
-        if (above != null) return above;
-        above = new Material(Shader.Find("UI/Default")) { renderQueue = 3900 };
-        above.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
-        return above;
-    }
-    public HeadBar(Transform parent, Color colour)
-    {
-        if (white == null)
-        {
-            var texture = Texture2D.whiteTexture;
-            white = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), texture.width);
-        }
-        bar = new GameObject("HP").transform;
-        bar.SetParent(parent, false);
-        Transform Plate(string name, Color colour, Vector3 scale, int order)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(bar, false);
-            go.transform.localScale = scale;
-            var plate = go.AddComponent<SpriteRenderer>();
-            plate.sprite = white; plate.color = colour; plate.sortingOrder = order; plate.sharedMaterial = Above();
-            return go.transform;
-        }
-        Plate("Back", new Color(.13f, .1f, .09f, .82f), new Vector3(BarWidth + .05f, .12f, 1f), 40);
-        fill = Plate("Fill", colour, new Vector3(BarWidth, .07f, 1f), 41);
-        var text = new GameObject("Name");
-        text.transform.SetParent(bar, false);
-        text.transform.localPosition = new Vector3(0f, .19f, 0f);
-        plaque = Plate("Name Back", new Color(.13f, .1f, .09f, .62f), Vector3.one, 40);
-        plaque.localPosition = new Vector3(0f, .19f, .01f);
-        label = text.AddComponent<TextMeshPro>();
-        label.fontSize = 1.7f;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = Color.white;
-        label.font = ConnectStyle.Sans;
-        label.fontStyle = FontStyles.Bold;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.sortingOrder = 42;
-        label.fontMaterial.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
-        // After its plaque, whatever the two are sorted by.
-        label.fontMaterial.renderQueue = 3950;
-        label.GetComponent<MeshRenderer>().sortingOrder = 42;
-        label.rectTransform.sizeDelta = new Vector2(3f, .3f);
     }
 }

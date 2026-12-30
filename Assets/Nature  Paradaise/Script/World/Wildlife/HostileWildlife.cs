@@ -18,7 +18,7 @@ using UnityEngine.SceneManagement;
 /// player on land. A dog that guards the player (PersonalAnimal.Guard.cs) can draw them away.
 /// They can be hunted (<see cref="Quarry"/>). The animals are rigged at runtime by <see cref="ProceduralRig"/>.
 /// </summary>
-public sealed class HostileWildlife : MonoBehaviour
+public sealed partial class HostileWildlife : MonoBehaviour
 {
     const float Cell = 22f, ShowRadius = 70f, HideRadius = 88f;
     const int MaxBoars = 4, MaxCrocodiles = 6;
@@ -43,6 +43,9 @@ public sealed class HostileWildlife : MonoBehaviour
         public Quarry quarry;
         public float diveUntil, seenHurt, chaseUntil;
         public int charges;
+        // Shown for the owner's game (HostileWildlife.Share.cs).
+        public Vector3 told;
+        public float toldHeading, pace;
         public float Skill => Quarry.SkillOf(quarry.Level);
         public bool JustHurt { get { if (quarry.HurtAt <= seenHurt) return false; seenHurt = quarry.HurtAt; return true; } }
         public bool Provoked => Time.time - quarry.HurtAt < 12f;
@@ -57,10 +60,14 @@ public sealed class HostileWildlife : MonoBehaviour
     readonly Stack<Animal>[] pools = { new(), new() };
     readonly Collider[] overlap = new Collider[6];
     WetlandCatalog catalog;
-    Transform player;
-    PlayerStatusSystem status;
+    // self: the player of this game. player: whoever the animal being moved has to do with, which can be a guest.
+    Transform self, player;
+    PlayerStatusSystem ownStatus;
     CharacterController playerBody;
-    PlayerController walker;
+    PlayerController ownWalker;
+    PlayerStatusSystem status => player == self ? ownStatus : null;
+    PlayerController walker => player == self ? ownWalker : null;
+    int world;
     Camera view;
     Vector3 knockback;
     float knockbackUntil, nextScan;
@@ -76,7 +83,7 @@ public sealed class HostileWildlife : MonoBehaviour
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ClearAll(); player = null; }
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ClearAll(); self = player = null; }
 
     void ClearAll()
     {
@@ -84,34 +91,39 @@ public sealed class HostileWildlife : MonoBehaviour
         animals.Clear();
         occupied.Clear();
         examined.Clear();
+        shown.Clear();
     }
 
     void Update()
     {
         if (catalog == null && (catalog = WetlandCatalog.Load()) == null) return;
-        if (player == null)
+        if (self == null)
         {
             var controller = FindFirstObjectByType<PlayerController>();
             if (controller == null) return;
-            player = controller.transform;
-            walker = controller;
-            status = controller.GetComponent<PlayerStatusSystem>();
+            self = player = controller.transform;
+            ownWalker = controller;
+            ownStatus = controller.GetComponent<PlayerStatusSystem>();
             playerBody = controller.GetComponent<CharacterController>();
         }
         bool inside = SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
-        if (inside) { if (animals.Count > 0) ClearAll(); return; }
         if (view == null) view = Camera.main;
+        if (world != WildShare.World) { Quarry.Marking = world == 0 && WildShare.World == 1; ClearAll(); Quarry.Marking = true; world = WildShare.World; }
+        if (WildShare.Following) { player = self; ShowOwners(Time.time, Time.deltaTime); ApplyKnockback(Time.deltaTime); return; }
+        var people = WildShare.Gather(self, inside);
+        if (people.Count == 0) { if (animals.Count > 0) ClearAll(); return; }
 
         if (Time.time >= nextScan)
         {
             nextScan = Time.time + 1f;
             Despawn();
-            Spawn();
+            foreach (Transform one in people) Spawn(one.position);
         }
         float now = Time.time, dt = Time.deltaTime;
         for (int i = animals.Count - 1; i >= 0; i--)
         {
             Animal a = animals[i];
+            player = WildShare.Nearest(a.position, player);
             if (a.quarry.Dead)
             {
                 if (a.mark.gameObject.activeSelf) a.mark.gameObject.SetActive(false);
@@ -121,6 +133,15 @@ public sealed class HostileWildlife : MonoBehaviour
                 animals.RemoveAt(i);
                 continue;
             }
+            if (a.quarry.Gone)
+            {
+                occupied.Remove(a.cell);
+                Give(a);
+                animals.RemoveAt(i);
+                continue;
+            }
+            if (a.quarry.Weak) { LieDown(a, now, dt); UpdateMark(a, now); continue; }
+            if (a.quarry.Rose()) { a.cooldownUntil = now + 14f; Enter(a, a.species == Species.Boar ? State.Flee : State.Return, now); }
             if (a.species == Species.Boar) UpdateBoar(a, now, dt);
             else UpdateCrocodile(a, now, dt);
             a.quarry.Roused = a.state is State.Alert or State.Attack or State.Recover or State.Chase;
@@ -131,13 +152,12 @@ public sealed class HostileWildlife : MonoBehaviour
 
     // ---- Spawning ----
 
-    void Spawn()
+    void Spawn(Vector3 centre)
     {
-        Vector3 centre = player.position;
         int cx = Mathf.FloorToInt(centre.x / Cell), cz = Mathf.FloorToInt(centre.z / Cell);
         int reach = Mathf.CeilToInt(ShowRadius / Cell);
         int boars = 0, crocs = 0;
-        foreach (Animal a in animals) if (a.species == Species.Boar) boars++; else crocs++;
+        foreach (Animal a in animals) if (Flat(a.position - centre) > HideRadius) continue; else if (a.species == Species.Boar) boars++; else crocs++;
         if (boars >= MaxBoars && crocs >= MaxCrocodiles) return;
         for (int x = cx - reach; x <= cx + reach; x++)
             for (int z = cz - reach; z <= cz + reach; z++)
@@ -147,7 +167,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 Vector3 cellCentre = new((x + .5f) * Cell, 0f, (z + .5f) * Cell);
                 float d = Flat(cellCentre - centre);
                 // Never pop in right next to the player.
-                if (d > ShowRadius || d < 26f) continue;
+                if (d > ShowRadius || WildShare.NearestDistance(cellCentre) < 26f) continue;
                 // Remember the cell only when no cap could have hidden an animal there.
                 if (boars < MaxBoars && crocs < MaxCrocodiles) examined.Add(key);
                 uint h = Hash(x, z);
@@ -195,12 +215,11 @@ public sealed class HostileWildlife : MonoBehaviour
 
     void Despawn()
     {
-        Vector3 at = player.position;
-        examined.RemoveWhere(k => Flat(new Vector3(((int)(k >> 32) + .5f) * Cell, 0f, ((int)k + .5f) * Cell) - at) > HideRadius);
+        examined.RemoveWhere(k => WildShare.NearestDistance(new Vector3(((int)(k >> 32) + .5f) * Cell, 0f, ((int)k + .5f) * Cell)) > HideRadius);
         for (int i = animals.Count - 1; i >= 0; i--)
         {
             Animal a = animals[i];
-            if (Flat(a.position - player.position) <= HideRadius) continue;
+            if (WildShare.NearestDistance(a.position) <= HideRadius) continue;
             occupied.Remove(a.cell);
             Give(a);
             animals.RemoveAt(i);
@@ -277,7 +296,7 @@ public sealed class HostileWildlife : MonoBehaviour
     {
         int hits = Physics.OverlapSphereNonAlloc(at + Vector3.up * .7f, .8f, overlap, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < hits; i++)
-            if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(player)) return true;
+            if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(self)) return true;
         return false;
     }
 
@@ -295,21 +314,25 @@ public sealed class HostileWildlife : MonoBehaviour
         a.nextThink = Time.time + Random.Range(1f, 4f);
         a.cooldownUntil = 0f;
         a.basker = false;
-        a.root.localScale = Vector3.one * a.scale;
         a.root.gameObject.SetActive(true);
         a.mark.gameObject.SetActive(false);
         a.diveUntil = 0f;
         a.seenHurt = -100f;
         a.charges = 0;
         a.chaseUntil = 0f;
-        float length = a.rig != null ? a.rig.Length : 1.4f, height = a.rig != null ? a.rig.Height : .8f;
         int level = debugLevel > 0 ? debugLevel : Quarry.LevelAt(at, Unit(h, 20));
         a.scale *= Quarry.SizeOf(level);
         a.root.localScale = Vector3.one * a.scale;
-        if (species == Species.Boar) a.quarry.Begin("Babi Hutan", level, 42f, length, height, 2, 1, 1);
-        else a.quarry.Begin("Buaya", level, 44f, length, height, 1, 2, 1);
+        Begin(a, level);
         Place(a);
         return a;
+    }
+
+    static void Begin(Animal a, int level)
+    {
+        float length = a.rig != null ? a.rig.Length : 1.4f, height = a.rig != null ? a.rig.Height : .8f;
+        if (a.species == Species.Boar) a.quarry.Begin("Babi Hutan", level, 42f, length, height, 2, 1, 1, WildKind.Boar);
+        else a.quarry.Begin("Buaya", level, 44f, length, height, 1, 2, 1, WildKind.Crocodile);
     }
 
     Animal Create(Species species)
@@ -345,10 +368,25 @@ public sealed class HostileWildlife : MonoBehaviour
     void Give(Animal a)
     {
         if (a.root == null) return;
-        if (a.quarry.Dead) Quarry.MarkHunted(0, a.cell);
+        if (a.quarry.Dead || a.quarry.Gone) Quarry.MarkHunted(0, a.cell);
         a.quarry.End();
         a.root.gameObject.SetActive(false);
         pools[(int)a.species].Push(a);
+    }
+
+    // No strength left: down where it is, breathing hard, until the player decides or it gets up again.
+    void LieDown(Animal a, float now, float dt)
+    {
+        bool boar = a.species == Species.Boar;
+        State still = boar ? State.Idle : a.basker ? State.Bask : State.Return;
+        if (a.state != still) Enter(a, still, now);
+        a.stateSince = now;
+        a.seenHurt = a.quarry.HurtAt;
+        a.quarry.Roused = false;
+        a.quarry.Cover = 1f;
+        if (a.rig != null) { a.rig.Paw = 0f; a.rig.Kneel = 1f; }
+        a.rig?.Pose(a.gait, 0f, boar ? 24f + Mathf.Sin(now * 3.4f) * 4f : 0f, 0f, boar ? 0f : .12f + Mathf.Sin(now * 2.6f) * .06f, Mathf.Sin(now * .8f + a.seed) * .15f, now * .9f + a.seed);
+        if (boar) Place(a); else Float(a, 0f);
     }
 
     // ---- Wild boar ----
@@ -375,7 +413,7 @@ public sealed class HostileWildlife : MonoBehaviour
         float stride = 0f, headPitch = 0f;
         float t = now - a.stateSince;
 
-        if (a.rig != null) a.rig.Paw = 0f;
+        if (a.rig != null) a.rig.Paw = a.rig.Kneel = 0f;
         switch (a.state)
         {
             case State.Idle:
@@ -444,7 +482,7 @@ public sealed class HostileWildlife : MonoBehaviour
                 {
                     a.hitDone = true;
                     float blow = BoarDamage * (.8f + 1.4f * skill);
-                    if (dog) PersonalAnimal.Guardian.TakeBite(blow, a.position);
+                    if (dog) a.quarry.Decoy.TakeBite(blow, a.position);
                     else Hurt(blow, BoarHorseLove, a.attackDirection, "Diseruduk babi hutan!", "diseruduk babi hutan");
                 }
                 if (!moved || a.hitDone || t > (distance > 12f ? 2.6f : 1.45f)) Enter(a, State.Recover, now);
@@ -597,7 +635,7 @@ public sealed class HostileWildlife : MonoBehaviour
                     if (available && Flat(prey - (a.position + Forward(a) * (1.4f * a.scale))) < (dog ? 1.5f : HitReach(1.5f)))
                     {
                         float bite = CrocodileDamage * (.7f + .9f * skill);
-                        if (dog) PersonalAnimal.Guardian.TakeBite(bite, a.position);
+                        if (dog) a.quarry.Decoy.TakeBite(bite, a.position);
                         else Hurt(bite, CrocodileHorseLove, a.attackDirection, "Digigit buaya!", "diterkam buaya");
                     }
                 }
@@ -626,6 +664,11 @@ public sealed class HostileWildlife : MonoBehaviour
         a.gait += dt * (1.5f + stride * 10f);
         a.rig?.Pose(a.gait, stride * .6f, -jaw * 6f, 0f, jaw, tail, now * .3f + a.seed);
 
+        Float(a, sink);
+    }
+
+    void Float(Animal a, float sink)
+    {
         // In the water it floats at the surface (sunk to hide); on the bank it walks on the ground.
         float ground = FishingWaterSurface.GroundHeight(a.position);
         bool inWater = FishingWaterSurface.TrySample(a.position, out float surface, out _);
@@ -675,7 +718,7 @@ public sealed class HostileWildlife : MonoBehaviour
             Vector3 probe = next + delta.normalized * .6f * a.scale + Vector3.up * .5f;
             int hits = Physics.OverlapSphereNonAlloc(probe, .35f, overlap, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < hits; i++)
-                if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(player)) return false;
+                if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(self)) return false;
         }
         // Only the big ones leave their water, and not far; the way home is always open.
         else if (Flat(next - a.home) > (a.quarry.Level >= 8 ? Mathf.Lerp(8f, 15f, a.Skill) : 5.5f) && Flat(next - a.home) > Flat(a.position - a.home)) return false;
@@ -723,6 +766,7 @@ public sealed class HostileWildlife : MonoBehaviour
     bool PlayerAvailable()
     {
         if (player == null || !player.gameObject.activeInHierarchy) return false;
+        if (WildShare.Guest(player) is { } guest) return guest.Awake;
         if (status != null && status.IsFainted) return false;
         // Riding locks the player's own movement, but a rider is still a target: the horse takes the hit.
         if (Mount() != null) return true;
@@ -731,21 +775,24 @@ public sealed class HostileWildlife : MonoBehaviour
     }
 
     // A horse is a bigger target than a person on foot.
-    static float HitReach(float onFoot) => Mount() != null ? onFoot + .7f : onFoot;
+    float HitReach(float onFoot) => (WildShare.Guest(player) is { } guest ? guest.Riding : Mount() != null) ? onFoot + .7f : onFoot;
 
     /// <summary>
     /// Lets other animals (the python in <see cref="AmbientWildlife"/>) hurt the player the same way: HP and a knock back,
     /// or the horse's love when riding. False when the player cannot be hit right now (fainted, in a cutscene).
     /// </summary>
-    public static bool HurtPlayer(float amount, int horseLove, Vector3 direction, string message, string horseVerb)
+    public static bool HurtPlayer(float amount, int horseLove, Vector3 direction, string message, string horseVerb, Transform who = null)
     {
-        if (instance == null || instance.player == null || !instance.PlayerAvailable()) return false;
+        if (instance == null || instance.self == null) return false;
+        instance.player = who != null ? who : instance.self;
+        if (!instance.PlayerAvailable()) return false;
         instance.Hurt(amount, horseLove, direction, message, horseVerb);
         return true;
     }
 
     void Hurt(float amount, int horseLove, Vector3 direction, string message, string horseVerb)
     {
+        if (WildShare.Guest(player) is { } guest) { CoopSession.Bite(guest, amount, horseLove, direction, message, horseVerb); return; }
         PersonalAnimal horse = Mount();
         if (horse != null)
         {
@@ -765,14 +812,14 @@ public sealed class HostileWildlife : MonoBehaviour
     /// <summary>Test helper: counts of hidden, basking and other crocodiles, and the nearest one.</summary>
     public static string DebugCrocodiles()
     {
-        if (instance == null || instance.player == null) return "tidak aktif";
+        if (instance == null || instance.self == null) return "tidak aktif";
         int hidden = 0, bask = 0, other = 0;
         float nearest = float.MaxValue;
         foreach (Animal a in instance.animals)
         {
             if (a.species != Species.Crocodile) continue;
             if (a.state == State.Hidden) hidden++; else if (a.state == State.Bask) bask++; else other++;
-            nearest = Mathf.Min(nearest, Flat(a.position - instance.player.position));
+            nearest = Mathf.Min(nearest, Flat(a.position - instance.self.position));
         }
         return $"buaya: {hidden} sembunyi di air, {bask} berjemur di darat, {other} lain; terdekat {(nearest < float.MaxValue ? nearest.ToString("0") + " m" : "-")}";
     }
@@ -809,7 +856,7 @@ public sealed class HostileWildlife : MonoBehaviour
     /// <summary>Test helper: puts a boar (on land) or a crocodile (in water) right here, ignoring the usual rules. level 0 = as it comes.</summary>
     public static bool DebugSpawn(bool boar, Vector3 at, float facing, int level = 0)
     {
-        if (instance == null || instance.catalog == null || instance.player == null) return false;
+        if (instance == null || instance.catalog == null || instance.self == null) return false;
         Species species = boar ? Species.Boar : Species.Crocodile;
         float surface = 0f;
         if (!boar && !FishingWaterSurface.TrySample(at, out surface, out _)) return false;
@@ -829,7 +876,7 @@ public sealed class HostileWildlife : MonoBehaviour
         if (instance == null) return "tidak aktif";
         var lines = new System.Text.StringBuilder();
         foreach (Animal a in instance.animals)
-            lines.Append($"{a.species} Lv.{a.quarry.Level} HP {a.quarry.Health:0}/{a.quarry.MaxHealth:0} {a.state} jarak {Flat(a.position - instance.player.position):0.0} m, tanda ! {(a.mark.gameObject.activeSelf ? "tampil" : "-")}, rig {(a.rig != null ? "ok" : "TIDAK")}; ");
+            lines.Append($"{a.species} Lv.{a.quarry.Level} HP {a.quarry.Health:0}/{a.quarry.MaxHealth:0} {a.state} jarak {Flat(a.position - instance.self.position):0.0} m, tanda ! {(a.mark.gameObject.activeSelf ? "tampil" : "-")}, rig {(a.rig != null ? "ok" : "TIDAK")}; ");
         return lines.Length > 0 ? lines.ToString() : "tidak ada hewan";
     }
 

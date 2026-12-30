@@ -189,6 +189,24 @@ Semua error memakai format problem details dengan field `code` (untuk logika cli
 | * | `/api/auth/login/2fa`, `/api/auth/reauth`, `/api/account/2fa/...`, `/api/admin-setup` | lihat keamanan pengurus | login 2 langkah, konfirmasi ulang, pasang/lepas 2 langkah, setup Pemilik |
 | * | `/api/admin/...` | Admin/Pemilik | `dashboard`, `team`, `audit`, `audit/actions`, `accounts/{id}/reset-2fa` (Pemilik),  `releases`, `portal-settings`, `accounts/{id}/role`, `forum/categories`, `stats`, `settings`, `catalog`, `catalog/{id}/details`, `catalog/{id}/icon` (PUT/DELETE), `catalog/import`, `accounts`, `accounts/{id}/ban`, `accounts/{id}/adjust`, `flags`, `flags/{id}/resolve`, `ledger`, `treasury/spend` |
 
+## Berkunjung (coop)
+
+- **Teman** (saling mengikuti): mengetuk dulu, masuk kalau pemilik menekan Izinkan. Pemilik harus sedang di dalam game.
+- **Satu grup**: langsung masuk tanpa izin, juga saat pemilik offline. Karena siapa pun bisa menambahkan orang ke grup, kebun seseorang baru terbuka untuk grup itu kalau ia pembuat grupnya, mengikuti pembuatnya atau tamunya, atau pernah menulis di sana.
+- **Tamu tidak bisa berkebun.** Tamu boleh menyiram, mengelus hewan, memberi hadiah, berburu, dan memancing. Maksimal 3 tamu.
+
+| Alamat | Guna |
+|---|---|
+| `GET /api/coop/doors` | Siapa yang bisa kamu kunjungi sekarang |
+| `GET /api/coop/host` (WebSocket) | Dibuka otomatis selama pemain ada di game |
+| `POST /api/coop/knock/{username}` | Mengetuk: `in`, `away`, atau `waiting` (tanya lagi) |
+| `GET /api/coop/visit/{username}` (WebSocket) | Masuk setelah diizinkan |
+| `PUT /api/coop/world`, `GET /api/coop/world/{hostId}` | Pemilik mengirim keadaan kebun, tamu di dalam mengambilnya |
+| `GET` / `POST /api/coop/away/{username}` | Kebun terakhir pemilik yang offline (tanpa uang, tas, peti, surat) / menitipkan bantuan |
+| `GET` / `POST /api/coop/helped` | Pemilik mengambil titipan itu / menandai sudah diterima |
+
+Titipan disimpan di tabel `FarmHelp` (migrasi `FarmHelp`) dan dijalankan oleh game pemilik saat ia kembali; server tidak pernah mengubah save siapa pun. Pesan langsung berbentuk `penerima|jenis|isi`; server mengganti penerima dengan pengirim yang sebenarnya. Kebun yang sedang tersambung hanya ada di memori, jadi jalankan satu proses server saja.
+
 ## Aturan keamanan
 
 - Password di-hash dengan PBKDF2 (ASP.NET Identity). Refresh token hanya disimpan dalam bentuk hash SHA-256.

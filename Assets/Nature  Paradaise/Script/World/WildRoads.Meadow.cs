@@ -121,6 +121,7 @@ public sealed partial class WildRoads
                 int at = (z + z0) * w + x + x0;
                 if (cover.grass[at] == 0) continue;
                 float px = o.x + (x + x0 + .5f) * cell.x, pz = o.z + (z + z0 + .5f) * cell.y;
+                if (HighFalls.InPool(px, pz) || HighFalls.OnFootpath(px, pz)) continue;
                 for (int n = 0; n < pattern.Length; n++) pattern[n] = Mathf.PerlinNoise(px / cover.patterns[n] + 71.3f * n + 200f, pz / cover.patterns[n] + 37.9f * n + 200f);
                 for (int k = 0; k < kinds; k++)
                 {

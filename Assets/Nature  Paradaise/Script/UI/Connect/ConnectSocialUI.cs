@@ -25,6 +25,8 @@ public sealed class ConnectSocialUI : MonoBehaviour
     [Serializable] sealed class PlayerBrief { public string id, username, role; public int avatar; }
     [Serializable] sealed class FriendDto { public PlayerBrief player; public bool online, followedByMe, followsMe; public string where, lastSeenUtc; }
     [Serializable] sealed class FriendsDto { public FriendDto[] following, followers; }
+    [Serializable] sealed class DoorDto { public PlayerBrief owner; public bool online, free, friend; }
+    [Serializable] sealed class DoorsDto { public DoorDto[] doors; }
     [Serializable] sealed class SearchDto { public PlayerBrief[] players; }
     [Serializable] sealed class ConversationDto { public PlayerBrief @with; public string lastMessage, lastMessageAtUtc; public bool lastMine; public int unread; }
     [Serializable] sealed class ConversationList { public ConversationDto[] items; }
@@ -65,6 +67,7 @@ public sealed class ConnectSocialUI : MonoBehaviour
 
     // Teman
     FriendsDto friends;
+    DoorDto[] doors = Array.Empty<DoorDto>();
     bool requestsTab;
     PlayerBrief[] searchResults;
     string friendQuery = "";
@@ -99,10 +102,12 @@ public sealed class ConnectSocialUI : MonoBehaviour
         ConnectDock.OpenSocial = p => { Open(p); return true; };
         ConnectDock.SocialPage = () => page;
         ConnectDock.CloseSocial = Close;
+        CoopSession.Changed += CoopChanged;
     }
 
     void OnDestroy()
     {
+        CoopSession.Changed -= CoopChanged;
         if (instance == this) instance = null;
         ReleaseWorld();
     }
@@ -178,6 +183,9 @@ public sealed class ConnectSocialUI : MonoBehaviour
                 if (!Still(requested)) return;
                 if (r.Ok) friends = JsonUtility.FromJson<FriendsDto>(r.body);
                 else Toast(r.Message);
+                var open = await OnlineSession.Send("GET", "/api/coop/doors");
+                if (!Still(requested)) return;
+                doors = open.Ok ? JsonUtility.FromJson<DoorsDto>(open.body).doors ?? Array.Empty<DoorDto>() : Array.Empty<DoorDto>();
                 break;
             }
             case ConnectDock.Page.Chat:
@@ -486,6 +494,16 @@ public sealed class ConnectSocialUI : MonoBehaviour
 
     // ---------- Teman ----------
 
+    void CoopChanged() { if (page == ConnectDock.Page.Teman && transientLayers.Count == 0 && !AnyInputFocused()) Rebuild(); }
+
+    async void VisitFarm(string username)
+    {
+        if (preview) return;
+        Close();
+        string problem = await CoopSession.Visit(username);
+        if (problem != null) GameplayInfoPanel.Notify(problem, 5f);
+    }
+
     void BuildFriends()
     {
         const float w = 495, h = 600;
@@ -530,10 +548,22 @@ public sealed class ConnectSocialUI : MonoBehaviour
 
         var content = ConnectStyle.Scroll("List", p, 22, 218, w - 36, h - 236, out _);
         float top = 0;
-        var rows = (requestsTab ? requests : following2).OrderByDescending(f => f.online).ThenBy(f => f.player.username).ToArray();
+        bool canVisit = !CoopSession.IsGuest && !CoopSession.Working && CoopSession.WaitingFor == null;
+        void VisitButton(RectTransform row, string owner, float right) =>
+            ConnectStyle.Button("Visit", row, w - 52 - right, 18, 106, 40, "Kunjungi", ConnectStyle.Tone.Primary, fontSize: 17, radius: 12).button.onClick.AddListener(() => VisitFarm(owner));
+        if (!requestsTab)
+            foreach (var guest in CoopSession.IsHost ? CoopSession.Peers : Array.Empty<CoopSession.Peer>())
+            {
+                var here = guest;
+                var row = Row(content, top, w - 52, guest.avatar, guest.name, "Sedang di kebunmu", false, ConnectStyle.Online);
+                ConnectStyle.Button("Send Home", row, w - 52 - 144, 18, 132, 40, "Minta pulang", ConnectStyle.Tone.Plain, fontSize: 16, radius: 12).button.onClick.AddListener(() => CoopSession.SendHome(here));
+                top += 84;
+            }
+        var rows = (requestsTab ? requests : following2.Where(f => !CoopSession.IsHost || !CoopSession.Peers.Any(g => g.name == f.player.username))).OrderByDescending(f => f.online).ThenBy(f => f.player.username).ToArray();
         foreach (var f in rows)
         {
             var captured = f;
+            bool visit = !requestsTab && canVisit && doors.Any(d => d.owner.username == f.player.username);
             string status = f.online ? (string.IsNullOrEmpty(f.where) ? "Online" : "Online · " + f.where) : LastSeen(f.lastSeenUtc);
             var row = Row(content, top, w - 52, f.player.avatar, f.player.username, status, true, f.online ? ConnectStyle.Online : ConnectStyle.Offline);
             row.GetComponent<Button>().onClick.AddListener(() => Open(ConnectDock.Page.Profil, captured.player.username));
@@ -544,15 +574,27 @@ public sealed class ConnectSocialUI : MonoBehaviour
             }
             else
             {
+                if (visit) VisitButton(row, captured.player.username, 166);
+                else
+                {
                 var chat = ConnectStyle.Button("Chat", row, w - 52 - 104, 16, 44, 44, null, ConnectStyle.Tone.Ghost, "dock_chat", MainMenuIcon.Kind.Chat, iconSize: 28, radius: 22);
                 chat.button.onClick.AddListener(() => Open(ConnectDock.Page.Chat, captured.player.username));
+                }
                 var more = ConnectStyle.Button("More", row, w - 52 - 56, 16, 44, 44, null, ConnectStyle.Tone.Ghost, "ic_titik_tiga", MainMenuIcon.Kind.Info, iconSize: 26, radius: 22);
                 var rowRect = row;
                 more.button.onClick.AddListener(() => FriendMenu(captured, rowRect));
             }
             top += 84;
         }
-        if (rows.Length == 0)
+        // Members of my groups who are not friends: their farm is open to me too.
+        if (!requestsTab)
+            foreach (var mate in doors.Where(d => d.free && !following2.Any(f => f.player.username == d.owner.username)))
+            {
+                var row = Row(content, top, w - 52, mate.owner.avatar, mate.owner.username, mate.online ? "Satu grup · Online" : "Satu grup", false, mate.online ? ConnectStyle.Online : ConnectStyle.Offline);
+                if (canVisit) VisitButton(row, mate.owner.username, 118);
+                top += 84;
+            }
+        if (rows.Length == 0 && top == 0)
             Empty(content, requestsTab ? "Belum ada permintaan pertemanan." : "Belum ada teman. Cari nama pemain lalu tekan Tambah Teman.", w - 52);
         Fit(content, top);
     }

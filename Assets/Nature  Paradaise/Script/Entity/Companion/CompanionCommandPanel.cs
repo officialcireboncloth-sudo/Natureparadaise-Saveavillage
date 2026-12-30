@@ -24,7 +24,11 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     GameObject canvasObject, oldSelection;
     RectTransform safe, panel, heartFill, healthFill;
     TMP_Text title, status, affection, health, treatLabel, footer, closeGuide;
-    ConnectStyle.ButtonParts treat;
+    ConnectStyle.ButtonParts treat, release;
+    TMP_Text releaseLabel;
+    bool releaseAsked;
+    Image foodArt;
+    ItemSO foodShown;
     Image statusDot;
     Button mountButton;
     readonly List<Button> commands = new();
@@ -72,9 +76,9 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         safe = ConnectStyle.Stretch("SafeArea", canvasObject.transform); safe.gameObject.AddComponent<SafeAreaFitter>();
 
         bool horse = companion.Species == CompanionSpecies.Horse;
-        bool guard = companion.CanGuard;
+        bool guard = companion.CanGuard, wild = companion.IsWildPet;
         float rowsTop = guard ? 226f : 170f;
-        float rowsEnd = rowsTop + 3 * (RowH + RowGap) + (horse || guard ? RowH + RowGap : 0);
+        float rowsEnd = rowsTop + 3 * (RowH + RowGap) + (horse || guard ? RowH + RowGap : 0) + (wild ? RowH + RowGap : 0);
         float height = rowsEnd + 74f;
 
         panel = GameplayHUDStyle.Rect("Companion Panel", safe, new Vector2(0, .5f), new Vector2(0, .5f));
@@ -89,7 +93,13 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         var tile = ConnectStyle.Px("Species Tile", panel, Pad, Pad, 56, 56);
         ConnectStyle.Fill(tile, ConnectStyle.Sage, 16);
         Sprite speciesArt = horse ? theme.horseIcon : companion.Species == CompanionSpecies.Cat ? theme.catIcon : theme.dogIcon;
-        Icon(tile, speciesArt, horse ? MainMenuIcon.Kind.Horse : companion.Species == CompanionSpecies.Cat ? MainMenuIcon.Kind.Cat : MainMenuIcon.Kind.Dog,
+        Sprite portrait = wild ? PetIcons.Head(companion.Wild.Kind) : null;
+        if (portrait != null)
+        {
+            var picture = ConnectStyle.Stretch("Portrait", tile, 4).gameObject.AddComponent<Image>();
+            picture.sprite = portrait; picture.preserveAspect = true; picture.raycastTarget = false;
+        }
+        else Icon(tile, speciesArt, horse ? MainMenuIcon.Kind.Horse : companion.Species == CompanionSpecies.Cat ? MainMenuIcon.Kind.Cat : MainMenuIcon.Kind.Dog,
             ConnectStyle.GreenDeep, 10, 10, 36);
         title = ConnectStyle.Label("Name", panel, "", 25, 90, 20, W - 160, 32, ConnectStyle.Ink, true);
         var dotRect = ConnectStyle.Px("Status Dot", panel, 91, 60, 9, 9);
@@ -112,21 +122,31 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         if (guard)
         {
             // The dog's own HP: it protects the player and has to be looked after.
-            ConnectStyle.Label("Health Label", panel, "Kesehatan", 17, Pad, 160, 190, 30, ConnectStyle.Ink, true);
+            Icon(panel, PetIcons.Get(PetIcons.Health), MainMenuIcon.Kind.Drop, ConnectStyle.Red, Pad, 166, 20);
+            ConnectStyle.Label("Health Label", panel, "Kesehatan", 17, Pad + 28, 160, 190, 30, ConnectStyle.Ink, true);
             health = ConnectStyle.Label("Health Value", panel, "", 15, W - Pad - 160, 160, 160, 30, ConnectStyle.Muted, align: TextAlignmentOptions.MidlineRight);
             var healthTrack = ConnectStyle.Px("Health Track", panel, Pad, 198, W - 2 * Pad, 10);
             ConnectStyle.Fill(healthTrack, ConnectStyle.Sunk, 5);
             healthFill = GameplayHUDStyle.Rect("Health Fill", healthTrack, Vector2.zero, Vector2.one);
             ConnectStyle.Fill(healthFill, ConnectStyle.Green, 5);
             treat = ConnectStyle.Button("Treat", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 14);
-            Icon(treat.rect, null, MainMenuIcon.Kind.Heart, Color.white, 16, 12, 28);
-            treatLabel = ConnectStyle.Label("Treat Label", treat.rect, "", 18, 58, 0, W - 110, RowH, Color.white, true);
+            if (wild) { foodArt = ConnectStyle.ItemArt(treat.rect, null, 12, 8, 36); Sprite bowl = PetIcons.Get(PetIcons.Food); foodArt.sprite = bowl; foodArt.color = bowl != null ? Color.white : Color.clear; }
+            else Icon(treat.rect, null, MainMenuIcon.Kind.Heart, Color.white, 16, 12, 28);
+            treatLabel = ConnectStyle.Label("Treat Label", treat.rect, "", wild ? 16 : 18, 58, 0, W - 110, RowH, Color.white, true);
             treat.button.onClick.AddListener(Treat);
         }
+        if (wild)
+        {
+            release = ConnectStyle.Button("Release", panel, Pad, rowsTop + 4 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Plain, radius: 14);
+            Icon(release.rect, PetIcons.Get(PetIcons.Free), MainMenuIcon.Kind.Leaf, ConnectStyle.IconInk, 16, 12, 28);
+            releaseLabel = ConnectStyle.Label("Release Label", release.rect, "Lepaskan ke Alam", 18, 58, 0, W - 110, RowH, ConnectStyle.Ink, true);
+            release.button.onClick.AddListener(Release);
+            Selectable(release.button);
+        }
 
-        AddCommand("Follow", "Ikuti Saya", CompanionCommand.Follow, theme.followIcon, MainMenuIcon.Kind.Footsteps, 0, rowsTop);
-        AddCommand("Stay", "Tunggu", CompanionCommand.Stay, theme.stayIcon, MainMenuIcon.Kind.Hand, 1, rowsTop);
-        AddCommand("Home", horse ? "Pulang ke Kandang" : "Pulang ke Rumah", CompanionCommand.GoHome, theme.homeIcon, MainMenuIcon.Kind.Home, 2, rowsTop);
+        AddCommand("Follow", "Ikuti Saya", CompanionCommand.Follow, PetIcons.Get(PetIcons.Follow) ?? theme.followIcon, MainMenuIcon.Kind.Footsteps, 0, rowsTop);
+        AddCommand("Stay", "Tunggu", CompanionCommand.Stay, PetIcons.Get(PetIcons.Stay) ?? theme.stayIcon, MainMenuIcon.Kind.Hand, 1, rowsTop);
+        AddCommand("Home", horse ? "Pulang ke Kandang" : "Pulang ke Rumah", CompanionCommand.GoHome, PetIcons.Get(PetIcons.Home) ?? theme.homeIcon, MainMenuIcon.Kind.Home, 2, rowsTop);
         if (horse)
         {
             var mount = ConnectStyle.Button("Mount", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 14);
@@ -165,7 +185,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
 
     void SetNavigation()
     {
-        var rows = new List<Button>(commands); if (mountButton != null) rows.Add(mountButton); if (treat != null) rows.Add(treat.button);
+        var rows = new List<Button>(commands); if (mountButton != null) rows.Add(mountButton); if (treat != null) rows.Add(treat.button); if (release != null) rows.Add(release.button);
         for (int i = 0; i < rows.Count; i++)
             rows[i].navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = rows[(i + rows.Count - 1) % rows.Count], selectOnDown = rows[(i + 1) % rows.Count] };
     }
@@ -180,8 +200,22 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     void Treat()
     {
         if (!open || companion == null || player == null) return;
-        companion.Treat(player.GetComponent<Inventory>(), out string message);
+        var bag = player.GetComponent<Inventory>();
+        string message;
+        // The tamed ones eat; without food a medicine helps too.
+        if (companion.IsWildPet && (WildPet.FoodIn(bag, companion.Wild.Kind, 1, out _) != null || PersonalAnimal.MedicineIn(bag) == null)) companion.Feed(bag, out message);
+        else companion.Treat(bag, out message);
         footer.text = message;
+    }
+
+    // Asked twice: it does not come back.
+    void Release()
+    {
+        if (!open || companion == null) return;
+        if (!releaseAsked) { releaseAsked = true; releaseLabel.text = "Yakin? Tekan sekali lagi"; releaseLabel.color = ConnectStyle.Red; footer.text = $"{LocalizedName(companion)} akan pergi dan tidak kembali."; return; }
+        var going = companion;
+        Close();
+        going.Release();
     }
 
     void Mount()
@@ -216,9 +250,18 @@ public sealed class CompanionCommandPanel : MonoBehaviour
             healthFill.GetComponent<Graphic>().color = share < .35f ? Coral : share < .7f ? ConnectStyle.Gold : ConnectStyle.Green;
             var medicine = PersonalAnimal.MedicineIn(player.GetComponent<Inventory>());
             treat.button.interactable = share < 1f;
-            treatLabel.text = share >= 1f ? "Sehat, tidak perlu obat" : medicine != null ? $"Obati · {medicine.itemName}" : "Obati · Animal Medicine habis";
+            ItemSO food = companion.IsWildPet ? WildPet.FoodIn(player.GetComponent<Inventory>(), companion.Wild.Kind, 1, out _) : null;
+            if (companion.IsWildPet && (food != null || medicine == null || share >= 1f))
+            {
+                float gives = 0f;
+                if (food != null) WildPet.FoodIn(player.GetComponent<Inventory>(), companion.Wild.Kind, 1, out gives);
+                if (food != foodShown && food != null) { foodShown = food; ConnectStyle.SetItemArt(foodArt, food); }
+                treat.button.interactable = share < 1f && food != null;
+                treatLabel.text = share >= 1f ? "Kenyang dan sehat" : food != null ? $"Beri {food.itemName}  +{gives * 100f:0}%" : $"Butuh {WildPet.Diet(companion.Wild.Kind)}";
+            }
+            else treatLabel.text = share >= 1f ? "Sehat, tidak perlu obat" : medicine != null ? $"Obati · {medicine.itemName}" : "Obati · Animal Medicine habis";
         }
-        status.text = companion.NeedsMedicine ? "Sekarat, perlu obat" : command == CompanionCommand.Follow ? "Mengikuti kamu" : command == CompanionCommand.GoHome ? "Pulang" : "Menunggu";
+        status.text = (companion.IsWildPet ? $"Lv.{companion.WildLevel} · " : "") + (companion.NeedsMedicine ? "Sekarat, perlu obat" : command == CompanionCommand.Follow ? "Mengikuti kamu" : command == CompanionCommand.GoHome ? "Pulang" : "Menunggu");
         statusDot.color = companion.NeedsMedicine ? Coral : command == CompanionCommand.Follow ? ConnectStyle.Online : command == CompanionCommand.GoHome ? ConnectStyle.Gold : ConnectStyle.Offline;
         int points = Mathf.Clamp(companion.HeartPoints, 0, 1000);
         affection.text = $"{points} / 1000";
@@ -229,7 +272,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
             bool selected = command == (i == 0 ? CompanionCommand.Follow : i == 1 ? CompanionCommand.Stay : CompanionCommand.GoHome);
             var parts = commandParts[i];
             ConnectStyle.Paint(parts, selected ? ConnectStyle.Tone.Soft : ConnectStyle.Tone.Plain);
-            parts.icon.color = selected ? ConnectStyle.GreenDeep : ConnectStyle.IconInk;
+            parts.icon.color = Painted(parts.icon) ? Color.white : selected ? ConnectStyle.GreenDeep : ConnectStyle.IconInk;
             indicators[i].SetActive(selected);
         }
         closeGuide.text = Application.isMobilePlatform ? "Tutup" : "Esc · Tutup";
@@ -267,6 +310,9 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     void OnDestroy() { Close(); if (canvasObject != null) Destroy(canvasObject); if (ownsTheme && theme != null) Destroy(theme); if (instance == this) instance = null; }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => instance = null;
 
+    // Painted pictures keep their own colours; only the plain white signs are tinted.
+    static bool Painted(Graphic art) => art is Image image && image.sprite != null && image.sprite.texture != null && image.sprite.texture.name.StartsWith("ic_");
+
     /// <summary>The theme's white artwork tinted to <paramref name="color"/>, or the drawn fallback icon.</summary>
     static Graphic Icon(Transform parent, Sprite sprite, MainMenuIcon.Kind kind, Color color, float x, float y, float size)
     {
@@ -274,6 +320,6 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         Graphic art;
         if (sprite != null) { var image = rect.gameObject.AddComponent<Image>(); image.sprite = sprite; image.preserveAspect = true; art = image; }
         else { rect.gameObject.AddComponent<CanvasRenderer>(); var vector = rect.gameObject.AddComponent<MainMenuIcon>(); vector.kind = kind; art = vector; }
-        art.color = color; art.raycastTarget = false; return art;
+        art.color = Painted(art) ? Color.white : color; art.raycastTarget = false; return art;
     }
 }

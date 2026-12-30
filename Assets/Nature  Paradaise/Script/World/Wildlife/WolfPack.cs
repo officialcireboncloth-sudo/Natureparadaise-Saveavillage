@@ -40,17 +40,20 @@ public sealed partial class WolfPack : MonoBehaviour
         public TextMeshPro mark;
         public PlayableGraph graph;
         public AnimationMixerPlayable mixer;
-        public readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[5];
-        public readonly float[] weights = new float[5];
+        public readonly AnimationClipPlayable[] clips = new AnimationClipPlayable[6];
+        public readonly float[] weights = new float[6];
         public Pack pack;
         public State state;
         public Vector3 position, target, leap;
         public float heading, scale, since, until, speed, seed, lastHurt, nextDodge, dodgeUntil, dodgeSide, hop, pitch, lean, low, turned, slope, stalk;
         public Leg[] legs;
         public Transform neck, head;
-        public readonly double[] time = new double[5];
-        public float[] pace = new float[5];
+        public readonly double[] time = new double[6];
+        public float[] pace = new float[6];
         public bool bitten, leader, backwards;
+        // Shown for the owner's game (WolfPack.Share.cs).
+        public Vector3 told;
+        public float toldHeading;
         public float Skill => Quarry.SkillOf(quarry.Level);
         public bool Furious => quarry.Level >= 8 && quarry.Share < .5f;
     }
@@ -61,9 +64,13 @@ public sealed partial class WolfPack : MonoBehaviour
     readonly Stack<Wolf> pool = new();
     readonly Collider[] overlap = new Collider[6];
     HuntingItems items;
-    Transform player;
-    PlayerController walker;
-    PlayerStatusSystem status;
+    // self: the player of this game. player: whom the pack being moved has to do with, which can be a guest.
+    Transform self, player;
+    PlayerController ownWalker;
+    PlayerStatusSystem ownStatus;
+    PlayerController walker => player == self ? ownWalker : null;
+    PlayerStatusSystem status => player == self ? ownStatus : null;
+    int world;
     Camera view;
     float nextScan, nextHowl;
     bool night;
@@ -83,7 +90,7 @@ public sealed partial class WolfPack : MonoBehaviour
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ClearAll(); player = null; }
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode) { ClearAll(); self = player = null; }
     void OnDestroy()
     {
         foreach (Pack p in packs) foreach (Wolf w in p.wolves) if (w.graph.IsValid()) w.graph.Destroy();
@@ -93,33 +100,37 @@ public sealed partial class WolfPack : MonoBehaviour
     void ClearAll()
     {
         foreach (Pack p in packs) foreach (Wolf w in p.wolves) Give(w);
-        packs.Clear(); occupied.Clear(); examined.Clear();
+        packs.Clear(); occupied.Clear(); examined.Clear(); shown.Clear();
     }
 
     void Update()
     {
         if (items == null && (items = HuntingItems.Load()) == null || items.wolf == null) return;
-        if (player == null)
+        if (self == null)
         {
-            walker = FindFirstObjectByType<PlayerController>();
-            if (walker == null) return;
-            player = walker.transform;
-            status = walker.GetComponent<PlayerStatusSystem>();
+            ownWalker = FindFirstObjectByType<PlayerController>();
+            if (ownWalker == null) return;
+            self = player = ownWalker.transform;
+            ownStatus = ownWalker.GetComponent<PlayerStatusSystem>();
         }
-        if (SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior) { if (packs.Count > 0) ClearAll(); return; }
         if (view == null) view = Camera.main;
         float now = Time.time, dt = Time.deltaTime;
+        if (world != WildShare.World) { Quarry.Marking = world == 0 && WildShare.World == 1; ClearAll(); Quarry.Marking = true; world = WildShare.World; }
+        if (WildShare.Following) { if (dt > 0f) ShowOwners(now, dt); return; }
+        var people = WildShare.Gather(self, SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior);
+        if (people.Count == 0) { if (packs.Count > 0) ClearAll(); return; }
         if (now >= nextScan)
         {
             nextScan = now + 1.3f;
             if (night != Quarry.Night) { night = !night; examined.Clear(); }
             Despawn();
-            Spawn();
+            foreach (Transform one in people) Spawn(one.position);
         }
         if (dt <= 0f) return;
         for (int i = packs.Count - 1; i >= 0; i--)
         {
             Pack p = packs[i];
+            player = WildShare.Nearest(p.wolves.Count > 0 ? Leader(p).position : p.home, player);
             Think(p, now);
             for (int k = p.wolves.Count - 1; k >= 0; k--)
             {
@@ -128,12 +139,34 @@ public sealed partial class WolfPack : MonoBehaviour
                 {
                     if (w.mark.gameObject.activeSelf) w.mark.gameObject.SetActive(false);
                     if (w.leader) LeaderDown(p, w, now);
-                    if (w.quarry.Carcass(player)) continue;
+                    if (w.quarry.Carcass(WildShare.Nearest(w.root.position, player))) continue;
                     Quarry.MarkHunted(2, p.cell);
                     Give(w);
                     p.wolves.RemoveAt(k);
                     continue;
                 }
+                if (w.quarry.Gone)
+                {
+                    if (w.leader) LeaderDown(p, w, now);
+                    Quarry.MarkHunted(2, p.cell);
+                    Give(w);
+                    p.wolves.RemoveAt(k);
+                    continue;
+                }
+                if (w.quarry.Weak)
+                {
+                    // Lies there, whatever the others do.
+                    if (w.state != State.Rest) Enter(w, State.Rest, now, 1f);
+                    w.speed = w.turned = 0f;
+                    w.hop = Mathf.MoveTowards(w.hop, 0f, dt * 3f);
+                    w.quarry.Roused = false;
+                    w.lastHurt = w.quarry.HurtAt;
+                    Settle(w);
+                    Animate(w, dt);
+                    Mark(w, now);
+                    continue;
+                }
+                if (w.quarry.Rose()) Enter(w, State.Flee, now, 8f);
                 Act(p, w, k, now, dt);
                 Animate(w, dt);
                 w.quarry.Roused = p.hunting && w.state != State.Flee;
@@ -147,11 +180,10 @@ public sealed partial class WolfPack : MonoBehaviour
 
     // ---- Where they live ----
 
-    void Spawn()
+    void Spawn(Vector3 centre)
     {
         int count = 0;
-        foreach (Pack p in packs) count += p.wolves.Count;
-        Vector3 centre = player.position;
+        foreach (Pack p in packs) foreach (Wolf w in p.wolves) if (Flat(w.position - centre).magnitude < HideRadius) count++;
         int cx = Mathf.FloorToInt(centre.x / Cell), cz = Mathf.FloorToInt(centre.z / Cell), reach = Mathf.CeilToInt(ShowRadius / Cell);
         for (int x = cx - reach; x <= cx + reach && count <= MostWolves - 2; x++)
             for (int z = cz - reach; z <= cz + reach && count <= MostWolves - 2; z++)
@@ -161,7 +193,7 @@ public sealed partial class WolfPack : MonoBehaviour
                 uint h = Hash(x, z);
                 Vector3 p = new((x + .2f + Unit(h, 0) * .6f) * Cell, 0f, (z + .2f + Unit(h, 8) * .6f) * Cell);
                 float d = Flat(p - centre).magnitude;
-                if (d > ShowRadius || d < NearestSpawn) continue;
+                if (d > ShowRadius || WildShare.NearestDistance(p) < NearestSpawn) continue;
                 examined.Add(key);
                 if (Unit(h, 16) > (night ? .5f : .16f) || !OnWildIsland(p)) continue;
                 p.y = FishingWaterSurface.GroundHeight(p);
@@ -180,27 +212,34 @@ public sealed partial class WolfPack : MonoBehaviour
             float g = FishingWaterSurface.GroundHeight(q);
             if (float.IsNegativeInfinity(g) || i > 0 && !Free(new Vector3(q.x, g, q.z))) continue;
             q.y = g;
-            Wolf w = pool.Count > 0 ? pool.Pop() : Create();
-            w.pack = pack;
-            w.leader = i == 0;
-            w.position = w.target = q;
-            w.heading = Random.value * 360f;
-            w.scale = (w.leader ? 1.12f : .98f) * Random.Range(.97f, 1.04f) * Quarry.SizeOf(level);
-            w.seed = Random.value * 10f;
-            w.speed = w.hop = 0f;
-            w.lastHurt = -100f;
-            w.nextDodge = w.dodgeUntil = 0f;
-            w.root.localScale = Vector3.one * w.scale;
-            w.root.gameObject.SetActive(true);
-            w.root.SetPositionAndRotation(q, Quaternion.Euler(0f, w.heading, 0f));
-            w.quarry.Begin(w.leader ? "Serigala Pemimpin" : "Serigala", w.leader ? level : Mathf.Max(1, level - Random.Range(1, 4)), w.leader ? 42f : 35f, 1.05f, .72f, 0, 1, 1);
-            Enter(w, State.Rest, Time.time, Random.Range(1f, 4f));
-            if (!w.graph.IsPlaying()) w.graph.Play();
-            pack.wolves.Add(w);
+            bool leader = i == 0;
+            Join(pack, q, Random.value * 360f, (leader ? 1.12f : .98f) * Random.Range(.97f, 1.04f) * Quarry.SizeOf(level), leader, leader ? level : Mathf.Max(1, level - Random.Range(1, 4)));
         }
         occupied.Add(key);
         packs.Add(pack);
         return pack;
+    }
+
+    Wolf Join(Pack pack, Vector3 at, float heading, float scale, bool leader, int level)
+    {
+        Wolf w = pool.Count > 0 ? pool.Pop() : Create();
+        w.pack = pack;
+        w.leader = leader;
+        w.position = w.target = at;
+        w.heading = heading;
+        w.scale = scale;
+        w.seed = Random.value * 10f;
+        w.speed = w.hop = 0f;
+        w.lastHurt = -100f;
+        w.nextDodge = w.dodgeUntil = 0f;
+        w.root.localScale = Vector3.one * scale;
+        w.root.gameObject.SetActive(true);
+        w.root.SetPositionAndRotation(at, Quaternion.Euler(0f, heading, 0f));
+        w.quarry.Begin(leader ? "Serigala Pemimpin" : "Serigala", level, leader ? 42f : 35f, 1.05f, .72f, 0, 1, 1, WildKind.Wolf);
+        Enter(w, State.Rest, Time.time, Random.Range(1f, 4f));
+        if (!w.graph.IsPlaying()) w.graph.Play();
+        pack.wolves.Add(w);
+        return w;
     }
 
     Wolf Create()
@@ -218,9 +257,9 @@ public sealed partial class WolfPack : MonoBehaviour
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
         var w = new Wolf { root = root, quarry = new Quarry(root) };
         w.graph = PlayableGraph.Create("Serigala");
-        w.mixer = AnimationMixerPlayable.Create(w.graph, 5);
-        AnimationClip[] clips = { items.wolfIdle, items.wolfWalk, items.wolfTrot, items.wolfRun, items.wolfBark };
-        for (int i = 0; i < 5; i++)
+        w.mixer = AnimationMixerPlayable.Create(w.graph, 6);
+        AnimationClip[] clips = { items.wolfIdle, items.wolfWalk, items.wolfTrot, items.wolfRun, items.wolfBark, items.dogLie != null && items.dogLie.animationClips.Length > 0 ? items.dogLie.animationClips[0] : null };
+        for (int i = 0; i < 6; i++)
         {
             AnimationClip clip = clips[i] != null ? clips[i] : items.wolfIdle;
             w.clips[i] = AnimationClipPlayable.Create(w.graph, clip);
@@ -261,13 +300,12 @@ public sealed partial class WolfPack : MonoBehaviour
 
     void Despawn()
     {
-        Vector3 at = player.position;
-        examined.RemoveWhere(k => Flat(new Vector3(((int)(k >> 32) + .5f) * Cell, 0f, ((int)k + .5f) * Cell) - at).magnitude > HideRadius + Cell);
+        examined.RemoveWhere(k => WildShare.NearestDistance(new Vector3(((int)(k >> 32) + .5f) * Cell, 0f, ((int)k + .5f) * Cell)) > HideRadius + Cell);
         for (int i = packs.Count - 1; i >= 0; i--)
         {
             Pack p = packs[i];
             bool near = false;
-            foreach (Wolf w in p.wolves) near |= Flat(w.root.position - at).magnitude < HideRadius;
+            foreach (Wolf w in p.wolves) near |= WildShare.NearestDistance(w.root.position) < HideRadius;
             if (near) continue;
             foreach (Wolf w in p.wolves) Give(w);
             occupied.Remove(p.cell);
@@ -279,6 +317,7 @@ public sealed partial class WolfPack : MonoBehaviour
 
     bool Reachable()
     {
+        if (WildShare.Guest(player) is { } guest && !guest.Awake) return false;
         if (DebugCalm || player == null || !player.gameObject.activeInHierarchy || status != null && status.IsFainted) return false;
         // Standing in water the player is safe from them.
         return !(FishingWaterSurface.TrySample(player.position, out float surface, out _) && surface - player.position.y > .45f);
@@ -292,7 +331,7 @@ public sealed partial class WolfPack : MonoBehaviour
         int level = 1;
         foreach (Wolf w in p.wolves)
         {
-            if (w.quarry.Dead) continue;
+            if (w.quarry.Dead || w.quarry.Weak) continue;
             nearest = Mathf.Min(nearest, Flat(player.position - w.position).magnitude);
             struck |= now - w.quarry.HurtAt < .2f;
             level = Mathf.Max(level, w.quarry.Level);
@@ -332,7 +371,7 @@ public sealed partial class WolfPack : MonoBehaviour
         foreach (Wolf w in p.wolves) if (!w.quarry.Dead) Enter(w, State.Flee, now, 7f);
         p.calmUntil = now + 20f;
         p.hunting = false;
-        GameplayInfoPanel.Notify("Pemimpin kawanan tumbang. Sisanya lari!", 2.4f);
+        if (p.wolves.Count > 1) GameplayInfoPanel.Notify(leader.quarry.Gone ? "Pemimpin kawanan ikut kamu. Sisanya lari!" : "Pemimpin kawanan tumbang. Sisanya lari!", 2.4f);
     }
 
     int Attackers(Pack p)
@@ -455,8 +494,8 @@ public sealed partial class WolfPack : MonoBehaviour
                 {
                     w.bitten = true;
                     float bite = Damage * (1f + 1.5f * skill);
-                    if (dog) PersonalAnimal.Guardian.TakeBite(bite, w.position);
-                    else HostileWildlife.HurtPlayer(bite, HorseLove, Forward(w), "Digigit serigala!", "digigit serigala");
+                    if (dog) w.quarry.Decoy.TakeBite(bite, w.position);
+                    else HostileWildlife.HurtPlayer(bite, HorseLove, Forward(w), "Digigit serigala!", "digigit serigala", player);
                 }
                 if (now >= w.until) Enter(w, State.Recover, now, Mathf.Lerp(1.25f, .6f, skill));
                 return;
@@ -542,7 +581,7 @@ public sealed partial class WolfPack : MonoBehaviour
     {
         int hits = Physics.OverlapSphereNonAlloc(at, radius, overlap, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < hits; i++)
-            if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(player)) return false;
+            if (!(overlap[i] is TerrainCollider) && !overlap[i].transform.IsChildOf(transform) && !overlap[i].transform.IsChildOf(self)) return false;
         return true;
     }
 
@@ -577,21 +616,22 @@ public sealed partial class WolfPack : MonoBehaviour
     {
         float s = w.speed / w.scale;
         // The leap is posed on the standing legs (WolfPack.Pose.cs), so it always has the same long shape.
-        int playing = w.state == State.Leap ? 0 : w.state == State.Watch && Time.time - w.since > .25f ? 4 : s > 3.2f ? 3 : s > 1.3f ? 2 : s > .12f ? 1 : 0;
+        int playing = w.quarry.Weak ? 5 : w.state == State.Leap ? 0 : w.state == State.Watch && Time.time - w.since > .25f ? 4 : s > 3.2f ? 3 : s > 1.3f ? 2 : s > .12f ? 1 : 0;
         // Turning on the spot it steps round instead of sliding.
         bool stepping = playing == 0 && Mathf.Abs(w.turned) > 45f;
         if (stepping) playing = 1;
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {
             // Quicker into the leap, softer between the paces.
             w.pace[i] = Mathf.MoveTowards(w.pace[i], i == playing ? 1f : 0f, dt * (w.state == State.Leap ? 9f : 4.5f));
             w.weights[i] = Mathf.SmoothStep(0f, 1f, w.pace[i]);
         }
         float sum = 0f;
-        for (int i = 0; i < 5; i++) sum += w.weights[i];
+        for (int i = 0; i < 6; i++) sum += w.weights[i];
         float way = w.backwards ? -1f : 1f;
         Tick(w, 0, dt);
         Tick(w, 4, dt);
+        Tick(w, 5, dt);
         // Walk, trot and run keep the same phase while they blend, so the legs never cross.
         int main = 1;
         for (int i = 2; i < 4; i++) if (w.weights[i] > w.weights[main]) main = i;
@@ -600,7 +640,7 @@ public sealed partial class WolfPack : MonoBehaviour
             : main == 2 ? way * Mathf.Clamp(s / 2.1f, .7f, 1.5f)
             : w.state == State.Leap ? .5f : way * Mathf.Clamp(s / 4.2f, .75f, 1.4f)));
         double phase = w.time[main] / w.clips[main].GetAnimationClip().length;
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {
             if (i is > 0 and < 4) w.time[i] = phase * w.clips[i].GetAnimationClip().length;
             w.clips[i].SetTime(w.time[i]);
@@ -631,7 +671,7 @@ public sealed partial class WolfPack : MonoBehaviour
     /// <summary>Test helper: a pack right here.</summary>
     public static bool DebugSpawn(Vector3 at, int size, int level)
     {
-        if (instance == null || instance.player == null || instance.items == null || instance.items.wolf == null) return false;
+        if (instance == null || instance.self == null || instance.items == null || instance.items.wolf == null) return false;
         at.y = FishingWaterSurface.GroundHeight(at);
         if (float.IsNegativeInfinity(at.y)) return false;
         return instance.Raise(at, size, level, long.MinValue / 16 + instance.packs.Count).wolves.Count == size;
@@ -644,17 +684,17 @@ public sealed partial class WolfPack : MonoBehaviour
         if (instance != null)
             foreach (Pack p in instance.packs)
                 foreach (Wolf w in p.wolves)
-                    if (!w.quarry.Dead && Flat(w.position - instance.player.position).sqrMagnitude < least) { least = Flat(w.position - instance.player.position).sqrMagnitude; best = w.root; }
+                    if (!w.quarry.Dead && Flat(w.position - instance.self.position).sqrMagnitude < least) { least = Flat(w.position - instance.self.position).sqrMagnitude; best = w.root; }
         return best;
     }
 
     public static string DebugReport()
     {
-        if (instance == null || instance.player == null) return "tidak aktif";
+        if (instance == null || instance.self == null) return "tidak aktif";
         var text = new System.Text.StringBuilder();
         foreach (Pack p in instance.packs)
             foreach (Wolf w in p.wolves)
-                text.Append($"{w.quarry.Name} Lv.{w.quarry.Level} HP {w.quarry.Health:0}/{w.quarry.MaxHealth:0} {(w.quarry.Dead ? "tumbang" : w.state.ToString())} {Flat(w.position - instance.player.position).magnitude:0.0} m; ");
+                text.Append($"{w.quarry.Name} Lv.{w.quarry.Level} HP {w.quarry.Health:0}/{w.quarry.MaxHealth:0} {(w.quarry.Dead ? "tumbang" : w.state.ToString())} {Flat(w.position - instance.self.position).magnitude:0.0} m; ");
         return text.Length > 0 ? text.ToString() : "tidak ada serigala";
     }
 
