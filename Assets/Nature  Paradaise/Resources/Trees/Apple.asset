@@ -8,7 +8,7 @@ MonoBehaviour:
   treeType: Apple
   matureDays: 60
   wildTree: 0
-  woodItem: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
   fruitItem: {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000072, type: 2}
   useFruitCare: 1
   mutationFruitItem: {fileID: 11400000, guid: 6aa6e71b39da48a783e11f33ab7058c3, type: 2}

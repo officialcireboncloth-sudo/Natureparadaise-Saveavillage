@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Sacred Flower
   itemId: item.sacred_flower
+  inventoryIllustration: {fileID: 21300000, guid: ab573908b5cf456fc48de18c7d8706e0, type: 3}
+  icon: {fileID: 21300000, guid: ab573908b5cf456fc48de18c7d8706e0, type: 3}
   m_EditorClassIdentifier:
   itemName: Sacred Flower
   buyPrice: 0

@@ -8,7 +8,7 @@ MonoBehaviour:
   treeType: Pear
   matureDays: 60
   wildTree: 0
-  woodItem: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
   fruitItem: {fileID: 11400000, guid: 7eb46edfdb5646308fe9af8fde7d262a, type: 2}
   useFruitCare: 1
   mutationFruitItem: {fileID: 11400000, guid: da6526119924476d9def8e28da4e557f, type: 2}

@@ -8,7 +8,7 @@ MonoBehaviour:
   treeType: Durian
   matureDays: 60
   wildTree: 0
-  woodItem: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
   fruitItem: {fileID: 11400000, guid: b080e4f0108b41cbbb4590e3e01b29d4, type: 2}
   useFruitCare: 1
   mutationFruitItem: {fileID: 11400000, guid: 6bc76b9de35b466fa90e3be9d737b254, type: 2}

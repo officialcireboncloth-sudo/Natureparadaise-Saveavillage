@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.twinwick_gulper
   itemName: Twinwick Gulper
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a453536aec81e7444819b0a70f21f690, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

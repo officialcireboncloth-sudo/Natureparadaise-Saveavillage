@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.quartzback
   itemName: Quartzback
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cdcf99da7639a0c41964c2afb3640785, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

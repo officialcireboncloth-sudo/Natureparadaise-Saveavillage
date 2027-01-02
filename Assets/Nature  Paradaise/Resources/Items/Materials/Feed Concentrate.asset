@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Feed Concentrate
   itemId: item.feed_concentrate
+  inventoryIllustration: {fileID: 21300000, guid: 62bc10235192881bd3bee9d33f13681c, type: 3}
+  icon: {fileID: 21300000, guid: 62bc10235192881bd3bee9d33f13681c, type: 3}
   itemName: Konsentrat
   category: 3
   buyPrice: 100

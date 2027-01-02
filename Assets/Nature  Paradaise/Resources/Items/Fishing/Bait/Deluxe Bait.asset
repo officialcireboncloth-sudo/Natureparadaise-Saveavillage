@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Deluxe Bait
   m_EditorClassIdentifier:
   itemId: item.bait_deluxe
+  inventoryIllustration: {fileID: 21300000, guid: c93027a2720df1962b59dfe20317f227, type: 3}
+  icon: {fileID: 21300000, guid: c93027a2720df1962b59dfe20317f227, type: 3}
   itemName: Deluxe Bait Lv.4
   buyPrice: 450
   sellPrice: 90

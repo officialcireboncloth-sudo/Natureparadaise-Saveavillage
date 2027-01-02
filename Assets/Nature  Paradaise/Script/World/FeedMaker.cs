@@ -345,7 +345,7 @@ public sealed class FeedMaker : MonoBehaviour
         if(Level>=4 || source==null || catalog==null || ScoreManager.Instance==null) return false;
         int wood=Level*5, stone=Level*3, gold=Level*100;
         if(catalog.upgradeWood==null || catalog.upgradeStone==null || source.GetCount(catalog.upgradeWood)<wood || source.GetCount(catalog.upgradeStone)<stone) return false;
-        if(!ScoreManager.Instance.TrySpendPoints(gold)) return false;
+        if(!ScoreManager.Instance.TrySpendPoints(gold,"feed_maker_upgrade")) return false;
         source.Remove(catalog.upgradeWood,wood); source.Remove(catalog.upgradeStone,stone);
         Advance(Now); level=Level+1; StartWaiting(Now); PublishState(); return true;
     }

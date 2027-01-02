@@ -24,6 +24,18 @@ MonoBehaviour:
   requiredBait: {fileID: 11400000, guid: 8a3333fa77ce4c8aa3bed87d47687003, type: 2}
   requiredSpotId: pulau-b-tanjung-timur
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 0
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Tanjung Timur Pulau B \xB7 10-14"
+  requiredOffering: {fileID: 11400000, guid: 906a784f79d74517869c50c7c5ede713, type: 2}
   minimumCastPower: 0.67
   minimumBiteWait: 2
   maximumBiteWait: 5

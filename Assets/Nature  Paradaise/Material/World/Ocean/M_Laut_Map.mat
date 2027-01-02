@@ -19,7 +19,7 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties:
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -27,48 +27,41 @@ Material:
         m_Texture: {fileID: 2800000, guid: 336f78a6f1de4b8c867c0f838f868e32, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _SkyReflectionMap:
-        m_Texture: {fileID: 2800000, guid: 97a68940442b4b569d150706bac4b25f, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _SwampCutout:
-        m_Texture: {fileID: 2800000, guid: 0986fccd62cf4138b4919d3e5af80dc9, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _WaveNormal:
-        m_Texture: {fileID: 2800000, guid: a1ee3b4d7a6d4e358dadaeace950af21, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _WavePattern:
-        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
+        m_Texture: {fileID: 2800000, guid: 7255fdfd4c9f49699740baca6afdd268, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CausticSize: 7.5
-    - _CausticStrength: 0.19
-    - _ContactFoamWidth: 0.42
-    - _DeepAt: 8.2
-    - _FogHalfDepth: 2.9
-    - _FoamStrength: 0.94
-    - _FoamWidth: 1.45
-    - _NormalStrength: 0.78
-    - _RefractionStrength: 0.55
-    - _RippleStrength: 0.1
-    - _Roughness: 0.34
-    - _ShallowOpacity: 0.22
-    - _SkyReflectionStrength: 0.85
-    - _SpecularStrength: 0.13
-    - _WaveSize: 34
+    - _AbsorptionStart: 0.2
+    - _CausticDepth: 1.6
+    - _CausticSize: 1.9
+    - _CausticSpeed: 0.9
+    - _CausticStrength: 0.26
+    - _ClearDepth: 1.6
+    - _DeepAt: 4.6
+    - _FoamStrength: 0.95
+    - _FoamWidth: 2.7
+    - _FogAmount: 0.3
+    - _Glint: 0.9
+    - _Reflection: 0.14
+    - _RingStrength: 0.8
+    - _RippleStrength: 0.6
+    - _ShoreAlpha: 0.6
+    - _Sparkle: 0.55
+    - _WashStrength: 0.85
+    - _WaveSize: 31
     - _WaveSpeed: 0.72
     m_Colors:
-    - _DeepColor: {r: 0.045, g: 0.36, b: 0.56, a: 1}
-    - _FoamColor: {r: 0.95, g: 1, b: 0.98, a: 1}
-    - _RippleColor: {r: 0.92, g: 0.98, b: 1, a: 1}
-    - _ShallowColor: {r: 0.035, g: 0.81, b: 0.7, a: 1}
-    - _ShelfColor: {r: 0.025, g: 0.59, b: 0.68, a: 1}
-    - _ShoreMapRange: {r: 12, g: 32, b: 0, a: 0}
-    - _ShoreMapRect: {r: -210.5, g: -28.3932, b: 0.00117591722, a: 0.000704622322}
-    - _SwampCutoutRect: {r: -19.4360847, g: 1071.19178, b: 0.00367884615, a: 0.00395292598}
+    - _Absorption: {r: 1.5, g: 0.32, b: 0.26, a: 0}
+    - _CausticColor: {r: 0.92, g: 1, b: 0.96999997, a: 1}
+    - _DeepColor: {r: 0.2, g: 0.35, b: 0.46, a: 1}
+    - _FoamColor: {r: 0.96, g: 1, b: 0.99, a: 1}
+    - _RippleColor: {r: 0.82, g: 0.96, b: 0.98, a: 1}
+    - _ShallowColor: {r: 0.22, g: 0.86, b: 0.8, a: 1}
+    - _ShelfColor: {r: 0.16, g: 0.56, b: 0.6, a: 1}
+    - _ShoreMapRange: {r: 12, g: 36, b: 0, a: 4}
+    - _ShoreMapRect: {r: -208.5, g: 95, b: 0.0013426424, a: 0.00078369904}
+    - _SkyColor: {r: 0.45, g: 0.74, b: 0.92, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

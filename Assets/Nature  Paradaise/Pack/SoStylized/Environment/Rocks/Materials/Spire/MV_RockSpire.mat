@@ -21,52 +21,51 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: MV_RockSpire
-  m_Shader: {fileID: -6465566751694194690, guid: a6fcfd526cd108942a6a8db5ebeda498, type: 3}
-  m_Parent: {fileID: 2100000, guid: 70a5bcccb07223b42a7564d54529ba58, type: 2}
-  m_ModifiedSerializedProperties: 2
+  m_Shader: {fileID: 4800000, guid: 9fcbbb5091d4426a8c2b1f978bce26f2, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords:
-  - _EMISSION
+  m_InvalidKeywords: []
   m_LightmapFlags: 2
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
-  m_LockedProperties: _Contrast _Distant_Rock_Normal_Flatten _Emissive_Strength _Projection_Contrast
-    _Rock_Brightness _Rock_Normal_Distance _Rock_Normal_Flatten _Rock_Normal_Texture
-    _Rock_Texture _Rock_Tint _Saturation _Side_Project_Only _Smoothness _Smoothness_Contrast
-    _Smoothness_Texture _Smoothness_Texture_1 _UseSmoothedNormalMap
+  m_LockedProperties:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _Cracks_Normal:
-        m_Texture: {fileID: 2800000, guid: bc4835599f2f2f341a8ae6c805e23d6d, type: 3}
+    - _Rock:
+        m_Texture: {fileID: 2800000, guid: 19bcbaaf86e02a24e9a1f405a2dc4305, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _Rock_BC:
-        m_Texture: {fileID: 2800000, guid: a1401bfeb8e309742b66e25aaf4d3005, type: 3}
+    - _RockNormal:
+        m_Texture: {fileID: 2800000, guid: fef7920017a02ce458e2182e19652931, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _Rock_Normal_Texture:
-        m_Texture: {fileID: 2800000, guid: bc4835599f2f2f341a8ae6c805e23d6d, type: 3}
+    - _RockMask:
+        m_Texture: {fileID: 2800000, guid: ef485c32385b0694abb4e23dc293a274, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Grass:
+        m_Texture: {fileID: 2800000, guid: f6dc7c0cfcd8cb54cb5f4dbe15bb7047, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassNormal:
+        m_Texture: {fileID: 2800000, guid: ce33c7bbfcc6ff044979c54b9fb01fae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassMask:
+        m_Texture: {fileID: 2800000, guid: f7baafb84179e494b83c81bc7279008f, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Contrast: 0.4
-    - _Projection_Contrast: 2
-    - _RockMetallic: 0.1
-    - _Rock_Brightness: 0.06
-    - _Rock_Normal_Distance: 30000
-    - _Rock_Scale: 64
-    - _Saturation: 0.5
-    - _Smoothness: 0.1
-    - _TopLayer_Blend_Offset: 0.48
-    - _TopLayer_Blend_Sharpness: 1.77
-    - _UseSmoothedNormalMap: 1
-    m_Colors:
-    - _Rock_Tint: {r: 1, g: 1, b: 1, a: 0}
+    - _RockSize: 4
+    - _GrassSize: 2
+    - _TopGrass: 1
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

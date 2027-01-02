@@ -258,7 +258,10 @@ public sealed class ShippingBin : MonoBehaviour
         lastShippingTotal = lastCropSales + lastFishSales + lastAnimalProductSales + lastOtherSales;
         if (lastShippingTotal > 0)
         {
-            ScoreManager.Instance?.AddPoints(lastShippingTotal);
+            // One payment per item so the server can check each against its catalog price.
+            foreach (ShippingBinListing listing in listings)
+                if (listing != null && listing.item != null && listing.count > 0 && listing.EstimatedTotal > 0)
+                    ScoreManager.Instance?.AddPoints(listing.EstimatedTotal, "shipping", listing.item.Id, listing.count, listing.qualityStars);
             lifetimeRevenue += lastShippingTotal;
         }
         listings.Clear();

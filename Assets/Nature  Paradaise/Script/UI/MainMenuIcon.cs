@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public sealed class MainMenuIcon : MaskableGraphic
 {
     public enum Kind { Play, Sprout, Settings, People, Exit, Chevron, Globe, Monitor, Info, Heart, Energy, Sun, Coin, Drop,
-        Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf, Book, Fish, FishingHook }
+        Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf, Book, Fish, FishingHook, Bag, Trash }
     public Kind kind;
     VertexHelper mesh;
 
@@ -74,6 +74,12 @@ public sealed class MainMenuIcon : MaskableGraphic
                 Disc(new(0,-.12f),.23f);Line(new(-.10f,-.26f),new(.10f,-.40f),.20f);
                 for(int i=0;i<4;i++){float x=-.18f+i*.115f;float top=i==0?.23f:i==3?.28f:.38f;Line(new(x,-.06f),new(x,top),.085f);Disc(new(x,top),.0425f);}
                 Line(new(-.15f,-.16f),new(-.36f,.05f),.10f);Disc(new(-.36f,.05f),.05f);break;
+            case Kind.Bag:
+                Line(new(-.30f,-.10f),new(.30f,-.10f),.56f);Disc(new(-.24f,-.32f),.08f);Disc(new(.24f,-.32f),.08f);
+                Dome(new(0,.16f),.30f);Ring(new(0,.38f),.11f,.05f);break;
+            case Kind.Trash:
+                Line(new(-.36f,.28f),new(.36f,.28f),.08f);Line(new(-.11f,.37f),new(.11f,.37f),.07f);
+                Triangle(new(-.29f,.20f),new(.29f,.20f),new(-.22f,-.40f));Triangle(new(.29f,.20f),new(.22f,-.40f),new(-.22f,-.40f));break;
             case Kind.Home:
                 Triangle(new(-.44f,.12f),new(0,.46f),new(.44f,.12f));
                 Line(new(-.30f,.14f),new(-.30f,-.36f),.07f);Line(new(.30f,.14f),new(.30f,-.36f),.07f);

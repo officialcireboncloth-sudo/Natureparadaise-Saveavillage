@@ -239,7 +239,7 @@ public class ShopManager : MonoBehaviour
         if (offer.offerKind == AnimalShopOfferKind.Egg &&
             !AnimalGrowthProfileSO.IsBird(offer.animalType))
             return false;
-        if (!ScoreManager.Instance.TrySpendPoints(offer.price))
+        if (!ScoreManager.Instance.TrySpendPoints(offer.price, "animal_buy", offer.growthProfile != null ? offer.growthProfile.variantId : null, 1))
             return false;
 
         AnimalGrowthSystem animal = SpawnAnimal(offer, home.Entry, true);
@@ -251,14 +251,14 @@ public class ShopManager : MonoBehaviour
             {
                 animal.gameObject.SetActive(false);
                 Destroy(animal.gameObject);
-                ScoreManager.Instance.AddPoints(offer.price);
+                ScoreManager.Instance.RefundLastSpend(offer.price);
                 return false;
             }
             Debug.Log($"[SHOP] Bought {offer.displayName} for {offer.price} Gold.");
             return true;
         }
 
-        ScoreManager.Instance.AddPoints(offer.price);
+        ScoreManager.Instance.RefundLastSpend(offer.price);
         return false;
     }
 
@@ -484,6 +484,9 @@ public class ShopManager : MonoBehaviour
         if(catalog!=null&&!catalog.Contains(item))return false;
         if (!ToolProgression.IsForSale(item) || amount <= 0)
             return false;
+        // Admins can take an item off sale or set a daily limit per player in the panel.
+        if (!OnlineCatalog.IsForSale(item) || amount > OnlineCatalog.RemainingToday(item))
+            return false;
         if (item.requiredVillageLevel > 1 && (VillageProgressionService.Instance == null ||
             !VillageProgressionService.Instance.MeetsRequirement(item.requiredVillageLevel))) return false;
         if (catalog == null && item.IsFarmPlacement && (!sellsFarmEquipment ||
@@ -513,16 +516,17 @@ public class ShopManager : MonoBehaviour
         int totalPrice = (int)totalCost;
 
         // Cek Gold
-        if (!ScoreManager.Instance.TrySpendPoints(totalPrice))
+        if (!ScoreManager.Instance.TrySpendPoints(totalPrice, "shop_buy", item.Id, amount, quality))
             return false;
 
         // Jika inventory penuh, transaksi dibatalkan dan Gold dikembalikan.
         if (!playerInv.Add(item, amount, quality))
         {
-            ScoreManager.Instance.AddPoints(totalPrice);
+            ScoreManager.Instance.RefundLastSpend(totalPrice);
             Debug.Log("[SHOP] Inventory penuh. Pembelian dibatalkan.");
             return false;
         }
+        OnlineCatalog.RecordPurchase(item, amount);
 
         Debug.Log(
             $"[SHOP] Bought {item.itemName} x{amount} " +
@@ -626,7 +630,7 @@ public class ShopManager : MonoBehaviour
         // Tambahkan Gold
         if (ScoreManager.Instance != null)
         {
-            ScoreManager.Instance.AddPoints(totalPrice);
+            ScoreManager.Instance.AddPoints(totalPrice, "sell_shop", item.Id, amount);
         }
         else
         {

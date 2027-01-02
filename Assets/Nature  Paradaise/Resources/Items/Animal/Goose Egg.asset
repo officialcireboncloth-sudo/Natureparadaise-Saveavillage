@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Goose Egg
   itemId: item.goose_egg
+  inventoryIllustration: {fileID: 21300000, guid: dd350caed8d76c6070d19d21502ac47c, type: 3}
+  icon: {fileID: 21300000, guid: dd350caed8d76c6070d19d21502ac47c, type: 3}
   itemName: Goose Egg
   buyPrice: 0
   sellPrice: 0

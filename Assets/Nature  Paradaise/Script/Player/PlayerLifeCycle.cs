@@ -342,7 +342,7 @@ public sealed class PlayerLifeCycle : MonoBehaviour
             AdvanceToNextDay(recoveryHour);
 
         if (faintGoldPenalty > 0 && ScoreManager.Instance != null)
-            ScoreManager.Instance.points = Mathf.Max(0, ScoreManager.Instance.points - faintGoldPenalty);
+            ScoreManager.Instance.Deduct(faintGoldPenalty, "faint_penalty");
 
         TeleportTo(recoverAtHospital ? hospitalSpawnId : homeSpawnId);
         status.RestoreAfterFaint(faintHealthRecovery, faintStaminaRecovery);

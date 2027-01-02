@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Yellow Tang
+  m_EditorClassIdentifier: 
+  fishId: fish.yellow_tang
+  item: {fileID: 11400000, guid: bdff27e015f79204797a4b48ff12d6b4, type: 2}
+  rarity: 1
+  waterTypes: 8
+  seasons: 15
+  weather: 4095
+  startHour: 0
+  endHour: 24
+  requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: B-S01
+  homeIsland: B
+  baseChance: 0.09
+  bestChance: 0.15
+  bestStartHour: 13
+  bestEndHour: 15
+  roamsAllIslands: 0
+  favoriteBait: 2
+  minimumWeightKg: 0.01
+  maximumWeightKg: 0.2
+  locationText: "Pulau B \xB7 Pesisir Selatan Pulau B"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 2.4
+  maximumBiteWait: 6
+  hookWindow: 1.25
+  catchZoneSize: 0.36
+  fishMoveSpeed: 0.38
+  progressGainPerSecond: 0.28
+  progressLossPerSecond: 0.12
+  timeLimit: 24
+  minimumSizeCm: 7.665224
+  maximumSizeCm: 20.80662
+  pondMediumSizeCm: 11.607643
+  pondLargeSizeCm: 15.550062
+  pondJumboSizeCm: 18.835411
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

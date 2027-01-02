@@ -8,7 +8,7 @@ MonoBehaviour:
   treeType: Banana
   matureDays: 60
   wildTree: 0
-  woodItem: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
   fruitItem: {fileID: 11400000, guid: 19041c41e5d4487d815340beba490a6d, type: 2}
   useFruitCare: 1
   mutationFruitItem: {fileID: 11400000, guid: fc1e4ec0b1704de38a2a0f4a9d9a1d6f, type: 2}

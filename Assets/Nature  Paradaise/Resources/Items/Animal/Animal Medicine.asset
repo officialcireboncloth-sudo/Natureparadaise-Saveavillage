@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Animal Medicine
   itemId: item.animal_medicine
+  inventoryIllustration: {fileID: 21300000, guid: e2a5dfe715f46cb52a91bc80ee8eb375, type: 3}
+  icon: {fileID: 21300000, guid: e2a5dfe715f46cb52a91bc80ee8eb375, type: 3}
   itemName: Animal Medicine Lv.1 - Basic
   buyPrice: 150
   sellPrice: 0

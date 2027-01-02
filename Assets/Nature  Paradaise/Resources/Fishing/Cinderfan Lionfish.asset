@@ -24,6 +24,18 @@ MonoBehaviour:
   requiredBait: {fileID: 11400000, guid: 8a4444fa77ce4c8aa3bed87d47687004, type: 2}
   requiredSpotId: pulau-c-teluk-berbatu
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 0
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Teluk Berbatu Pulau C \xB7 13-16"
+  requiredOffering: {fileID: 11400000, guid: 9f31dc224ab34790918a125000000001, type: 2}
   minimumCastPower: 0.67
   minimumBiteWait: 2
   maximumBiteWait: 5

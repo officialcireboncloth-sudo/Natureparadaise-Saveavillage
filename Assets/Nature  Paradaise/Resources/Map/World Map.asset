@@ -17,7 +17,7 @@ MonoBehaviour:
   background: {fileID: 0}
   backgroundColor: {r: 0.08, g: 0.15, b: 0.12, a: 1}
   useTopDownWorldCapture: 1
-  desktopCaptureResolution: 1024
+  desktopCaptureResolution: 3072
   mobileCaptureResolution: 512
   captureClearColor: {r: 0.08, g: 0.14, b: 0.16, a: 1}
   autoBoundsFromTerrain: 1
@@ -28,8 +28,8 @@ MonoBehaviour:
   areaCheckInterval: 0.25
   minimumZoom: 1
   maximumZoom: 5
-  miniMapEnabledByDefault: 0
-  fogOfWarEnabled: 1
+  miniMapEnabledByDefault: 1
+  fogOfWarEnabled: 0
   fogColumns: 30
   fogRows: 18
   fogRevealRadiusCells: 2

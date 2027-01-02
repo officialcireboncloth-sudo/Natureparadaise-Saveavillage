@@ -22,7 +22,8 @@ public static class SaveSlots
             slot == 1 ? "savegame.json" : $"savegame_slot{slot}.json");
     }
 
-    public static bool Exists(int slot) => IsReadable(slot) && File.Exists(GetPath(slot));
+    /// <summary>Checks the active store: the server after login, local files only in the Editor.</summary>
+    public static bool Exists(int slot) => IsReadable(slot) && SaveStorage.Current.Exists(slot);
     public static bool HasAnySave
     {
         get { for (int slot = 1; slot <= AutoSaveSlot; slot++) if (Exists(slot)) return true; return false; }
@@ -77,8 +78,9 @@ public static class SaveSlots
         if (!info.exists) return info;
         try
         {
-            string path = GetPath(slot);
-            var header = JsonUtility.FromJson<Header>(File.ReadAllText(path));
+            if (!SaveStorage.Current.TryRead(slot, out string json, out DateTime savedAtUtc, out string readProblem))
+                throw new IOException(readProblem);
+            var header = JsonUtility.FromJson<Header>(json);
             if (!HasValidCalendar(header))
             {
                 info.problem = "Data tidak dapat dibaca";
@@ -86,7 +88,7 @@ public static class SaveSlots
             }
             info.canLoad = true;
             info.day = header.day; info.hour = header.hour; info.minute = header.minute; info.gold = header.gold;
-            info.savedAt = File.GetLastWriteTimeUtc(path).ToLocalTime();
+            info.savedAt = savedAtUtc.ToLocalTime();
             var location = header.hasPlayerLocation ? header.savedPlayerLocation : null;
             info.location = location != null && location.insideInterior ? InteriorLabel(location.interiorScene) : "Luar ruangan";
         }

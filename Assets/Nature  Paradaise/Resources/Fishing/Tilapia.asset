@@ -11,30 +11,45 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
   m_Name: Tilapia
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   fishId: fish.tilapia
   item: {fileID: 11400000, guid: 6f71da47e3f64ab7f541fbf78beefa47, type: 2}
   rarity: 0
-  waterTypes: 7
+  waterTypes: 2
   seasons: 15
-  weather: 2047
-  startHour: 6
+  weather: 4095
+  startHour: 0
   endHour: 24
   requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0.18
+  bestChance: 0.3
+  bestStartHour: 12
+  bestEndHour: 14
+  roamsAllIslands: 1
+  favoriteBait: 3
+  minimumWeightKg: 0.08
+  maximumWeightKg: 2
+  locationText: "Danau & sungai \xB7 semua pulau"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
   minimumBiteWait: 2
   maximumBiteWait: 5
-  hookWindow: 1.4
+  hookWindow: 1.25
   catchZoneSize: 0.42
-  fishMoveSpeed: 0.28
-  progressGainPerSecond: 0.32
+  fishMoveSpeed: 0.3
+  progressGainPerSecond: 0.3
   progressLossPerSecond: 0.1
   timeLimit: 24
-  minimumSizeCm: 15
-  maximumSizeCm: 42
-  pondMediumSizeCm: 25
-  pondLargeSizeCm: 40
-  pondJumboSizeCm: 55
+  minimumSizeCm: 15.724973
+  maximumSizeCm: 45.9801
+  pondMediumSizeCm: 24.801512
+  pondLargeSizeCm: 33.878048
+  pondJumboSizeCm: 41.44183
   pondSmallGrowthDays: 7
   pondMediumGrowthDays: 10
   pondLargeGrowthDays: 14

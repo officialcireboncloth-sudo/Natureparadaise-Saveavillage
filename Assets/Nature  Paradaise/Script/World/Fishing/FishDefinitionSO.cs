@@ -9,13 +9,19 @@ public static class FishMeasurement
 {
     static FishDefinitionSO[] definitions;
 
-    public static float EstimateWeightKg(ItemSO item, float sizeCm)
+    public static float EstimateWeightKg(ItemSO item, float sizeCm) =>
+        Mathf.Max(0.001f, Mathf.Pow(Mathf.Max(1f, sizeCm) / 30f, 3f) * 0.55f * SpeciesFactor(item));
+
+    /// <summary>Inverse of EstimateWeightKg: the length (cm) at which this species weighs <paramref name="weightKg"/>.</summary>
+    public static float SizeForWeightCm(ItemSO item, float weightKg) =>
+        30f * Mathf.Pow(Mathf.Max(0.001f, weightKg) / (0.55f * SpeciesFactor(item)), 1f / 3f);
+
+    static float SpeciesFactor(ItemSO item)
     {
         uint hash = 2166136261;
         string id = item != null ? item.Id : string.Empty;
         for (int index = 0; index < id.Length; index++) hash = (hash ^ id[index]) * 16777619;
-        float speciesFactor = 0.85f + hash % 31 / 100f;
-        return Mathf.Max(0.05f, Mathf.Pow(Mathf.Max(1f, sizeCm) / 30f, 3f) * 0.55f * speciesFactor);
+        return 0.85f + hash % 31 / 100f;
     }
 
     public static FishDefinitionSO FindDefinition(ItemSO item)
@@ -102,6 +108,47 @@ public sealed class FishDefinitionSO : ScriptableObject
     [Tooltip("ID of the exact fishing spot. Empty accepts any compatible water type.")]
     public string requiredSpotId;
     [Min(0.01f)] public float encounterWeight = 1f;
+
+    [Header("Zone (Nature_Paradise_43_Fishing_Data)")]
+    [Tooltip("Kode zona rumah ikan (FishingArea), mis. \"C-R03\"; beberapa dipisah koma. Kosong = ada di seluruh habitatnya.")]
+    public string homeZones;
+    [Tooltip("Pulau rumah: A, B, C, gabungan seperti \"AB\", atau kosong untuk semua pulau.")]
+    public string homeIsland;
+    [Tooltip("Peluang per lemparan di zona rumah (0 = bawaan menurut rarity).")]
+    [Range(0f, 1f)] public float baseChance;
+    [Tooltip("Peluang di jam terbaik (menggantikan baseChance di zona rumah).")]
+    [Range(0f, 1f)] public float bestChance;
+    [Tooltip("Jam terbaik: mulai (inklusif) dan selesai (eksklusif). -1 = tidak ada.")]
+    public int bestStartHour = -1;
+    public int bestEndHour = -1;
+    [Tooltip("Ikan mudah yang juga muncul (peluang 1/4) di pulau lain dengan jenis air sama.")]
+    public bool roamsAllIslands;
+    [Tooltip("Umpan jenis yang disukai: peluang x1,5 bila umpan itu terpasang.")]
+    public FishingBaitKind favoriteBait;
+    [Tooltip("Berat (kg) dari data. 0 = dihitung dari ukuran.")]
+    [Min(0f)] public float minimumWeightKg;
+    [Min(0f)] public float maximumWeightKg;
+    [Tooltip("Teks lokasi untuk Buku Ikan; sama dengan nama zona di peta.")]
+    public string locationText;
+    [Tooltip("Legendary: item yang harus dicemplungkan ke air di spotnya hari itu sebelum ikan bisa muncul.")]
+    public ItemSO requiredOffering;
+
+    public float MinimumWeightKg => minimumWeightKg > 0f ? minimumWeightKg : FishMeasurement.EstimateWeightKg(item, minimumSizeCm);
+    public bool IsHome(string zoneId) => !string.IsNullOrWhiteSpace(homeZones) && !string.IsNullOrEmpty(zoneId) &&
+        Array.Exists(homeZones.Split(','), zone => string.Equals(zone.Trim(), zoneId, StringComparison.OrdinalIgnoreCase));
+    public bool LivesOnIsland(string island) => string.IsNullOrWhiteSpace(homeIsland) || string.IsNullOrEmpty(island) ||
+        homeIsland.IndexOf(island, StringComparison.OrdinalIgnoreCase) >= 0;
+    public bool InBestHours(int hour) => bestStartHour >= 0 && bestEndHour >= 0 && (bestStartHour <= bestEndHour
+        ? hour >= bestStartHour && hour < bestEndHour : hour >= bestStartHour || hour < bestEndHour);
+
+    /// <summary>Length for a catch: capped by what the rod and bait can hold, skewed by bias (&gt;1 small, &lt;1 big).</summary>
+    public float RollSizeForCast(float weightCapKg, float bias)
+    {
+        float maxCm = maximumSizeCm;
+        if (weightCapKg < float.MaxValue)
+            maxCm = Mathf.Clamp(FishMeasurement.SizeForWeightCm(item, weightCapKg), minimumSizeCm, maximumSizeCm);
+        return Mathf.Lerp(minimumSizeCm, maxCm, Mathf.Pow(UnityEngine.Random.value, Mathf.Max(0.1f, bias)));
+    }
 
     [Header("Cast Distance")]
     [Tooltip("Minimum cast reach within the targeted fishing zone. 0.65 requires a far cast.")]

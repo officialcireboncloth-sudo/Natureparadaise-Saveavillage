@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class MapCircleGraphic : MaskableGraphic
 {
-    [SerializeField, Range(8, 32)] int segments = 20;
+    [SerializeField, Range(8, 64)] int segments = 40;
 
     protected override void OnPopulateMesh(VertexHelper vertexHelper)
     {

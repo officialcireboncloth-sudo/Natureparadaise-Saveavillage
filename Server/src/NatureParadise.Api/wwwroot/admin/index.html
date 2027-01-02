@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3b2412">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel Pengurus — Nature Paradise</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="panel-body pnl-guest">
+  <a class="skip-link" href="#main">Lewati ke konten</a>
+  <div class="pnl">
+    <aside class="pnl-side" id="side" aria-label="Menu panel">
+      <a class="pnl-brand" href="#/">
+        <img src="/favicon.svg" alt="" width="40" height="40">
+        <span><strong>Nature Paradise</strong><small>Panel Pengurus</small></span>
+      </a>
+      <nav class="pnl-nav" id="sideNav"></nav>
+      <div class="pnl-user" id="sideUser"></div>
+    </aside>
+    <div class="pnl-scrim" id="scrim" hidden></div>
+
+    <div class="pnl-main">
+      <header class="pnl-bar">
+        <button class="pnl-burger" id="burger" type="button" aria-label="Buka menu" aria-controls="side" aria-expanded="false"></button>
+        <div class="pnl-crumb" id="crumb"></div>
+        <a class="pnl-bar-link" href="/" id="portalLink">Ke Portal Desa</a>
+      </header>
+      <main id="main" class="pnl-content" tabindex="-1">
+        <p class="loading">Memuat…</p>
+      </main>
+      <footer class="pnl-foot">Semua tindakan pengurus tercatat di Log Audit.</footer>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <noscript><p class="container">Panel ini membutuhkan JavaScript.</p></noscript>
+  <script type="module" src="/js/panel.js"></script>
+</body>
+</html>

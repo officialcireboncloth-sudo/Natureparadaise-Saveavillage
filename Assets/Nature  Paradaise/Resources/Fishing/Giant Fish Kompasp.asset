@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
   m_Name: Giant Fish Kompasp
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   fishId: fish.giant_fish_kompasp
   item: {fileID: 11400000, guid: 610d926d1f054487877ded9d30ad9b9b, type: 2}
   rarity: 3
@@ -22,7 +22,21 @@ MonoBehaviour:
   endHour: 20
   requiredRodLevel: 2
   requiredBait: {fileID: 11400000, guid: 8a2222fa77ce4c8aa3bed87d47687002, type: 2}
+  requiredSpotId: 
   encounterWeight: 0.06
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 0
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "semua sungai \xB7 17-20"
+  requiredOffering: {fileID: 11400000, guid: d88253a5665c56d6b662f7ede937d1bb, type: 2}
+  minimumCastPower: 0.75
   minimumBiteWait: 2
   maximumBiteWait: 5
   hookWindow: 1
@@ -39,4 +53,3 @@ MonoBehaviour:
   pondSmallGrowthDays: 7
   pondMediumGrowthDays: 10
   pondLargeGrowthDays: 14
-  minimumCastPower: 0.75

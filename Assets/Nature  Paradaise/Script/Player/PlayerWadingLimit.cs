@@ -15,6 +15,9 @@ public sealed class PlayerWadingLimit : MonoBehaviour
 
     readonly RaycastHit[] groundHits = new RaycastHit[24];
     CharacterController controller;
+    float nextWaterCheck;
+    float lastRipple;
+    Vector3 lastCheckPosition;
 
     float MaximumDepth => chestHeight * controller.height * Mathf.Abs(transform.lossyScale.y);
 
@@ -25,8 +28,67 @@ public sealed class PlayerWadingLimit : MonoBehaviour
         controller.excludeLayers |= WaterLayerMask;
     }
 
+    // Rings and small splashes around the legs while the player stands or walks in water.
+    void LateUpdate()
+    {
+        if (waterSurfaces.Length == 0 || Time.time < nextWaterCheck || InInterior()) return;
+        nextWaterCheck = Time.time + .1f;
+
+        Vector3 position = transform.position;
+        float elapsed = Time.time - lastRipple;
+        float speed = new Vector2(position.x - lastCheckPosition.x, position.z - lastCheckPosition.z).magnitude / .1f;
+        lastCheckPosition = position;
+        float footY = controller.bounds.min.y;
+        if (!TryGetWaterHeight(position, out float waterY)) return;
+        float depth = waterY - footY;
+        if (depth < .04f || depth > MaximumDepth + .4f) return;
+
+        bool moving = speed > .5f;
+        if (elapsed < (moving ? .3f : 1.4f)) return;
+        lastRipple = Time.time;
+        Vector3 surface = new(position.x, waterY + .01f, position.z);
+        WaterRipples.Emit(surface, moving ? Mathf.Clamp01(.6f + speed * .1f) : .45f);
+        if (moving) FarmActionEffects.Burst(FarmEffect.Wade, surface, Vector3.zero, Mathf.Clamp(depth * .4f, .12f, .3f), 1, false);
+    }
+
+    // ---- River current: pushes downstream and makes wading slower, stronger the deeper you stand and the faster the water ----
+    Vector3 currentPush, currentTarget;
+    float waterDrag = 1f, dragTarget = 1f, nextCurrentCheck;
+    /// <summary>Walking speed factor while wading (1 on land, down to ~0.45 chest-deep in rapids).</summary>
+    internal float WaterDrag => waterDrag;
+    /// <summary>Current pushing the player right now (m/s on XZ).</summary>
+    internal Vector3 CurrentPush => currentPush;
+
+    void UpdateCurrent()
+    {
+        if (Time.time >= nextCurrentCheck)
+        {
+            nextCurrentCheck = Time.time + .1f;
+            currentTarget = Vector3.zero;
+            dragTarget = 1f;
+            if (!InInterior() && controller.enabled)
+            {
+                float footY = controller.bounds.min.y;
+                bool river = FishingWaterSurface.TrySampleCurrent(transform.position, out Vector3 flow, out float surfaceY);
+                float depth = surfaceY - footY;
+                if (depth > .08f && depth < MaximumDepth + .4f)
+                {
+                    float deep = Mathf.Clamp01(depth / Mathf.Max(.1f, MaximumDepth));
+                    float strength = river ? Mathf.Clamp01(flow.magnitude / 4f) : 0f;
+                    dragTarget = Mathf.Lerp(1f, .62f, deep) * Mathf.Lerp(1f, .72f, strength * deep);
+                    if (river) currentTarget = flow * (.32f * Mathf.Lerp(.25f, 1f, deep));
+                }
+            }
+        }
+        float blend = 1f - Mathf.Exp(-4f * Time.deltaTime);
+        currentPush = Vector3.Lerp(currentPush, currentTarget, blend);
+        waterDrag = Mathf.Lerp(waterDrag, dragTarget, blend);
+    }
+
     internal CollisionFlags MoveCharacter(Vector3 displacement)
     {
+        UpdateCurrent();
+        displacement += currentPush * Time.deltaTime;
         Vector3 start = transform.position;
         displacement = LimitTravel(start, displacement, controller.stepOffset, transform);
         CollisionFlags result = controller.Move(displacement);

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.fishing_junk_plastic_bag
   itemName: Plastik Biru
-  icon: {fileID: 0}
-  inventoryIllustration: {fileID: 0}
+  icon: {fileID: 21300000, guid: fb09c5f65eef6867e23f33c541a1c8d7, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: fb09c5f65eef6867e23f33c541a1c8d7, type: 3}
   inventoryDescription: 
   buyPrice: 0
   sellPrice: 1

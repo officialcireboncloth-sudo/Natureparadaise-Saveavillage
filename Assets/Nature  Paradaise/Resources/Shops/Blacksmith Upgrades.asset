@@ -51,7 +51,7 @@ MonoBehaviour:
       unlockIds: []
   - item: {fileID: 11400000, guid: f0979562422245399069598416784c76, type: 2}
     displayName: Kapak
-    maximumLevel: 2
+    maximumLevel: 5
     illustration: {fileID: 0}
     upgrades:
     - level: 2
@@ -60,9 +60,49 @@ MonoBehaviour:
       constructionDays: 0
       materialCosts:
       - item: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
-        amount: 5
+        amount: 10
       - item: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
-        amount: 3
+        amount: 10
+      completedPrefab: {fileID: 0}
+      capacity: 0
+      unlockIds: []
+    - level: 3
+      requiredVillageLevel: 0
+      goldCost: 3000
+      constructionDays: 0
+      materialCosts:
+      - item: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
+        amount: 20
+      - item: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e02, type: 2}
+        amount: 15
+      completedPrefab: {fileID: 0}
+      capacity: 0
+      unlockIds: []
+    - level: 4
+      requiredVillageLevel: 0
+      goldCost: 7500
+      constructionDays: 0
+      materialCosts:
+      - item: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
+        amount: 30
+      - item: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e02, type: 2}
+        amount: 15
+      - item: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e03, type: 2}
+        amount: 10
+      completedPrefab: {fileID: 0}
+      capacity: 0
+      unlockIds: []
+    - level: 5
+      requiredVillageLevel: 0
+      goldCost: 15000
+      constructionDays: 0
+      materialCosts:
+      - item: {fileID: 11400000, guid: d82ba6b18f854458ae7ebac78d3556c2, type: 2}
+        amount: 50
+      - item: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e04, type: 2}
+        amount: 20
+      - item: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e05, type: 2}
+        amount: 10
       completedPrefab: {fileID: 0}
       capacity: 0
       unlockIds: []

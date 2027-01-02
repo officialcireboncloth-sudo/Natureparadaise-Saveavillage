@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Oak Seedling
   itemId: item.oak_seedling
+  inventoryIllustration: {fileID: 21300000, guid: 74c93a8113eeb6244ea81d10dc4ecbd3, type: 3}
+  icon: {fileID: 21300000, guid: 74c93a8113eeb6244ea81d10dc4ecbd3, type: 3}
   itemName: Oak Seedling
   buyPrice: 100
   sellPrice: 0

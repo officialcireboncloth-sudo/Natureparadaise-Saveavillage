@@ -11,17 +11,54 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Mahi-mahi
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   itemId: item.mahi_mahi
   itemName: Mahi-mahi
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 57ef5c919d8dfec40a3fea5dab6912d4, type: 3}
+  inventoryIllustration: {fileID: 0}
+  inventoryDescription: "Laut \xB7 Pulau AB \xB7 Selat Laut Lepas A-B. Berat 1.5\u201325
+    kg."
   buyPrice: 0
-  sellPrice: 320
+  sellPrice: 900
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
   category: 6
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
   maxStack: 16
   equippedTool: 0
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
+  fertilizerLevel: 0
+  requiredVillageLevel: 1
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 0
+  cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
   worldPrefab: {fileID: 1425027144221698, guid: cc9a616fb3be3b74c8674bc0e2da1ff5, type: 3}
   worldScale: {x: 0.65, y: 0.65, z: 0.65}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
+  isEdible: 0
+  foodPreparation: 0
+  healthRestore: 0
+  staminaRestore: 0
+  hungerRestore: 0
   refrigeratorCategory: 3
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

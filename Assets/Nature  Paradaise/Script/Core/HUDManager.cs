@@ -88,6 +88,7 @@ public class HUDManager : MonoBehaviour
     RectTransform runtimeHudRoot;
     RectTransform runtimeCanvasRoot;
     RectTransform timePanelRoot;
+    RectTransform goldPillRoot;
     WeatherHUDIcon weatherIcon;
     TMP_Text weatherStatusText;
     TMP_Text seasonText;
@@ -104,7 +105,7 @@ public class HUDManager : MonoBehaviour
     void ApplyContextVisibility()
     {
         bool visible=animalContextVisible||modalContextVisible||MiningContextActive();
-        foreach(var root in new[] {runtimeHudRoot,timePanelRoot})
+        foreach(var root in new[] {runtimeHudRoot,timePanelRoot,goldPillRoot})
         {
             if(root==null) continue;
             var group=root.GetComponent<CanvasGroup>();
@@ -273,7 +274,7 @@ public class HUDManager : MonoBehaviour
         RectTransform rect = weatherDebugText.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
         rect.pivot = new Vector2(1f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -94f);
+        rect.anchoredPosition = new Vector2(0f, -166f);
         rect.sizeDelta = new Vector2(420f, 58f);
         rect.localScale = Vector3.one;
     }
@@ -364,9 +365,15 @@ public class HUDManager : MonoBehaviour
         runtimeHudRoot.pivot = new Vector2(0f, 1f);
         runtimeHudRoot.anchoredPosition = new Vector2(hudScreenMargin.x, -hudScreenMargin.y);
         // Hunger dan status effect tidak mengambil ruang panel utama saat tersembunyi.
-        hudPanelSize = new Vector2(300f, 68f);
+        hudPanelSize = new Vector2(320f, 82f);
         runtimeHudRoot.sizeDelta = hudPanelSize;
-        AddSolidImage(runtimeHudRoot, GameplayHUDStyle.Panel, hudPanelSprite);
+        if (hudPanelSprite != null) AddSolidImage(runtimeHudRoot, GameplayHUDStyle.Panel, hudPanelSprite);
+        else GameplayHUDStyle.HudCard(runtimeHudRoot, 18f, GameplayHUDStyle.HudGlass);
+        // Painted-sign palette: warm berry red, leaf green, honey amber on a sunken cream track.
+        barBackgroundColor = new Color(.06f, .08f, .06f, .45f);
+        healthBarColor = new Color(.85f, .30f, .29f, 1f);
+        staminaBarColor = new Color(.45f, .69f, .27f, 1f);
+        hungerBarColor = new Color(.90f, .60f, .20f, 1f);
 
         // Counts are shown on their inventory stacks rather than duplicating them in the HUD.
         if (seedText != null) seedText.gameObject.SetActive(false);
@@ -377,7 +384,7 @@ public class HUDManager : MonoBehaviour
             runtimeHudRoot,
             template,
             "HealthBar",
-            new Vector2(10f, -8f),
+            new Vector2(14f, -12f),
             barBackgroundColor,
             healthBarColor,
             healthFillSprite,
@@ -388,7 +395,7 @@ public class HUDManager : MonoBehaviour
             runtimeHudRoot,
             template,
             "StaminaBar",
-            new Vector2(10f, -36f),
+            new Vector2(14f, -46f),
             barBackgroundColor,
             staminaBarColor,
             staminaFillSprite,
@@ -399,7 +406,7 @@ public class HUDManager : MonoBehaviour
             runtimeHudRoot,
             template,
             "HungerBar",
-            new Vector2(10f, -64f),
+            new Vector2(14f, -80f),
             barBackgroundColor,
             hungerBarColor,
             null,
@@ -414,17 +421,26 @@ public class HUDManager : MonoBehaviour
         ConfigureClockPanel(clockText);
         if (timePanelRoot != null && moneyText != null)
         {
-            ConfigureExistingText(moneyText, timePanelRoot, new Vector2(494f, -24f), new Vector2(174f, 40f), 23f);
+            // Gold pill on the row under the time card; the Menu button (GameplayPauseMenu) takes its right end.
+            goldPillRoot = CreateRect("GoldPill", runtimeCanvasRoot);
+            goldPillRoot.anchorMin = goldPillRoot.anchorMax = goldPillRoot.pivot = new Vector2(1f, 1f);
+            goldPillRoot.anchoredPosition = new Vector2(-20f - 124f - 10f, timePanelRoot.anchoredPosition.y - timePanelRoot.sizeDelta.y - 10f);
+            goldPillRoot.sizeDelta = new Vector2(240f, 48f);
+            GameplayHUDStyle.HudCard(goldPillRoot, 24f, GameplayHUDStyle.HudGlass);
+            ConfigureExistingText(moneyText, goldPillRoot, new Vector2(54f, -6f), new Vector2(172f, 36f), 24f);
             moneyText.enableAutoSizing = true;
             moneyText.fontSizeMin = 18f;
-            moneyText.fontSizeMax = 23f;
-            moneyText.alignment = TextAlignmentOptions.MidlineLeft;
+            moneyText.fontSizeMax = 24f;
+            moneyText.alignment = TextAlignmentOptions.MidlineRight;
             moneyText.margin = Vector4.zero;
+            moneyText.fontStyle = FontStyles.Bold;
+            moneyText.color = GameplayHUDStyle.TextColor;
             moneyText.gameObject.SetActive(true);
-            var currency = CreateRect("Gold Icon", timePanelRoot);
+            var currency = CreateRect("Gold Icon", goldPillRoot);
             currency.anchorMin = currency.anchorMax = new Vector2(0, .5f);
-            currency.anchoredPosition = new Vector2(466, 0);
-            currency.sizeDelta = new Vector2(48, 48);
+            currency.anchoredPosition = new Vector2(30, 0);
+            currency.sizeDelta = new Vector2(28, 28);
+            goldIcon = GameplayHUDStyle.CozyIcon("Coin") ?? goldIcon;
             if (goldIcon == null) goldIcon = Resources.Load<InventoryTheme>("UI/InventoryTheme")?.coinIcon;
             if (goldIcon != null)
             {
@@ -578,63 +594,66 @@ public class HUDManager : MonoBehaviour
         timePanelRoot = CreateRect("TimeWeatherPanel", runtimeCanvasRoot);
         timePanelRoot.anchorMin = timePanelRoot.anchorMax = new Vector2(1f, 1f);
         timePanelRoot.pivot = new Vector2(1f, 1f);
-        timePanelRoot.anchoredPosition = new Vector2(-134f, -20f);
-        timePanelRoot.sizeDelta = new Vector2(690f, 88f);
-        var panel = GameplayHUDStyle.Surface(timePanelRoot, new Color(.13f, .19f, .14f, .84f), 14);
-        panel.borderWidth = 1;
-        panel.borderColor = new Color(.72f, .79f, .62f, .28f);
+        // Compact cream card, top-right: weather | day + season | clock. Gold and Menu sit on the row below.
+        timePanelRoot.anchoredPosition = new Vector2(-20f, -20f);
+        timePanelRoot.sizeDelta = new Vector2(404f, 92f);
+        GameplayHUDStyle.HudCard(timePanelRoot, 18f);
         var iconRect = CreateRect("Current Weather Icon", timePanelRoot);
         iconRect.anchorMin = iconRect.anchorMax = new Vector2(0, 1);
         iconRect.pivot = new Vector2(.5f, 1);
-        iconRect.anchoredPosition = new Vector2(56, -8);
-        iconRect.sizeDelta = new Vector2(42, 42);
+        iconRect.anchoredPosition = new Vector2(52, -14);
+        iconRect.sizeDelta = new Vector2(36, 36);
         weatherIcon = iconRect.gameObject.AddComponent<WeatherHUDIcon>();
         weatherIcon.raycastTarget = false;
         weatherStatusText = GameplayHUDStyle.Text("Current Weather Name", timePanelRoot, "Memuat...", 15f, Vector2.zero, Vector2.zero);
-        ConfigureExistingText(weatherStatusText, timePanelRoot, new Vector2(8, -54), new Vector2(96, 24), 15);
+        ConfigureExistingText(weatherStatusText, timePanelRoot, new Vector2(8, -58), new Vector2(88, 24), 15);
         weatherStatusText.alignment = TextAlignmentOptions.Center;
         weatherStatusText.enableAutoSizing = true;
         weatherStatusText.fontSizeMin = 12f;
         weatherStatusText.fontSizeMax = 15f;
         weatherStatusText.textWrappingMode = TextWrappingModes.NoWrap;
+        weatherStatusText.color = GameplayHUDStyle.HudInkSoft;
         if (weatherArtwork == null)
             weatherArtwork = Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme");
-        foreach (float x in new[] { 112f, 290f, 430f })
+        foreach (float x in new[] { 102f, 276f })
         {
             var divider = CreateRect("Divider", timePanelRoot);
             divider.anchorMin = divider.anchorMax = new Vector2(0, .5f);
             divider.anchoredPosition = new Vector2(x, 0);
-            divider.sizeDelta = new Vector2(1, 44);
-            AddSolidImage(divider, new Color(.74f,.80f,.68f,.25f));
+            divider.sizeDelta = new Vector2(2, 50);
+            var line = GameplayHUDStyle.Surface(divider, new Color(.52f, .33f, .24f, .28f), 1f);
+            line.borderWidth = 0f;
         }
 
         RectTransform rect = clock.rectTransform;
         rect.SetParent(timePanelRoot, false);
         rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(130f, -17f);
-        rect.sizeDelta = new Vector2(146f, 30f);
+        rect.anchoredPosition = new Vector2(118f, -14f);
+        rect.sizeDelta = new Vector2(150f, 34f);
         rect.localScale = Vector3.one;
-        clock.fontSize = 23f;
+        clock.fontSize = 26f;
         clock.enableAutoSizing = true;
-        clock.fontSizeMin = 19;
-        clock.fontSizeMax = 23;
+        clock.fontSizeMin = 20;
+        clock.fontSizeMax = 26;
         clock.fontStyle = FontStyles.Bold;
+        clock.color = GameplayHUDStyle.HudInk;
         clock.richText = true;
         clock.alignment = TextAlignmentOptions.MidlineLeft;
         clock.textWrappingMode = TextWrappingModes.NoWrap;
         clock.raycastTarget = false;
         clock.margin = Vector4.zero;
         seasonText = GameplayHUDStyle.Text("Season Name", timePanelRoot, GetSeasonLabel(), 16, Vector2.zero, Vector2.zero);
-        ConfigureExistingText(seasonText, timePanelRoot, new Vector2(130, -49), new Vector2(146, 24), 16);
+        ConfigureExistingText(seasonText, timePanelRoot, new Vector2(118, -50), new Vector2(150, 26), 18);
         seasonText.alignment = TextAlignmentOptions.MidlineLeft;
         seasonText.margin = Vector4.zero;
-        seasonText.color = new Color(.79f, .84f, .75f);
-        timeOfDayText = GameplayHUDStyle.Text("Time Of Day", timePanelRoot, "06:00", 25, Vector2.zero, Vector2.zero);
-        ConfigureExistingText(timeOfDayText, timePanelRoot, new Vector2(304, -23), new Vector2(112, 42), 25);
+        seasonText.color = GameplayHUDStyle.HudInkSoft;
+        timeOfDayText = GameplayHUDStyle.Text("Time Of Day", timePanelRoot, "06:00", 32, Vector2.zero, Vector2.zero);
+        ConfigureExistingText(timeOfDayText, timePanelRoot, new Vector2(284, -22), new Vector2(112, 48), 32);
         timeOfDayText.alignment = TextAlignmentOptions.Center;
         timeOfDayText.margin = Vector4.zero;
         timeOfDayText.fontStyle = FontStyles.Bold;
+        timeOfDayText.color = GameplayHUDStyle.HudInk;
         RefreshWeatherIndicator();
         timePanelRoot.gameObject.AddComponent<GameplayPauseMenu>();
     }
@@ -680,32 +699,35 @@ public class HUDManager : MonoBehaviour
         background.anchorMax = new Vector2(0f, 1f);
         background.pivot = new Vector2(0f, 1f);
         background.anchoredPosition = position;
-        background.sizeDelta = new Vector2(280f, 22f);
-        GameplayHUDStyle.Icon(background, objectName == "HealthBar" ? MainMenuIcon.Kind.Heart : objectName == "StaminaBar" ? MainMenuIcon.Kind.Energy : MainMenuIcon.Kind.Drop,
-            fillColor, new(0f,0f), new(.08f,1f));
-        RectTransform track = GameplayHUDStyle.Rect("Track", background, new(.12f,.27f), new(.63f,.73f));
-        AddSolidImage(track, backgroundColor, progressBackgroundSprite);
+        background.sizeDelta = new Vector2(292f, 26f);
+        string cozy = objectName == "HealthBar" ? "Heart" : objectName == "StaminaBar" ? "Stamina" : null;
+        if (cozy == null || GameplayHUDStyle.CozyImage(cozy, background, new(-.01f,-.12f), new(.10f,1.12f)) == null)
+            GameplayHUDStyle.Icon(background, objectName == "HealthBar" ? MainMenuIcon.Kind.Heart : objectName == "StaminaBar" ? MainMenuIcon.Kind.Energy : MainMenuIcon.Kind.Drop,
+                fillColor, new(0f,0f), new(.09f,1f));
+        RectTransform track = GameplayHUDStyle.Rect("Track", background, new(.12f,.22f), new(.70f,.78f));
+        var trackImage = AddSolidImage(track, backgroundColor, progressBackgroundSprite);
+        if (trackImage is MainMenuRoundedImage sunken) { sunken.borderWidth = 0f; sunken.radius = 9f; }
 
         RectTransform fillRect = CreateRect("Fill", track);
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = new Vector2(1f, 1f);
-        fillRect.offsetMax = new Vector2(-1f, -1f);
+        fillRect.offsetMin = new Vector2(2f, 2f);
+        fillRect.offsetMax = new Vector2(-2f, -2f);
         AddSolidImage(fillRect, fillColor, fillSprite);
         fill = fillRect;
 
         valueText = Instantiate(textTemplate, background);
         valueText.name = "Value";
         valueText.gameObject.SetActive(true);
-        valueText.color = Color.white;
-        valueText.fontSize = 16f;
-        valueText.fontStyle = FontStyles.Normal;
+        valueText.color = GameplayHUDStyle.TextColor;
+        valueText.fontSize = 17f;
+        valueText.fontStyle = FontStyles.Bold;
         valueText.alignment = TextAlignmentOptions.MidlineRight;
         valueText.textWrappingMode = TextWrappingModes.NoWrap;
         valueText.raycastTarget = false;
 
         RectTransform valueRect = valueText.rectTransform;
-        valueRect.anchorMin = new Vector2(.65f, 0f);
+        valueRect.anchorMin = new Vector2(.72f, 0f);
         valueRect.anchorMax = Vector2.one;
         valueRect.pivot = new Vector2(0.5f, 0.5f);
         valueRect.offsetMin = Vector2.zero;
@@ -718,7 +740,7 @@ public class HUDManager : MonoBehaviour
         RectTransform grid = CreateRect("StatusEffectGrid_Runtime", canvasRoot);
         grid.anchorMin = grid.anchorMax = new Vector2(0f, 1f);
         grid.pivot = new Vector2(0f, 1f);
-        grid.anchoredPosition = new Vector2(22f, -130f);
+        grid.anchoredPosition = new Vector2(22f, -124f);
         grid.sizeDelta = new Vector2(100f, 306f);
 
         for (int index = 0; index < 6; index++)
@@ -816,7 +838,7 @@ public class HUDManager : MonoBehaviour
         if (runtimeHudRoot != null)
         {
             Vector2 panelSize = runtimeHudRoot.sizeDelta;
-            panelSize.y = status.HungerEnabled ? 96f : 68f;
+            panelSize.y = status.HungerEnabled ? 116f : 82f;
             runtimeHudRoot.sizeDelta = panelSize;
         }
         if (status.HungerEnabled && hungerFill != null)
@@ -887,6 +909,7 @@ public class HUDManager : MonoBehaviour
     {
         Vector2 anchorMax = fill.anchorMax;
         anchorMax.x = Mathf.Clamp01(value);
+        fill.gameObject.SetActive(anchorMax.x > .03f);
         fill.anchorMax = anchorMax;
     }
 }

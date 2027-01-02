@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.marlin
   itemName: Marlin
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 09d2acd0afd7ce448a7e21febe07c565, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

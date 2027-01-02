@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Tin Can
   m_EditorClassIdentifier:
   itemId: item.fishing_junk_tin_can
+  inventoryIllustration: {fileID: 21300000, guid: 2fbb33affc382746a62ac8945e020fd4, type: 3}
+  icon: {fileID: 21300000, guid: 2fbb33affc382746a62ac8945e020fd4, type: 3}
   itemName: Kaleng Bekas
   buyPrice: 0
   sellPrice: 1

@@ -16,19 +16,19 @@ MonoBehaviour:
   rareChance: 0.04
   noBiteChance: 0.2
   junk:
-  - item: {fileID: 11400000, guid: e836cca4fd23441d867405d1b2a0b583, type: 2}
-    weight: 2
   - item: {fileID: 11400000, guid: 9db2af5d4eff4f32ac722347b1b39a8d, type: 2}
     weight: 4
+  - item: {fileID: 11400000, guid: 627a35539fe018f418afd9695447acd5, type: 2}
+    weight: 3
+  - item: {fileID: 11400000, guid: 1e8cc3b796c766f4a91577c947b86008, type: 2}
+    weight: 2
+  - item: {fileID: 11400000, guid: e836cca4fd23441d867405d1b2a0b583, type: 2}
+    weight: 2
   - item: {fileID: 11400000, guid: 9b594949d94b4fc48ac6ed08c62aa23b, type: 2}
     weight: 1
-  - item: {fileID: 11400000, guid: 1e8cc3b796c766f4a91577c947b86008, type: 2}
-    weight: 1.5
-  - item: {fileID: 11400000, guid: 627a35539fe018f418afd9695447acd5, type: 2}
-    weight: 2
-  - item: {fileID: 11400000, guid: 9ecf691b29c045f0a8a18bb1521aae62, type: 2}
-    weight: 0.5
   - item: {fileID: 11400000, guid: 9b5c638328aa4fa8a09fcb655d36c201, type: 2}
     weight: 0.5
   - item: {fileID: 11400000, guid: 99f217379d8d4ccd820b64de0793abf9, type: 2}
+    weight: 0.5
+  - item: {fileID: 11400000, guid: 9ecf691b29c045f0a8a18bb1521aae62, type: 2}
     weight: 0.5

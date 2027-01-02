@@ -154,6 +154,7 @@ public sealed class PersonalAnimal : MonoBehaviour
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? species.ToString() : displayName;
     public CompanionSpecies Species => species;
     public CompanionCommand Command => command;
+    public string CompanionId => companionId;
     public bool IsTamed => tamed;
     public bool IsActiveCompanion => activeCompanion;
     public int HeartPoints => heartPoints;
@@ -219,7 +220,7 @@ public sealed class PersonalAnimal : MonoBehaviour
             return;
         }
         ShowCommandPrompt();
-        if (command == CompanionCommand.Stay) { ApplyAnimation(false, false); return; }
+        if (command == CompanionCommand.Stay) { if (!TreadWater()) ApplyAnimation(false, false); return; }
 
         Vector3 destination;
         float stopDistance;
@@ -247,7 +248,7 @@ public sealed class PersonalAnimal : MonoBehaviour
             pathFailedSince = -1f;
             CancelSafeArrival();
             if (command == CompanionCommand.GoHome) command = CompanionCommand.Stay;
-            ApplyAnimation(false, false);
+            if (!TreadWater()) ApplyAnimation(false, false);
             return;
         }
         MoveTo(destination, distance);
@@ -297,9 +298,98 @@ public sealed class PersonalAnimal : MonoBehaviour
         direction.y = 0f;
         if (direction.sqrMagnitude > 0.0001f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 8f);
-        transform.position = ground;
-        if (Vector3.Distance(transform.position, path[waypoint]) < 0.15f) waypoint++;
+        transform.position = InWater(ground, true);
+        // Swimming or wading puts the body below the waypoint's height, so compare on the ground plane.
+        Vector3 toWaypoint = path[waypoint] - transform.position;
+        if (new Vector2(toWaypoint.x, toWaypoint.z).magnitude < 0.15f && Mathf.Abs(toWaypoint.y) < 1.5f) waypoint++;
         ApplyAnimation(true, remainingDistance > 8f || heartPoints >= 700);
+    }
+
+    // --- Water: the ground search can land on the water surface collider (layer Water), which left the
+    // companion standing on top of rivers and the sea. In shallow water it now walks on the bed (wading);
+    // deeper than about half its height it swims: body sunk so only head and back show, a gentle bob,
+    // paddling with the walk cycle and rings on the surface.
+    static readonly RaycastHit[] WaterBedHits = new RaycastHit[16];
+    bool swimming;
+    float bodyHeight = -1f, lastSwimRipple;
+
+    float BodyHeight
+    {
+        get
+        {
+            if (bodyHeight > 0f) return bodyHeight;
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return bodyHeight = 0.6f;
+            Bounds bounds = renderers[0].bounds;
+            foreach (Renderer r in renderers) bounds.Encapsulate(r.bounds);
+            return bodyHeight = Mathf.Clamp(bounds.size.y, 0.3f, 2.5f);
+        }
+    }
+
+    Vector3 InWater(Vector3 point, bool moving)
+    {
+        swimming = false;
+        if (!Physics.Raycast(point + Vector3.up * 3f, Vector3.down, out RaycastHit water, 6f,
+                PlayerWadingLimit.WaterLayerMask, QueryTriggerInteraction.Collide))
+            return point;
+        float waterY = water.point.y;
+        float bedY = waterY - 30f;
+        // The ground search starts well above both the animal and the water: the sea plane runs on under the
+        // islands, so the ground there lies above the "water" and the animal is on land, not swimming.
+        float top = Mathf.Max(point.y, waterY) + 6f;
+        int count = Physics.RaycastNonAlloc(new Vector3(point.x, top, point.z), Vector3.down, WaterBedHits, top - bedY,
+            ~PlayerWadingLimit.WaterLayerMask, QueryTriggerInteraction.Ignore);
+        float landY = float.NegativeInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = WaterBedHits[i];
+            if (hit.normal.y <= 0.15f || hit.transform.IsChildOf(transform) || hit.collider is CharacterController) continue;
+            // Only ground within reach of the feet counts (not a roof or tree canopy high overhead).
+            if (hit.point.y > point.y + 1.5f && !(hit.collider is TerrainCollider)) continue;
+            if (hit.point.y <= waterY + 0.02f) bedY = Mathf.Max(bedY, hit.point.y);
+            else landY = Mathf.Max(landY, hit.point.y);
+        }
+        if (landY > float.NegativeInfinity)
+            // On land above the water. An animal left sunk below the ground is lifted back onto it.
+            return point.y < landY - 0.3f ? new Vector3(point.x, landY, point.z) : point;
+        float depth = waterY - bedY;
+        if (depth <= 0.02f) return point;
+        Vector3 surface = new(point.x, waterY + 0.01f, point.z);
+        float height = BodyHeight;
+        if (depth <= height * 0.45f)
+        {
+            if (moving && Time.time - lastSwimRipple > 0.35f)
+            {
+                lastSwimRipple = Time.time;
+                WaterRipples.Emit(surface, 0.45f);
+            }
+            return new Vector3(point.x, bedY, point.z);
+        }
+        swimming = true;
+        if (Time.time - lastSwimRipple > (moving ? 0.3f : 0.9f))
+        {
+            lastSwimRipple = Time.time;
+            WaterRipples.Emit(surface, moving ? 0.7f : 0.4f);
+            if (moving) FarmActionEffects.Burst(FarmEffect.Wade, surface, Vector3.zero, 0.18f, 1, false);
+        }
+        float bob = Mathf.Sin(Time.time * 3.2f + GetInstanceID() * 0.37f) * 0.025f;
+        // Capped so the next ground search (which starts 1.2 m above and accepts 0.65 m of difference) still
+        // finds the surface from a sunken body, even for a large animal.
+        return new Vector3(point.x, waterY - Mathf.Min(height * 0.55f, 0.55f) + bob, point.z);
+    }
+
+    // While waiting in deep water the companion keeps paddling in place instead of standing idle.
+    bool TreadWater()
+    {
+        Vector3 position = InWater(transform.position, false);
+        if (!swimming)
+        {
+            if (position.y > transform.position.y + 0.25f) transform.position = position;
+            return false;
+        }
+        transform.position = position;
+        ApplyAnimation(true, false);
+        return true;
     }
 
     void ShowCommandPrompt()
@@ -323,6 +413,48 @@ public sealed class PersonalAnimal : MonoBehaviour
         path = null;
         pathFailedSince = -1f;
         nextPathTime = 0f;
+        // Too far to walk (another island, the other end of the map): after a moment it comes running in
+        // from its own direction, just out of the player's way, instead of trekking for minutes.
+        Vector3 flat = transform.position - player.position;
+        flat.y = 0f;
+        if (runInRoutine != null) StopCoroutine(runInRoutine);
+        runInRoutine = null;
+        if (flat.magnitude > WhistleRunInDistance)
+            runInRoutine = StartCoroutine(RunInFromAfar(player, flat.normalized));
+    }
+
+    const float WhistleRunInDistance = 70f;
+    // Separate from arrivalRoutine: walking (which cancels the safe arrival) must not cancel the run-in.
+    Coroutine runInRoutine;
+
+    IEnumerator RunInFromAfar(Transform player, Vector3 fromDirection)
+    {
+        float wait = Mathf.Max(farArrivalDelay, 1.6f);
+        while (wait > 0f)
+        {
+            if (TimeManager.Instance == null || !TimeManager.Instance.IsPaused) wait -= Time.deltaTime;
+            yield return null;
+        }
+        runInRoutine = null;
+        if (player == null || command != CompanionCommand.Follow || mountedPlayer != null) yield break;
+        // Try a few spots on its side of the player (then a bit around it) for dry, walkable ground.
+        for (int attempt = 0; attempt < 9; attempt++)
+        {
+            float turn = (attempt + 1) / 2 * 35f * (attempt % 2 == 0 ? 1f : -1f);
+            Vector3 direction = Quaternion.Euler(0f, turn, 0f) * fromDirection;
+            Vector3 spot = player.position + direction * 18f;
+            if (!TryGround(spot, out Vector3 ground) || Mathf.Abs(ground.y - player.position.y) > 6f) continue;
+            Vector3 placed = InWater(ground, false);
+            if (swimming) { swimming = false; continue; }
+            transform.SetPositionAndRotation(placed, Quaternion.LookRotation(-direction));
+            path = null;
+            pathFailedSince = -1f;
+            nextPathTime = 0f;
+            SaveLoadFeedback.Instance?.ShowMessage($"{DisplayName} berlari datang mendengar siulan!");
+            yield break;
+        }
+        // No open ground nearby: fall back to the normal safe arrival behind the player.
+        ScheduleSafeArrival(player.position - player.forward * followDistance);
     }
 
     public void SetCommand(CompanionCommand value, Transform player = null)
@@ -826,6 +958,10 @@ public sealed class PersonalAnimal : MonoBehaviour
         if (limit != null)
             horizontalTarget = transform.position + limit.LimitTravel(transform.position,
                 horizontalTarget - transform.position, PlayerDimensions.StepOffset, transform);
+        // The horse is long: its chest must have footing too, or it walks off a cliff edge or a pier and its front
+        // half hangs over the water. Probe ahead of the body for ground at most a step-down below, not under deep water.
+        if (horizontalDelta.sqrMagnitude > 0.000001f && !MountedFrontHasFooting(horizontalTarget, mountedMoveDirection.normalized, limit))
+            horizontalTarget = new Vector3(transform.position.x, horizontalTarget.y, transform.position.z);
         bool hasGround = TryMountedGround(horizontalTarget, out Vector3 ground);
         if (hasGround && transform.position.y <= ground.y + 0.08f && mountedVerticalVelocity <= 0f)
         {
@@ -942,6 +1078,27 @@ public sealed class PersonalAnimal : MonoBehaviour
     /// Ground check khusus mount. Berbeda dari pathfinding, collider di samping tidak
     /// membatalkan terrain yang valid sehingga kuda tetap bisa mendarat dekat object.
     /// </summary>
+    const float MountedFrontReach = 0.85f, MountedMaxStepDown = 0.9f;
+
+    bool MountedFrontHasFooting(Vector3 target, Vector3 direction, PlayerWadingLimit limit)
+    {
+        if (SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior) return true;
+        Vector3 front = target + direction * MountedFrontReach;
+        float feet = transform.position.y;
+        Vector3 origin = new(front.x, feet + 1.5f, front.z);
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, MountedGroundHits, 1.5f + MountedMaxStepDown, MountedSurfaceLayers,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = MountedGroundHits[i];
+            if (hit.collider == null || hit.transform.IsChildOf(transform) ||
+                (mountedPlayer != null && hit.transform.IsChildOf(mountedPlayer.transform)))
+                continue;
+            if (limit == null || limit.CanStandAt(hit.point)) return true;
+        }
+        return false;
+    }
+
     bool TryMountedGround(Vector3 point, out Vector3 ground)
     {
         ground = point;

@@ -14,11 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.koi
   itemName: Koi
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 5515d114ec0716147b1fee252df1009f, type: 3}
   inventoryIllustration: {fileID: 0}
-  inventoryDescription: 
+  inventoryDescription: "Danau \xB7 Danau & sungai \xB7 semua pulau. Berat 0.15\u20137
+    kg."
   buyPrice: 0
-  sellPrice: 0
+  sellPrice: 350
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
   category: 6
   feedKind: 0
   isAnimalProduct: 0
@@ -58,3 +61,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
+  baitKind: 0

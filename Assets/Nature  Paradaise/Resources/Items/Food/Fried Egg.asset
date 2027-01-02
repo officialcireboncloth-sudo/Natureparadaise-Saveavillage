@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Fried Egg
   itemId: item.fried_egg
+  inventoryIllustration: {fileID: 21300000, guid: 1e9515daf9f3f7826b8d4e6641a02ddb, type: 3}
+  icon: {fileID: 21300000, guid: 1e9515daf9f3f7826b8d4e6641a02ddb, type: 3}
   itemName: Fried Egg
   buyPrice: 0
   sellPrice: 70

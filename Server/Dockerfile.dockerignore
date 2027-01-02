@@ -1,0 +1,9 @@
+# The build context is the whole Unity repository; send only what the image needs.
+*
+!Server/src/
+!Assets/Nature  Paradaise/Data/Balance/
+**/bin/
+**/obj/
+**/*.db
+**/*.db-shm
+**/*.db-wal

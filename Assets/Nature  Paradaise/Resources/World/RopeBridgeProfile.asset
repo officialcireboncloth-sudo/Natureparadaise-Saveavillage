@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1534dff3f4c3d424c8226534c71418cf, type: 3}
+  m_Name: RopeBridgeProfile
+  m_EditorClassIdentifier: 
+  lengthAxis: 0
+  widthAxis: 2
+  start: -16.125662
+  end: 0.22793388
+  center: 0.0003386736
+  halfWidth: 1.1414981
+  deckHeights:
+  - 0.18657583
+  - 0.18657583
+  - 0.18657583
+  - 0.08538568
+  - -0.088648975
+  - -0.30262023
+  - -0.4015791
+  - -0.5341634
+  - -0.66482866
+  - -0.72255105
+  - -0.81515867
+  - -0.8307137
+  - -0.8532482
+  - -0.84294903
+  - -0.7822217
+  - -0.7334826
+  - -0.66108936
+  - -0.52763253
+  - -0.42011702
+  - -0.30560684
+  - -0.08672296
+  - 0.0838635
+  - 0.1912697
+  - 0.1912697
+  - 0.1912697

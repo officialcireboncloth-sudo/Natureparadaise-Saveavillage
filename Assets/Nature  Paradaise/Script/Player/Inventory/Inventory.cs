@@ -27,19 +27,26 @@ public class Inventory : MonoBehaviour
 
     public int BagColumnCount => 8;
     public int BagRowCount => Mathf.CeilToInt(MainCapacity / (float)BagColumnCount);
-    public int MainCapacity => Mathf.Max(8, baseBagSlotCount) + GetBackpackBonus(backpackLevel);
+    // Bag slots per level (hotbar slots are extra): Lv1 10, Lv2 15, Lv3 20, Lv4 30, Lv5 50.
+    // Fixed here so the old per-scene base+bonus table no longer decides capacity.
+    static readonly int[] BagSlotsByLevel = { 10, 15, 20, 30, 50 };
+    public const int MaxBackpackLevel = 4;
+    // DEBUG: tas sementara dipaksa langsung level 5 (50 slot). Kembalikan ke 0 sebelum rilis / saat reset.
+    public const int DebugMinBackpackLevel = 4;
+    public static int BagSlotsAtLevel(int level) => BagSlotsByLevel[Mathf.Clamp(level, 0, MaxBackpackLevel)];
+    public int MainCapacity => BagSlotsAtLevel(backpackLevel);
     public int HotbarSlotCount => Mathf.Clamp(hotbarSlotCount, 1, 8);
     public int Capacity => MainCapacity + HotbarSlotCount;
     public int BackpackLevel => backpackLevel;
     public bool HasStarterPitchfork { get; private set; }
     public bool HasStarterMilker { get; private set; }
     /// <summary>Capacity used to validate an incoming save without resizing the live inventory.</summary>
-    public int CapacityAtBackpackLevel(int level) => Mathf.Max(8,baseBagSlotCount)+GetBackpackBonus(level)+HotbarSlotCount;
+    public int CapacityAtBackpackLevel(int level) => BagSlotsAtLevel(level)+HotbarSlotCount;
 
     /// <summary>Commits a fully resolved save in one notification, preserving stacks larger than a newer limit by splitting them beforehand.</summary>
     public void RestoreContents(int level,List<ItemStack> restored)
     {
-        int targetLevel=Mathf.Clamp(level,0,maximumBackpackLevel);
+        int targetLevel=Mathf.Clamp(level,DebugMinBackpackLevel,MaxBackpackLevel);
         if(restored==null || restored.Count!=CapacityAtBackpackLevel(targetLevel))throw new ArgumentException("Invalid prepared inventory capacity.");
         foreach(var stack in restored)
             if(stack!=null && (stack.item==null || stack.count<=0 || stack.count>stack.item.StackLimit))throw new ArgumentException("Invalid prepared inventory stack.");
@@ -181,10 +188,12 @@ public class Inventory : MonoBehaviour
             return false;
 
         int remaining = amount;
+        // Exact item first; then its kinds (e.g. a "Kayu" cost takes leftover generic wood before Kayu Birch/Oak/...).
+        for (int pass = 0; pass < 2 && remaining > 0; pass++)
         for (int i = slots.Count - 1; i >= 0 && remaining > 0; i--)
         {
             ItemStack slot = slots[i];
-            if (!IsValid(slot) || slot.item != item)
+            if (!IsValid(slot) || (pass == 0 ? slot.item != item : slot.item == item || !slot.item.Satisfies(item)))
                 continue;
 
             int removed = Mathf.Min(remaining, slot.count);
@@ -204,7 +213,7 @@ public class Inventory : MonoBehaviour
     {
         int total = 0;
         for (int i = 0; i < slots.Count; i++)
-            if (IsValid(slots[i]) && slots[i].item == item)
+            if (IsValid(slots[i]) && slots[i].item.Satisfies(item))
                 total += slots[i].count;
         return total;
     }
@@ -293,7 +302,7 @@ public class Inventory : MonoBehaviour
     /// <summary>Mengatur level tas berdasarkan tabel bonus slot modular.</summary>
     public void SetBackpackLevel(int level)
     {
-        backpackLevel = Mathf.Clamp(level, 0, maximumBackpackLevel);
+        backpackLevel = Mathf.Clamp(level, DebugMinBackpackLevel, MaxBackpackLevel);
         NormalizeSlots();
         OnInventoryChanged?.Invoke();
     }
@@ -301,7 +310,7 @@ public class Inventory : MonoBehaviour
     /// <summary>Menambah level backpack dan membangun ulang kapasitas grid jika belum maksimum.</summary>
     public bool TryUpgradeBackpack()
     {
-        if (backpackLevel >= maximumBackpackLevel)
+        if (backpackLevel >= MaxBackpackLevel)
             return false;
         SetBackpackLevel(backpackLevel + 1);
         return true;
@@ -373,7 +382,7 @@ public class Inventory : MonoBehaviour
     {
         baseBagSlotCount = Mathf.Max(8, baseBagSlotCount);
         maximumBackpackLevel = Mathf.Max(0, maximumBackpackLevel);
-        backpackLevel = Mathf.Clamp(backpackLevel, 0, maximumBackpackLevel);
+        backpackLevel = Mathf.Clamp(backpackLevel, DebugMinBackpackLevel, MaxBackpackLevel);
         hotbarSlotCount = 8;
         capacity = Capacity;
 

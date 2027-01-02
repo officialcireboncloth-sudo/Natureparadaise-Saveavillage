@@ -103,6 +103,14 @@ public sealed class TreeProgress
     public FruitTreeCare Care=>care??=new FruitTreeCare
     {version=growth>0?1:0,days=Mathf.CeilToInt(Mathf.Max(0,growth)),minimumSoil=growth>0?0:100};
     public TreeProgress Copy(){var copy=(TreeProgress)MemberwiseClone();copy.care=care?.Copy();return copy;}
+    // 1 = wild trees use the 3-stage, 60-day forest growth. Older saves stored 28 days as fully grown.
+    public int scheme;
+    public void MigrateWild(TreeDefinition definition)
+    {
+        if (scheme >= 1 || definition == null) return;
+        scheme = 1;
+        if (definition.wildTree && !definition.UsesFruitCare && growth >= 28f) growth = Mathf.Max(growth, definition.matureDays);
+    }
     public bool Mature(TreeDefinition definition) => growth >= definition.matureDays;
 
     public static TreeProgress Create(TreeDefinition definition, int day, bool mature) => new()
@@ -110,6 +118,7 @@ public sealed class TreeProgress
         plantedDay = mature && definition != null ? day - definition.matureDays : day,
         age = mature && definition != null ? definition.matureDays : 0,
         lastProcessedDay = day - 1,
+        scheme = 1,
         growth = mature && definition != null ? definition.matureDays : 0
     };
 

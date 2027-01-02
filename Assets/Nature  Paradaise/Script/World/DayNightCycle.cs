@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 [DisallowMultipleComponent]
 /// <summary>
@@ -43,9 +44,18 @@ public sealed class DayNightCycle : MonoBehaviour
     float targetWeatherFogDensity;
     float cloudShadowWeight;
     float targetCloudShadowWeight;
+    // How much of the cloud weight shows as separate shadows on the ground. A fully overcast or rainy sky
+    // lights the ground evenly, so its gaps would only look like pale puddles.
+    float cloudPatchVisibility = 1f;
+    float targetCloudPatchVisibility = 1f;
     RuntimeTerrainCloudShadow terrainCloudShadow;
     bool receivedWeatherState;
     Light interiorLight;
+    // Most interiors only have two small point lights, which left the room corners nearly black. A soft fill
+    // light from above (only where the interior has no main light of its own) and an interior grade make
+    // rooms evenly and warmly lit.
+    Light interiorFill;
+    Volume interiorLook;
     bool suppressingWorldSun;
     bool worldSunWasEnabled;
     bool receivedSeasonState;
@@ -134,6 +144,13 @@ public sealed class DayNightCycle : MonoBehaviour
             WeatherType.Blizzard => 1f,
             _ => 0f
         };
+        targetCloudPatchVisibility = impact.Weather switch
+        {
+            WeatherType.Cloudy or WeatherType.Drizzle or WeatherType.Snow => 0.25f,
+            WeatherType.Rain or WeatherType.HeavyRain or WeatherType.WindRainStorm or WeatherType.Cyclone
+                or WeatherType.Thunderstorm or WeatherType.Blizzard => 0f,
+            _ => 1f
+        };
         if (!receivedWeatherState)
         {
             receivedWeatherState = true;
@@ -143,6 +160,7 @@ public sealed class DayNightCycle : MonoBehaviour
             weatherTint = targetWeatherTint;
             weatherFogDensity = targetWeatherFogDensity;
             cloudShadowWeight = targetCloudShadowWeight;
+            cloudPatchVisibility = targetCloudPatchVisibility;
         }
     }
 
@@ -184,21 +202,65 @@ public sealed class DayNightCycle : MonoBehaviour
                     break;
                 }
         }
+        if (interiorLight == null || interiorLight == interiorFill)
+            interiorLight = EnsureInteriorFill(scene);
+        EnsureInteriorLook(true);
         RenderSettings.sun = interiorLight;
         RenderSettings.fog = false;
         RenderSettings.fogDensity = 0f;
         RenderSettings.skybox = null;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.68f, 0.72f, 0.78f);
-        RenderSettings.ambientEquatorColor = new Color(0.52f, 0.55f, 0.60f);
-        RenderSettings.ambientGroundColor = new Color(0.30f, 0.32f, 0.35f);
+        RenderSettings.ambientSkyColor = new Color(0.82f, 0.80f, 0.76f);
+        RenderSettings.ambientEquatorColor = new Color(0.66f, 0.62f, 0.57f);
+        RenderSettings.ambientGroundColor = new Color(0.42f, 0.38f, 0.34f);
         RenderSettings.reflectionIntensity = 0.65f;
         UpdateAmbientProbe();
         if (terrainCloudShadow != null) terrainCloudShadow.SetWeight(0f);
     }
 
+    Light EnsureInteriorFill(UnityEngine.SceneManagement.Scene scene)
+    {
+        if (interiorFill != null && interiorFill.gameObject.scene == scene) return interiorFill;
+        if (interiorFill != null) Destroy(interiorFill.gameObject);
+        var go = new GameObject("Runtime Interior Fill Light");
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+        // Steep and from the camera's side, like light through windows and a ceiling lamp: it reaches the
+        // floor and the walls facing the player without long shadows across the room.
+        go.transform.rotation = Quaternion.Euler(62f, 215f, 0f);
+        interiorFill = go.AddComponent<Light>();
+        interiorFill.type = LightType.Directional;
+        interiorFill.color = new Color(1f, 0.93f, 0.84f);
+        interiorFill.intensity = 0.9f;
+        interiorFill.shadows = LightShadows.Soft;
+        interiorFill.shadowStrength = 0.55f;
+        return interiorFill;
+    }
+
+    void EnsureInteriorLook(bool inside)
+    {
+        if (interiorLook == null)
+        {
+            if (!inside) return;
+            var go = new GameObject("Runtime Interior Look");
+            DontDestroyOnLoad(go);
+            interiorLook = go.AddComponent<Volume>();
+            interiorLook.isGlobal = true;
+            interiorLook.priority = 20;
+            VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            profile.name = "Runtime Interior Look";
+            var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral);
+            var grade = profile.Add<ColorAdjustments>(true);
+            grade.postExposure.Override(0.35f); grade.contrast.Override(6f); grade.saturation.Override(6f);
+            var vignette = profile.Add<Vignette>(true); vignette.intensity.Override(0.16f); vignette.smoothness.Override(0.5f);
+            var bloom = profile.Add<Bloom>(true); bloom.threshold.Override(1.1f); bloom.intensity.Override(0.18f);
+            interiorLook.sharedProfile = profile;
+        }
+        interiorLook.weight = inside ? 1f : 0f;
+    }
+
     void RestoreWorldSun()
     {
+        EnsureInteriorLook(false);
         if (!suppressingWorldSun) return;
         if (sun != null) sun.enabled = worldSunWasEnabled;
         suppressingWorldSun = false;
@@ -224,6 +286,7 @@ public sealed class DayNightCycle : MonoBehaviour
         weatherTint = Color.Lerp(weatherTint, targetWeatherTint, blend);
         weatherFogDensity = Mathf.Lerp(weatherFogDensity, targetWeatherFogDensity, blend);
         cloudShadowWeight = Mathf.Lerp(cloudShadowWeight, targetCloudShadowWeight, blend);
+        cloudPatchVisibility = Mathf.Lerp(cloudPatchVisibility, targetCloudPatchVisibility, blend);
 
         BlendSeasonLighting(blend);
         bool softPalette = gardenLighting != null && gardenLighting.useTimeOfDayPalette;
@@ -279,7 +342,7 @@ public sealed class DayNightCycle : MonoBehaviour
             float nighttimeCloudVisibility = Mathf.Lerp(0.42f, 1f, daylight);
             float sunnyStrength = gardenLighting != null && weather != null && weather.CurrentWeather == WeatherType.Sunny
                 ? gardenLighting.sunnyCloudStrength : 1f;
-            terrainCloudShadow.SetWeight(cloudEnabled ? cloudShadowWeight * nighttimeCloudVisibility * sunnyStrength : 0f);
+            terrainCloudShadow.SetWeight(cloudEnabled ? cloudShadowWeight * cloudPatchVisibility * nighttimeCloudVisibility * sunnyStrength : 0f);
         }
         float passingCloud = Mathf.PerlinNoise(Time.unscaledTime * 0.04f, 17.35f);
         float cloudSunMultiplier = Mathf.Lerp(1f, Mathf.Lerp(0.72f, 0.9f, passingCloud), cloudShadowWeight);

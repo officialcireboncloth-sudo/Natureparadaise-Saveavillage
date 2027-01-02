@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.sprinkler_lv1
   itemName: Sprinkler Lv.1
-  icon: {fileID: 0}
-  inventoryIllustration: {fileID: 0}
+  icon: {fileID: 21300000, guid: e2f63b200ea951f4288f830b1518f9a5, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: e2f63b200ea951f4288f830b1518f9a5, type: 3}
   inventoryDescription: 
   buyPrice: 500
   sellPrice: 0

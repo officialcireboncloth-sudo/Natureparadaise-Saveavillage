@@ -24,6 +24,18 @@ MonoBehaviour:
   requiredBait: {fileID: 11400000, guid: 8a2222fa77ce4c8aa3bed87d47687002, type: 2}
   requiredSpotId: pulau-b-teluk-dangkal
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 0
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Teluk Dangkal Pulau B \xB7 07-10"
+  requiredOffering: {fileID: 11400000, guid: 7323b9050d6142a5a8ec54cfe8d4fdd8, type: 2}
   minimumCastPower: 0.67
   minimumBiteWait: 2
   maximumBiteWait: 5

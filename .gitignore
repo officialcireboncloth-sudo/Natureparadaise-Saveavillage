@@ -251,3 +251,13 @@
 /Assets/Nature  Paradaise/Pack/Toon Series/Toon Farm Pack/Scenes/Demo_Gardens.unity.meta
 /Assets/Nature  Paradaise/Pack/Toon Series/Toon Farm Pack/Scenes/Demo_Ranch.unity
 /Assets/Nature  Paradaise/Pack/Toon Series/Toon Farm Pack/Scenes/Demo_Ranch.unity.meta
+
+# Backend server (.NET). Unity rules above ignore every *.csproj/*.sln; the server's own are source.
+!/Server/**/*.csproj
+!/Server/*.sln
+/Server/**/bin/
+/Server/**/*.db
+/Server/**/*.db-shm
+/Server/**/*.db-wal
+/Server/**/obj/
+/Server/.env

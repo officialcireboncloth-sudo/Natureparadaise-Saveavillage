@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
   m_Name: Tuna
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   fishId: fish.tuna
   item: {fileID: 11400000, guid: c2904d57451043aeb30a446645f6ecb5, type: 2}
   rarity: 2
@@ -21,7 +21,22 @@ MonoBehaviour:
   startHour: 0
   endHour: 24
   requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
   encounterWeight: 0.12
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 2
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Laut \xB7 semua pulau"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0.67
   minimumBiteWait: 2
   maximumBiteWait: 5
   hookWindow: 1.4
@@ -32,10 +47,9 @@ MonoBehaviour:
   timeLimit: 24
   minimumSizeCm: 50
   maximumSizeCm: 160
-  pondMediumSizeCm: 80.0
-  pondLargeSizeCm: 128.0
-  pondJumboSizeCm: 176.0
+  pondMediumSizeCm: 80
+  pondLargeSizeCm: 128
+  pondJumboSizeCm: 176
   pondSmallGrowthDays: 7
   pondMediumGrowthDays: 10
   pondLargeGrowthDays: 14
-  minimumCastPower: 0.67

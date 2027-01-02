@@ -126,7 +126,7 @@ public sealed class VillageImprovementBoard : MonoBehaviour
             }
             inventory.Remove(wood, woodNeeded);
             inventory.Remove(stone, stoneNeeded);
-            ScoreManager.Instance.TrySpendPoints(goldNeeded);
+            ScoreManager.Instance.TrySpendPoints(goldNeeded, "village_improvement");
         }
 
         int oldLevel = village.VillageLevel;

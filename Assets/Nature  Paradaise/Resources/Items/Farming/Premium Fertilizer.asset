@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Premium Fertilizer
   itemId: item.premium_fertilizer
+  inventoryIllustration: {fileID: 21300000, guid: e15ca5b60ad8fe42986929dfc0267ed5, type: 3}
   m_EditorClassIdentifier:
   itemName: Premium Soil Fertilizer
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e15ca5b60ad8fe42986929dfc0267ed5, type: 3}
   buyPrice: 500
   sellPrice: 0
   soilRestoreAmount: 35

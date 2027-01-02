@@ -71,7 +71,7 @@ public static class BuildingCostUtility
     {
         if (!CanAfford(level, inventory, out _))
             return false;
-        if (level.goldCost > 0 && !ScoreManager.Instance.TrySpendPoints(level.goldCost))
+        if (level.goldCost > 0 && !ScoreManager.Instance.TrySpendPoints(level.goldCost, "building"))
             return false;
 
         List<KeyValuePair<ItemSO, int>> removed = new();
@@ -84,7 +84,7 @@ public static class BuildingCostUtility
             }
 
             if (level.goldCost > 0)
-                ScoreManager.Instance.AddPoints(level.goldCost);
+                ScoreManager.Instance.RefundLastSpend(level.goldCost);
             for (int index = 0; index < removed.Count; index++)
                 inventory.Add(removed[index].Key, removed[index].Value);
             return false;

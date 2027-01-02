@@ -24,6 +24,18 @@ MonoBehaviour:
   requiredBait: {fileID: 11400000, guid: 8a3333fa77ce4c8aa3bed87d47687003, type: 2}
   requiredSpotId: pulau-c-danau-pegunungan
   encounterWeight: 1
+  homeZones: 
+  homeIsland: 
+  baseChance: 0
+  bestChance: 0
+  bestStartHour: -1
+  bestEndHour: -1
+  roamsAllIslands: 0
+  favoriteBait: 0
+  minimumWeightKg: 0
+  maximumWeightKg: 0
+  locationText: "Danau Pegunungan Pulau C \xB7 04-07"
+  requiredOffering: {fileID: 11400000, guid: 2c4875d0d7943e0b3d5c900000000131, type: 2}
   minimumCastPower: 0.67
   minimumBiteWait: 2
   maximumBiteWait: 5

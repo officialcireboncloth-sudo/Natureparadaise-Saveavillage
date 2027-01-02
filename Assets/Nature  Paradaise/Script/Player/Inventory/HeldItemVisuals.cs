@@ -31,7 +31,7 @@ public static class HeldItemVisuals
                 if(copy!=null){copy.enabled=renderer.enabled||selectedRenderers.Contains(renderer);copy.sharedMaterials=renderer.sharedMaterials;copy.shadowCastingMode=ShadowCastingMode.Off;copy.lightProbeUsage=LightProbeUsage.Off;}
             }
         }
-        if(root.GetComponentsInChildren<Renderer>(true).Length==0){var fallback=GameObject.CreatePrimitive(item.category==ItemCategory.Fish?PrimitiveType.Sphere:PrimitiveType.Cube);fallback.name="Item mesh fallback";fallback.transform.SetParent(root.transform,false);fallback.GetComponent<Collider>().enabled=false;Object.Destroy(fallback.GetComponent<Collider>());fallback.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;}
+        if(root.GetComponentsInChildren<Renderer>(true).Length==0&&!JunkModels.Build(item,root.transform)){var fallback=GameObject.CreatePrimitive(item.category==ItemCategory.Fish?PrimitiveType.Sphere:PrimitiveType.Cube);fallback.name="Item mesh fallback";fallback.transform.SetParent(root.transform,false);fallback.GetComponent<Collider>().enabled=false;Object.Destroy(fallback.GetComponent<Collider>());fallback.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;}
         root.transform.localScale=SafeScale(item.worldScale);
         return root;
     }

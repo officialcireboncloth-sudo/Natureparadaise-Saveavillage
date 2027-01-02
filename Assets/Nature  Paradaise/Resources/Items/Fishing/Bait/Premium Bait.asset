@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Premium Bait
   m_EditorClassIdentifier:
   itemId: item.bait_premium
+  inventoryIllustration: {fileID: 21300000, guid: de978f779676fc32e3bb64004b471e95, type: 3}
+  icon: {fileID: 21300000, guid: de978f779676fc32e3bb64004b471e95, type: 3}
   itemName: Premium Bait Lv.3
   buyPrice: 220
   sellPrice: 44

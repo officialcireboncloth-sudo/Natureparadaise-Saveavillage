@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Arapaima
+  m_EditorClassIdentifier: 
+  fishId: fish.arapaima
+  item: {fileID: 11400000, guid: 72dc51bd83641a246ae294f116603b6d, type: 2}
+  rarity: 2
+  waterTypes: 1
+  seasons: 15
+  weather: 4095
+  startHour: 0
+  endHour: 24
+  requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: C-R04
+  homeIsland: C
+  baseChance: 0.01
+  bestChance: 0.03
+  bestStartHour: 17
+  bestEndHour: 19
+  roamsAllIslands: 0
+  favoriteBait: 1
+  minimumWeightKg: 4
+  maximumWeightKg: 90
+  locationText: "Pulau C \xB7 Lubuk Hutan Lebat"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 3.6
+  maximumBiteWait: 9
+  hookWindow: 1.25
+  catchZoneSize: 0.22
+  fishMoveSpeed: 0.62
+  progressGainPerSecond: 0.22
+  progressLossPerSecond: 0.16
+  timeLimit: 24
+  minimumSizeCm: 55.80343
+  maximumSizeCm: 157.53911
+  pondMediumSizeCm: 86.324135
+  pondLargeSizeCm: 116.84484
+  pondJumboSizeCm: 142.27876
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

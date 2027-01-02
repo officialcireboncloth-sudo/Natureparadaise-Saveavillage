@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Blessing Dewi Sri
   itemId: item.blessing_dewi_sri
+  inventoryIllustration: {fileID: 21300000, guid: a830f0a8280b0e7b604cdea0ccc53fdd, type: 3}
+  icon: {fileID: 21300000, guid: a830f0a8280b0e7b604cdea0ccc53fdd, type: 3}
   m_EditorClassIdentifier:
   itemName: Blessing Dewi Sri
   buyPrice: 0

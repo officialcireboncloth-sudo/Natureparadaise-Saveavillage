@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   itemId: item.fish_feed
   itemName: Pakan Ikan
-  icon: {fileID: 0}
-  inventoryIllustration: {fileID: 0}
+  icon: {fileID: 21300000, guid: 1eb57325c942cefdd53fa3ec3c6d1141, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: 1eb57325c942cefdd53fa3ec3c6d1141, type: 3}
   inventoryDescription:
   buyPrice: 25
   sellPrice: 5

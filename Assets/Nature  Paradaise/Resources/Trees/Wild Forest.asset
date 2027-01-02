@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad726a9495424bacbe3aa01000000001, type: 3}
+  m_Name: Wild Forest
+  treeType: Pohon Hutan
+  matureDays: 60
+  wildTree: 1
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
+  fruitItem: {fileID: 0}
+  fruitSeasons: 15
+  floweringDays: 2
+  fruitGrowthDays: 3
+  fruitAmount: 1
+  waterUntilGrowthDay: 21
+  dryGraceDays: 1
+  dryGrowthMultiplier: 0.25
+  youngStormDamageChance: 0
+  stormDamage: 10
+  acceleratedSeasons: 0
+  seasonalGrowthMultiplier: 1.15
+  stages:
+  - stage: 2
+    fromGrowthDay: 0
+    model: {fileID: 0}
+    scale: {x: 0.35, y: 0.35, z: 0.35}
+  - stage: 3
+    fromGrowthDay: 30
+    model: {fileID: 0}
+    scale: {x: 0.65, y: 0.65, z: 0.65}
+  - stage: 5
+    fromGrowthDay: 60
+    model: {fileID: 0}
+    scale: {x: 1, y: 1, z: 1}
+  stumpModel: {fileID: 3056028185630506937, guid: 30d06f29cf950754ab9370766b897c52, type: 3}

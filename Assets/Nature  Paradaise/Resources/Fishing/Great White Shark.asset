@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Great White Shark
+  m_EditorClassIdentifier: 
+  fishId: fish.great_white_shark
+  item: {fileID: 11400000, guid: 3a6a008ed8ca79745acdff19462dd7e4, type: 2}
+  rarity: 2
+  waterTypes: 8
+  seasons: 15
+  weather: 4095
+  startHour: 0
+  endHour: 24
+  requiredRodLevel: 2
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: C-S04
+  homeIsland: C
+  baseChance: 0.003
+  bestChance: 0.01
+  bestStartHour: 19
+  bestEndHour: 21
+  roamsAllIslands: 0
+  favoriteBait: 2
+  minimumWeightKg: 80
+  maximumWeightKg: 800
+  locationText: "Pulau C \xB7 Laut Lepas Timur Pulau C"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 3.6
+  maximumBiteWait: 9
+  hookWindow: 1.25
+  catchZoneSize: 0.22
+  fishMoveSpeed: 0.62
+  progressGainPerSecond: 0.22
+  progressLossPerSecond: 0.16
+  timeLimit: 24
+  minimumSizeCm: 161.63524
+  maximumSizeCm: 348.23257
+  pondMediumSizeCm: 217.61444
+  pondLargeSizeCm: 273.59366
+  pondJumboSizeCm: 320.24298
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

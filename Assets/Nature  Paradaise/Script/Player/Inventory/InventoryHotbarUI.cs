@@ -37,6 +37,10 @@ public sealed class InventoryHotbarUI : MonoBehaviour
     TMP_Text actionHint;
     RectTransform hintRoot;
     RectTransform waterFill;
+    RectTransform tooltip, tooltipPointer;
+    int hoveredSlot = -1;
+    TMP_Text tooltipText;
+    const float SlotStride = 96f;
     Image emptyHandsBackground;
     CanvasGroup pauseVisibility;
     bool hotSpringContext;
@@ -46,7 +50,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
     public ItemStack SelectedStack => inventory != null ? inventory.GetSlot(selectedIndex) : null;
     public ItemSO SelectedItem => SelectedStack?.item;
     public event Action<int> SelectionChanged;
-    float PanelWidth => inventory.HotbarSlotCount * 96f - 8f + 20f + 136f;
+    float PanelWidth => inventory.HotbarSlotCount * 96f - 8f + 20f + 96f;
 
     void Awake()
     {
@@ -93,17 +97,20 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         // Pastikan data inventory siap terlepas dari urutan Start antar-komponen.
         inventory.EnsureStartupLoadout();
         BuildUI();
-        SelectSlot(0);
+        // Start with empty hands (the "0" slot); the player picks a tool from the hotbar.
+        ClearSelection();
     }
 
     void Update()
     {
         if (fishingSystem == null) fishingSystem = GetComponent<FishingSystem>();
-        bool hidden = CompanionCommandPanel.IsOpen || NPCGiftUI.Active != null || DataDrivenModal.Active != null || GameplayPauseMenu.IsOpen || (GetComponent<InventoryUI>()?.IsOpen ?? false) || (fishingSystem != null && fishingSystem.isActiveAndEnabled && fishingSystem.State != FishingState.Idle);
+        bool hidden = CompanionCommandPanel.IsOpen || NPCGiftUI.Active != null || DataDrivenModal.Active != null || GameplayPauseMenu.IsOpen || (fishingSystem != null && fishingSystem.isActiveAndEnabled && fishingSystem.State != FishingState.Idle);
         bool bathing = HotSpringUI.Active != null;
         if (pauseVisibility != null) { pauseVisibility.alpha = hidden ? 0f : bathing ? .45f : 1f; pauseVisibility.interactable = !hidden && !bathing; pauseVisibility.blocksRaycasts = !hidden && !bathing; }
         if (hotSpringContext != bathing) { hotSpringContext = bathing; RefreshActionHint(); }
-        if (!hidden && !bathing && actionHint != null) GameplayInfoPanel.RequestHint(this, actionHint.text);
+        if ((hidden || bathing) && hoveredSlot >= 0) SetHoveredSlot(hoveredSlot, false);
+        // Tooltip only while the cursor is over a hotbar slot.
+        if (tooltip != null) tooltip.gameObject.SetActive(!hidden && !bathing && !string.IsNullOrEmpty(tooltipText.text));
         if (WorldInteractionPrompt.IsSuppressed) return;
         if (GameplayInput.GetKeyDown(KeyCode.Alpha0)) ClearSelection();
         else if (GameplayInput.GetKeyDown(KeyCode.Alpha1)) ToggleSlot(0);
@@ -156,12 +163,10 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             bool selected = i == selectedIndex;
             view.Background.sprite = selected && selectedSlotSprite != null ? selectedSlotSprite : slotSprite;
             view.Background.type = view.Background.sprite != null ? Image.Type.Sliced : Image.Type.Simple;
-            view.Background.color = referenceHUDStyle ? selected ? new Color(.40f,.49f,.34f,.72f) : GameplayHUDStyle.Slot : selected ? selectedColor : slotColor;
+            view.Background.color = referenceHUDStyle ? selected ? GameplayHUDStyle.HudSlotSelected : Color.clear : selected ? selectedColor : slotColor;
             if (view.Background is MainMenuRoundedImage rounded)
             {
-                rounded.borderColor = Color.clear;
-                rounded.borderWidth = 0f;
-                rounded.SetVerticesDirty();
+                StyleSlotRim(rounded, selected);
             }
 
             ItemStack stack = inventory.GetSlot(i);
@@ -171,7 +176,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             view.Icon.sprite = icon;
             view.Label.text = hasItem && stack.count > 1 ? stack.count.ToString() : "";
             int level = hasItem ? ToolProgression.ItemLevel(stack.item, status) : 0;
-            view.Level.transform.parent.gameObject.SetActive(level > 0);
+            view.Level.transform.parent.gameObject.SetActive(!referenceHUDStyle && level > 0);
             view.Level.text = level > 0 ? $"Lv.{level}" : "";
             view.Level.color = level > 1 ? new Color(1f, .84f, .5f) : Color.white;
             view.Fallback.text = hasItem && icon == null && GameplayUISettings.Current.showItemNames ? stack.DisplayName : "";
@@ -179,9 +184,18 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         EquipSelectedItem();
         if (emptyHandsBackground != null)
             emptyHandsBackground.color = selectedIndex < 0
-                ? referenceHUDStyle ? new Color(.40f,.49f,.34f,.72f) : selectedColor
-                : referenceHUDStyle ? GameplayHUDStyle.Slot : slotColor;
+                ? referenceHUDStyle ? GameplayHUDStyle.HudSlotSelected : selectedColor
+                : referenceHUDStyle ? Color.clear : slotColor;
+        if (emptyHandsBackground is MainMenuRoundedImage emptyRim) StyleSlotRim(emptyRim, selectedIndex < 0);
         RefreshActionHint();
+    }
+
+    void StyleSlotRim(MainMenuRoundedImage rounded, bool selected)
+    {
+        rounded.radius = 12f;
+        rounded.borderColor = Color.clear;
+        rounded.borderWidth = 0f;
+        rounded.SetVerticesDirty();
     }
 
     void EquipSelectedItem()
@@ -219,13 +233,22 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         ItemSO item = SelectedItem;
         if (hintRoot != null) hintRoot.gameObject.SetActive(false);
         if (fishingSystem == null) fishingSystem = GetComponent<FishingSystem>();
-        AnimalCareCatalog animalCare = AnimalCareCatalog.Load();
         string itemName = item != null ? item.itemName : "Tangan Kosong";
         if (toolHotbar.SelectedTool != PlayerToolType.None && (item == null || item.equippedTool != toolHotbar.SelectedTool)) itemName = PlayerToolHotbar.GetDisplayName(toolHotbar.SelectedTool);
         int level = ToolProgression.ItemLevel(item, status);
         if (level > 0 && item.equippedTool != PlayerToolType.None)
             itemName += $" Lv.{level}";
-        string action = toolHotbar.SelectedTool switch
+        string action = ActionFor(item, toolHotbar.SelectedTool, level);
+        actionHint.text = toolHotbar.SelectedTool == PlayerToolType.WateringCan && wateringCan != null
+            ? $"{itemName}\n{wateringCan.CurrentWater} / {wateringCan.MaximumWater}   <size=70%>Air · F: Siram</size>"
+            : $"{itemName}\n<size=70%>{action}</size>";
+        RefreshHoverTooltip();
+    }
+
+    string ActionFor(ItemSO item, PlayerToolType tool, int level)
+    {
+        AnimalCareCatalog animalCare = AnimalCareCatalog.Load();
+        return tool switch
         {
             PlayerToolType.Hoe => level >= 2 ? "F: cangkul hingga 3 petak" : "F: cangkul 1 petak",
             PlayerToolType.Seed => "F: tanam bibit",
@@ -256,9 +279,66 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             _ when item != null && item.canDropToWorld => "G: jatuhkan item",
             _ => "Pilih slot 1–8 untuk melihat aksi"
         };
-        actionHint.text = toolHotbar.SelectedTool == PlayerToolType.WateringCan && wateringCan != null
-            ? $"{itemName}\n{wateringCan.CurrentWater} / {wateringCan.MaximumWater}   <size=70%>Air · F: Siram</size>"
-            : $"{itemName}\n<size=70%>{action}</size>";
+    }
+
+    static readonly System.Text.RegularExpressions.Regex KeyPrefix =
+        new(@"^\s*([A-Za-z0-9]+(?:\s*/\s*[A-Za-z0-9 ]+?)?)\s*:\s*(.+)$");
+
+    /// <summary>Name in plum, the key in a honey-gold chip, then the action — sized to its text, above the selected slot.</summary>
+    /// <summary>Tooltip follows the slot under the cursor (hover only); hidden when the cursor is off the hotbar.</summary>
+    void RefreshHoverTooltip()
+    {
+        if (tooltip == null || inventory == null) return;
+        if (hoveredSlot < 0) { tooltipText.text = ""; return; }
+        if (hoveredSlot >= inventory.HotbarSlotCount) { UpdateTooltip("Tangan Kosong", "0: simpan alat di tas"); return; }
+        ItemStack stack = inventory.GetSlot(hoveredSlot);
+        ItemSO item = stack?.item != null && stack.count > 0 ? stack.item : null;
+        if (item == null) { UpdateTooltip("Slot kosong", ""); return; }
+        PlayerToolType tool = item.equippedTool;
+        if (tool == PlayerToolType.None && item.category == ItemCategory.Seed) tool = PlayerToolType.Seed;
+        int level = ToolProgression.ItemLevel(item, status);
+        string name = level > 0 && item.equippedTool != PlayerToolType.None ? $"{item.itemName} Lv.{level}" : item.itemName;
+        string action = tool == PlayerToolType.WateringCan && wateringCan != null
+            ? $"F: siram  ·  Air {wateringCan.CurrentWater}/{wateringCan.MaximumWater}"
+            : ActionFor(item, tool, level);
+        UpdateTooltip(name, action);
+    }
+
+    internal void SetHoveredSlot(int index, bool entered)
+    {
+        if (entered) hoveredSlot = index;
+        else if (hoveredSlot == index) hoveredSlot = -1;
+        else return;
+        RefreshHoverTooltip();
+    }
+
+    void UpdateTooltip(string name, string action)
+    {
+        if (tooltip == null) return;
+        string line = $"<b>{name}</b>";
+        if (!string.IsNullOrEmpty(action))
+        {
+            var match = KeyPrefix.Match(action);
+            line += match.Success
+                ? $"   <color=#A8701C><b>[{match.Groups[1].Value.Trim()}]</b></color> {match.Groups[2].Value}"
+                : $"   <color=#8E6468>{action}</color>";
+        }
+        tooltipText.text = line;
+        float width = Mathf.Clamp(tooltipText.GetPreferredValues(line, 900f, 40f).x + 40f, 150f, 620f);
+        tooltip.sizeDelta = new Vector2(width, 48f);
+        PlaceTooltip();
+    }
+
+    void PlaceTooltip()
+    {
+        if (tooltip == null || inventory == null) return;
+        int index = Mathf.Max(0, hoveredSlot);
+        float slotCentre = -PanelWidth * .5f + 10f + index * SlotStride + 44f;
+        // Keep the pill on screen at the hotbar ends.
+        float half = tooltip.sizeDelta.x * .5f, limit = PanelWidth * .5f + 120f;
+        float x = Mathf.Clamp(slotCentre, -limit + half, limit - half);
+        tooltip.anchoredPosition = new Vector2(x, 36f + 108f + 12f);
+        tooltipPointer.anchoredPosition = new Vector2(slotCentre - x, 0f);
     }
 
     string GetWateringCanHint()
@@ -328,10 +408,35 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         panel.anchoredPosition = new Vector2(0f, 36f);
         panel.sizeDelta = new Vector2(totalWidth, slotHeight + 20f);
         GameplayInfoPanel.RegisterTools(panel);
-        Image panelImage = hotbarPanelSprite != null ? panel.gameObject.AddComponent<Image>() : GameplayHUDStyle.Surface(panel, GameplayHUDStyle.Panel);
+
+        // Tooltip pill above the selected slot: "Cangkul Lv.1  [F] cangkul 1 petak".
+        tooltip = CreateRect("Selected Slot Tooltip", safe);
+        tooltip.anchorMin = tooltip.anchorMax = new Vector2(.5f, 0f);
+        tooltip.pivot = new Vector2(.5f, 0f);
+        tooltip.sizeDelta = new Vector2(260f, 48f);
+        GameplayHUDStyle.HudCard(tooltip, 20f);
+        tooltipPointer = CreateRect("Pointer Anchor", tooltip);
+        tooltipPointer.anchorMin = tooltipPointer.anchorMax = new Vector2(.5f, 0f);
+        tooltipPointer.sizeDelta = Vector2.zero;
+        tooltipPointer.SetAsFirstSibling();
+        var notch = GameplayHUDStyle.Rect("Notch", tooltipPointer, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
+        notch.sizeDelta = new Vector2(15f, 15f);
+        notch.anchoredPosition = new Vector2(0f, 1f);
+        notch.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        var notchFill = GameplayHUDStyle.Surface(notch, GameplayHUDStyle.HudPaper, 2f);
+        notchFill.borderWidth = 0f;
+        tooltipText = GameplayHUDStyle.HudText("Tooltip", tooltip, "", 20f, Vector2.zero, Vector2.one);
+        tooltipText.rectTransform.offsetMin = new Vector2(18f, 4f);
+        tooltipText.rectTransform.offsetMax = new Vector2(-18f, -4f);
+        tooltipText.alignment = TextAlignmentOptions.Center;
+        tooltipText.textWrappingMode = TextWrappingModes.NoWrap;
+        tooltipText.richText = true;
+        tooltipText.enableAutoSizing = true; tooltipText.fontSizeMin = 15f; tooltipText.fontSizeMax = 20f;
+        GameplayInfoPanel.RegisterTools(tooltip);
+        Image panelImage = hotbarPanelSprite != null ? panel.gameObject.AddComponent<Image>() : referenceHUDStyle ? GameplayHUDStyle.HudCard(panel, 22f, new Color(.985f, .955f, .90f, .88f)) : GameplayHUDStyle.Surface(panel, GameplayHUDStyle.Panel);
         panelImage.sprite = hotbarPanelSprite;
         panelImage.type = hotbarPanelSprite != null ? Image.Type.Sliced : Image.Type.Simple;
-        panelImage.color = referenceHUDStyle ? GameplayHUDStyle.Panel : panelColor;
+        if (!referenceHUDStyle || hotbarPanelSprite != null) panelImage.color = referenceHUDStyle ? GameplayHUDStyle.Panel : panelColor;
 
         for (int i = 0; i < count; i++)
         {
@@ -350,13 +455,16 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() => { if (!WorldInteractionPrompt.IsSuppressed) ToggleSlot(captured); });
-            GameplayHUDStyle.Text("Key", slot, (i + 1).ToString(), 18, new(.09f,.72f), new(.4f,.98f));
+            slot.gameObject.AddComponent<HotbarSlotHover>().Init(this, captured);
+            // While the bag is open, hotbar slots exchange items with it by drag & drop.
+            slot.gameObject.AddComponent<InventorySlotDragHandler>().Initialize(GetComponent<InventoryUI>(), captured);
+            GameplayHUDStyle.HudText("Key", slot, (i + 1).ToString(), 17, new(.09f,.72f), new(.4f,.98f), true).color = GameplayHUDStyle.HudInkSoft;
 
             RectTransform iconRect = CreateRect("Icon", slot);
             iconRect.anchorMin = iconRect.anchorMax = new Vector2(.5f, .5f);
             iconRect.pivot = new Vector2(.5f, .5f);
             iconRect.anchoredPosition = new Vector2(0f, -3f);
-            iconRect.sizeDelta = new Vector2(62f, 62f);
+            iconRect.sizeDelta = new Vector2(58f, 58f);
             Image icon = iconRect.gameObject.AddComponent<Image>();
             icon.preserveAspect = true;
             icon.raycastTarget = false;
@@ -369,14 +477,14 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             label.font = TMP_Settings.defaultFontAsset;
             label.fontSize = 18f;
             label.fontStyle = FontStyles.Bold;
-            label.color = Color.white;
+            label.color = GameplayHUDStyle.HudInk;
             label.alignment = TextAlignmentOptions.BottomRight;
             label.textWrappingMode = TextWrappingModes.Normal;
             label.raycastTarget = false;
-            TMP_Text fallback = GameplayHUDStyle.Text("Missing Icon Item Name", slot, "", 15, new(.08f,.15f), new(.92f,.75f));
+            TMP_Text fallback = GameplayHUDStyle.HudText("Missing Icon Item Name", slot, "", 15, new(.08f,.15f), new(.92f,.75f));
             fallback.alignment = TextAlignmentOptions.Center;
             var badge = GameplayHUDStyle.Rect("Tool Level Badge", slot, new(.47f,.72f), new(.96f,.96f));
-            GameplayHUDStyle.Surface(badge, new Color(.08f,.13f,.12f,.94f), 5f).raycastTarget = false;
+            GameplayHUDStyle.Surface(badge, GameplayHUDStyle.HudInk, 6f).raycastTarget = false;
             TMP_Text level = GameplayHUDStyle.Text("Level", badge, "", 15, Vector2.zero, Vector2.one);
             level.fontStyle = FontStyles.Bold;
             level.alignment = TextAlignmentOptions.Center;
@@ -387,7 +495,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         emptyHands.anchorMin = emptyHands.anchorMax = new Vector2(0f, .5f);
         emptyHands.pivot = new Vector2(0f, .5f);
         emptyHands.anchoredPosition = new Vector2(10f + count * (slotWidth + gap), 0f);
-        emptyHands.sizeDelta = new Vector2(128f, slotHeight);
+        emptyHands.sizeDelta = new Vector2(slotWidth, slotHeight);
         emptyHandsBackground = GameplayHUDStyle.Surface(emptyHands, GameplayHUDStyle.Slot);
         emptyHandsBackground.raycastTarget = true;
         Button emptyButton = emptyHands.gameObject.AddComponent<Button>();
@@ -395,9 +503,31 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         emptyButton.transition = Selectable.Transition.None;
         emptyButton.navigation = new Navigation { mode = Navigation.Mode.None };
         emptyButton.onClick.AddListener(() => { if (!WorldInteractionPrompt.IsSuppressed) ClearSelection(); });
-        GameplayHUDStyle.Text("Key", emptyHands, "0", 18, new(.09f,.72f), new(.4f,.98f));
-        TMP_Text emptyLabel = GameplayHUDStyle.Text("Label", emptyHands, "Tangan\nKosong", 20, new(.06f,.08f), new(.94f,.74f));
-        emptyLabel.alignment = TextAlignmentOptions.Center;
+        emptyHands.gameObject.AddComponent<HotbarSlotHover>().Init(this, count);
+        GameplayHUDStyle.HudText("Key", emptyHands, "0", 17, new(.09f,.72f), new(.4f,.98f), true).color = GameplayHUDStyle.HudInkSoft;
+        Image handIcon = referenceHUDStyle ? GameplayHUDStyle.CozyImage("Hand", emptyHands, new(.5f,.5f), new(.5f,.5f)) : null;
+        if (handIcon != null)
+        {
+            handIcon.rectTransform.sizeDelta = new Vector2(58f, 58f);
+            handIcon.rectTransform.anchoredPosition = new Vector2(0f, -3f);
+        }
+        else
+        {
+            TMP_Text emptyLabel = GameplayHUDStyle.HudText("Label", emptyHands, "Tangan\nKosong", 19, new(.06f,.08f), new(.94f,.74f), true);
+            emptyLabel.alignment = TextAlignmentOptions.Center;
+        }
+        // Thin painted dividers between slots instead of per-slot outlines.
+        if (referenceHUDStyle)
+            for (int i = 1; i <= count; i++)
+            {
+                RectTransform divider = CreateRect("Divider", panel);
+                divider.anchorMin = divider.anchorMax = new Vector2(0f, .5f);
+                divider.pivot = new Vector2(.5f, .5f);
+                divider.anchoredPosition = new Vector2(10f + i * (slotWidth + gap) - gap * .5f, 0f);
+                divider.sizeDelta = new Vector2(1.5f, slotHeight * .62f);
+                divider.SetSiblingIndex(2);
+                GameplayHUDStyle.Surface(divider, new Color(.52f, .40f, .36f, .22f), 0f);
+            }
         RefreshActionHint();
     }
 
@@ -430,4 +560,14 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             Background = background; Icon = icon; Label = label; Fallback = fallback; Level = level;
         }
     }
+}
+
+/// <summary>Reports pointer enter/exit on a hotbar slot so the tooltip only shows on hover.</summary>
+sealed class HotbarSlotHover : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
+{
+    InventoryHotbarUI owner; int index;
+    public void Init(InventoryHotbarUI hotbar, int slot) { owner = hotbar; index = slot; }
+    public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData eventData) => owner?.SetHoveredSlot(index, true);
+    public void OnPointerExit(UnityEngine.EventSystems.PointerEventData eventData) => owner?.SetHoveredSlot(index, false);
+    void OnDisable() => owner?.SetHoveredSlot(index, false);
 }

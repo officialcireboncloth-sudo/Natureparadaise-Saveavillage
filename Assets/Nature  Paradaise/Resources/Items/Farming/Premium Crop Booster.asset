@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: item.premium_crop_booster
   itemName: Pupuk Super
   icon: {fileID: 21300000, guid: 7573442252f84e0d815ab8d755270bbf, type: 3}
-  inventoryIllustration: {fileID: 0}
+  inventoryIllustration: {fileID: 21300000, guid: 7573442252f84e0d815ab8d755270bbf, type: 3}
   inventoryDescription: Pupuk kualitas tanaman. Efek aktif 3 hari termasuk hari pemakaian.
     Menyumbang bagian pupuk dari kualitas panen (maks. 40%).
   buyPrice: 500

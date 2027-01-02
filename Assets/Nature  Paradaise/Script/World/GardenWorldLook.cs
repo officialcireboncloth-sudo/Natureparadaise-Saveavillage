@@ -10,6 +10,10 @@ public sealed class GardenWorldLook : MonoBehaviour
     Bloom bloom;
     ColorAdjustments grade;
     float baseBloom, baseThreshold, baseExposure;
+    // Local post-processing boxes placed in the world (e.g. "Summer Post Processing" over Pulau B) switched to
+    // ACES tonemapping and a dark vignette at their edges, so walking towards some buildings or the bridge
+    // suddenly darkened the picture. In play they are turned off, so this one look applies everywhere.
+    readonly System.Collections.Generic.List<Volume> outdoorLooks = new();
     static readonly int NoonGrassPeakId = Shader.PropertyToID("_NPNoonGrassPeak");
     void OnDisable() => Shader.SetGlobalFloat(NoonGrassPeakId, 0);
     void OnEnable()
@@ -25,11 +29,21 @@ public sealed class GardenWorldLook : MonoBehaviour
             if (runtimeProfile.TryGet(out bloom))
             { baseBloom = bloom.intensity.value; baseThreshold = bloom.threshold.value; }
             if (runtimeProfile.TryGet(out grade)) baseExposure = grade.postExposure.value;
+            outdoorLooks.Clear();
+            foreach (Volume local in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            {
+                if (local == volume || local.isGlobal || local.gameObject.scene != gameObject.scene) continue;
+                local.weight = 0f;
+                outdoorLooks.Add(local);
+            }
         }
     }
     void LateUpdate()
     {
-        if (volume != null) volume.weight = WeatherSystem.IsPlayerOutdoors() ? 1 : 0;
+        bool outdoors = WeatherSystem.IsPlayerOutdoors();
+        if (volume != null) volume.weight = outdoors ? 1 : 0;
+        foreach (Volume look in outdoorLooks)
+            if (look != null) look.weight = 0f;
         if (!Application.isPlaying || profile == null || !profile.useTimeOfDayPalette)
         { Shader.SetGlobalFloat(NoonGrassPeakId, 0); return; }
         float peak = TimeManager.Instance != null ? DayNightCycle.GetNoonPeakWeight(TimeManager.Instance.CurrentTimeHours) : 0;

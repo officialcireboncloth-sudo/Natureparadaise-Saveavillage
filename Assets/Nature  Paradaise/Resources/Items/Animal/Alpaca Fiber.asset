@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Alpaca Fiber
   itemId: item.alpaca_fiber
+  inventoryIllustration: {fileID: 21300000, guid: bec345e369e0dd212e2c3a263f5f9644, type: 3}
+  icon: {fileID: 21300000, guid: bec345e369e0dd212e2c3a263f5f9644, type: 3}
   itemName: Alpaca Fiber
   buyPrice: 0
   sellPrice: 1000

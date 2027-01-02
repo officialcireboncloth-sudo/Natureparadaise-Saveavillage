@@ -24,6 +24,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8a2222fa77ce4c8aa3bed87d47687002, type: 2}
     - {fileID: 11400000, guid: 8a3333fa77ce4c8aa3bed87d47687003, type: 2}
     - {fileID: 11400000, guid: 8a4444fa77ce4c8aa3bed87d47687004, type: 2}
+    - {fileID: 11400000, guid: 619bfb0737bc93641a12913a931454c5, type: 2}
+    - {fileID: 11400000, guid: 47e6d0cd3effc634eafe91ed3467ee1d, type: 2}
+    - {fileID: 11400000, guid: ceca0619a62a13f45bd7dd83625f8925, type: 2}
     animals: []
   - title: Alat Pancing
     background: {fileID: 0}

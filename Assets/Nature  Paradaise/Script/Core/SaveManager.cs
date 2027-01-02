@@ -40,9 +40,7 @@ public class SaveManager : MonoBehaviour
     public static void DeleteSaveFile(int slot)
     {
         if (!SaveSlots.IsValid(slot)) return;
-        string path = SaveSlots.GetPath(slot);
-        foreach (string suffix in new[] { "", ".bak", ".tmp" })
-            if (File.Exists(path + suffix)) File.Delete(path + suffix);
+        SaveStorage.Current.Delete(slot);
         ToolStorageService.Clear();
         RefrigeratorService.Clear();
         HouseStorageService.Clear();
@@ -291,7 +289,7 @@ public class SaveManager : MonoBehaviour
     {
         if (!FieldArea.ValidateSoilIdentities(out string fieldProblem))
         { SaveLoadFeedback.Instance?.ShowMessage(fieldProblem); Debug.LogWarning("[SAVE] " + fieldProblem); return false; }
-        string targetPath = SaveSlots.GetPath(slot);
+        string targetPath = SaveStorage.Current.Describe(slot);
         if(IsLoading || SceneTransitionManager.Instance!=null && SceneTransitionManager.Instance.IsTransitioning)
         {SaveLoadFeedback.Instance?.ShowMessage("Tunggu perpindahan lokasi selesai sebelum menyimpan.");return false;}
         // -------------------------
@@ -549,17 +547,11 @@ public class SaveManager : MonoBehaviour
         // WRITE FILE
         // -------------------------
 
-        try
+        // After login this goes to the server (uploaded in the background); local files are Editor-only.
+        if(!SaveStorage.Current.Write(slot,json,out string writeProblem))
         {
-            string pending=targetPath+".tmp";
-            File.WriteAllText(pending,json);
-            if(File.Exists(targetPath))File.Replace(pending,targetPath,targetPath+".bak");
-            else File.Move(pending,targetPath);
-        }
-        catch(Exception error) when(error is IOException || error is UnauthorizedAccessException || error is NotSupportedException)
-        {
-            Debug.LogError($"[SAVE] Gagal menulis save; file sebelumnya dipertahankan. {error.Message}");
-            (feedback!=null?feedback:SaveLoadFeedback.Instance)?.ShowMessage("Gagal menyimpan. Save sebelumnya tetap dipertahankan.");
+            Debug.LogError($"[SAVE] Gagal menyimpan slot {slot}: {writeProblem}");
+            (feedback!=null?feedback:SaveLoadFeedback.Instance)?.ShowMessage(writeProblem);
             return false;
         }
 
@@ -623,13 +615,12 @@ public class SaveManager : MonoBehaviour
     public void LoadFromSlot(int slot)
     {
         if (!SaveSlots.IsReadable(slot)) return;
-        string sourcePath = SaveSlots.GetPath(slot);
         if(IsLoading || SceneTransitionManager.Instance!=null && SceneTransitionManager.Instance.IsTransitioning)return;
         // -------------------------
         // CHECK SAVE
         // -------------------------
 
-        if (!File.Exists(sourcePath))
+        if (!SaveStorage.Current.Exists(slot))
         {
             Debug.Log(
                 "[LOAD] Belum ada save game."
@@ -682,9 +673,9 @@ public class SaveManager : MonoBehaviour
         // -------------------------
 
         SaveData data;string json;
-        try{json=File.ReadAllText(sourcePath);data=JsonUtility.FromJson<SaveData>(json);}
-        catch(Exception error) when(error is IOException || error is ArgumentException || error is UnauthorizedAccessException)
-        {RejectLoad("File save tidak bisa dibaca: "+error.Message);return;}
+        if(!SaveStorage.Current.TryRead(slot,out json,out _,out string readProblem)){RejectLoad(readProblem);return;}
+        try{data=JsonUtility.FromJson<SaveData>(json);}
+        catch(ArgumentException error){RejectLoad("Save tidak bisa dibaca: "+error.Message);return;}
 
         if (data == null)
         {
@@ -727,8 +718,10 @@ public class SaveManager : MonoBehaviour
         // -------------------------
 
         playerInv.GetComponent<PlayerToolApproach>()?.Cancel();
-        ScoreManager.Instance.points =
-            data.gold;
+        // Online: gold comes from the server wallet, never from the save file.
+        ScoreManager.Instance.points = OnlineWallet.Active
+            ? (int)System.Math.Clamp(OnlineWallet.DisplayBalance, 0, int.MaxValue)
+            : data.gold;
 
         // -------------------------
         // LOAD TIME
@@ -1124,6 +1117,16 @@ public class SaveManager : MonoBehaviour
     bool TryPrepareInventory(SaveData data,out int level,out List<ItemStack> restored,out string problem)
     {
         level=data.inventoryLayoutVersion>=1?data.backpackLevel:playerInv.BackpackLevel;
+        // Bag sizes per level changed (Lv1 is now 10 slots): an older save that no longer fits opens with a larger bag.
+        for(int tryLevel=Mathf.Clamp(level,Inventory.DebugMinBackpackLevel,Inventory.MaxBackpackLevel);;tryLevel++)
+        {
+            bool ok=TryFitInventory(data,tryLevel,out restored,out problem);
+            if(ok || problem==null || !problem.StartsWith("Kapasitas") || tryLevel>=Inventory.MaxBackpackLevel){level=tryLevel;return ok;}
+        }
+    }
+
+    bool TryFitInventory(SaveData data,int level,out List<ItemStack> restored,out string problem)
+    {
         restored=new List<ItemStack>(new ItemStack[playerInv.CapacityAtBackpackLevel(level)]);
         problem=null;
         if(data.day<1 || data.hour<0 || data.hour>23 || data.minute<0 || data.minute>59)
@@ -1189,7 +1192,7 @@ public class SaveManager : MonoBehaviour
 
     void RejectLoad(string problem)
     {
-        Debug.LogWarning($"[LOAD] Dibatalkan sebelum state berubah. {problem} Path: {SavePath}");
+        Debug.LogWarning($"[LOAD] Dibatalkan sebelum state berubah. {problem} Lokasi: {SaveStorage.Current.Describe(SaveSlots.ActiveSlot)}");
         (feedback!=null?feedback:SaveLoadFeedback.Instance)?.ShowMessage("Load dibatalkan: "+problem);
     }
 

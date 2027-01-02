@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Siganus Guttatus
+  m_EditorClassIdentifier: 
+  fishId: fish.siganus_guttatus
+  item: {fileID: 11400000, guid: 2598bc350d196764f80d3f6be4fd8582, type: 2}
+  rarity: 0
+  waterTypes: 8
+  seasons: 15
+  weather: 4095
+  startHour: 0
+  endHour: 24
+  requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: B-S02
+  homeIsland: B
+  baseChance: 0.12
+  bestChance: 0.2
+  bestStartHour: 9
+  bestEndHour: 11
+  roamsAllIslands: 0
+  favoriteBait: 2
+  minimumWeightKg: 0.15
+  maximumWeightKg: 1.8
+  locationText: "Pulau B \xB7 Pesisir Timur Pulau B"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 2.4
+  maximumBiteWait: 6
+  hookWindow: 1.25
+  catchZoneSize: 0.36
+  fishMoveSpeed: 0.38
+  progressGainPerSecond: 0.28
+  progressLossPerSecond: 0.12
+  timeLimit: 24
+  minimumSizeCm: 19.202288
+  maximumSizeCm: 43.962265
+  pondMediumSizeCm: 26.630281
+  pondLargeSizeCm: 34.058273
+  pondJumboSizeCm: 40.24827
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Terra Plus
   itemId: item.terra_plus
+  inventoryIllustration: {fileID: 21300000, guid: da667d4bb92217ff3fb992bbea1fd44f, type: 3}
+  icon: {fileID: 21300000, guid: da667d4bb92217ff3fb992bbea1fd44f, type: 3}
   itemName: Terra Plus
   inventoryDescription: "Pulihkan kesuburan satu field ke 80 dalam 20 hari game melalui Pemindai Tanah. Field harus kosong dan terkunci selama proses."
   buyPrice: 0

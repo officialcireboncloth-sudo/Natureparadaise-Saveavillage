@@ -84,6 +84,69 @@ public static class GameplayHUDStyle
     public static readonly Color Slot = new(.28f, .33f, .28f, .46f);
     public static readonly Color Accent = new(.64f, .78f, .52f, 1f);
 
+    // ---- Main HUD palette: warm cream paper, plum ink, walnut rim (like a painted wooden sign) ----
+    public static readonly Color HudPaper = new(.985f, .945f, .86f, .97f);
+    public static readonly Color HudPaperDeep = new(.94f, .87f, .74f, 1f);
+    public static readonly Color HudRim = new(.52f, .33f, .24f, 1f);
+    public static readonly Color HudInk = new(.37f, .15f, .22f, 1f);
+    public static readonly Color HudInkSoft = new(.56f, .38f, .40f, 1f);
+    public static readonly Color HudGold = new(.86f, .62f, .18f, 1f);
+    public static readonly Color HudSelected = new(1f, .80f, .38f, 1f);
+    public static readonly Color HudShadow = new(.18f, .10f, .08f, .28f);
+    public static readonly Color HudSoftShadow = new(.10f, .08f, .06f, .16f);
+    // Dark translucent glass used for the status and gold bars (concept art).
+    public static readonly Color HudGlass = new(.12f, .16f, .13f, .55f);
+    // Soft sage highlight for the selected hotbar slot.
+    public static readonly Color HudSlotSelected = new(.62f, .78f, .58f, .75f);
+
+    static readonly System.Collections.Generic.Dictionary<string, Sprite> cozyIcons = new();
+    /// <summary>Painted cozy icon from Resources/UI/CozyIcons (e.g. "Heart", "Stamina", "Coin", "Hand").</summary>
+    public static Sprite CozyIcon(string name)
+    {
+        if (cozyIcons.TryGetValue(name, out var s) && s != null) return s;
+        s = Resources.Load<Sprite>("UI/CozyIcons/" + name) ?? Resources.Load<Sprite>("UI/CozyIcons/HUD10/" + name);
+        cozyIcons[name] = s;
+        return s;
+    }
+
+    /// <summary>Adds a preserve-aspect Image showing a cozy icon; returns null when the sprite is missing.</summary>
+    public static Image CozyImage(string name, Transform parent, Vector2 min, Vector2 max)
+    {
+        var sprite = CozyIcon(name);
+        if (sprite == null) return null;
+        var rect = Rect(name + " Icon", parent, min, max);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.sprite = sprite; image.preserveAspect = true; image.raycastTarget = false;
+        return image;
+    }
+
+    /// <summary>
+    /// A hand-painted looking card: soft drop shadow, walnut rim and cream paper with a faint inner line.
+    /// Returns the paper surface so callers can tint it; content goes inside the returned rect's parent.
+    /// </summary>
+    public static MainMenuRoundedImage HudCard(RectTransform rect, float radius = 16f, Color? paper = null, float rim = 2.5f)
+    {
+        // Clean look: no outline/rim, just a soft drop shadow under translucent cream paper.
+        var shadow = Rect("Shadow", rect, Vector2.zero, Vector2.one);
+        shadow.offsetMin = new Vector2(0f, -3f); shadow.offsetMax = new Vector2(0f, -1f);
+        shadow.SetAsFirstSibling();
+        var shade = Surface(shadow, HudSoftShadow, radius); shade.borderWidth = 0f;
+        var paperRect = Rect("Paper", rect, Vector2.zero, Vector2.one);
+        paperRect.SetSiblingIndex(1);
+        var surface = Surface(paperRect, paper ?? HudPaper, radius);
+        surface.borderWidth = 0f;
+        return surface;
+    }
+
+    /// <summary>Plum text for cream HUD cards.</summary>
+    public static TMP_Text HudText(string name, Transform parent, string value, float size, Vector2 min, Vector2 max, bool bold = false)
+    {
+        var text = Text(name, parent, value, size, min, max);
+        text.color = HudInk;
+        if (bold) text.fontStyle = FontStyles.Bold;
+        return text;
+    }
+
     public static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
     {
         var obj = new GameObject(name, typeof(RectTransform));

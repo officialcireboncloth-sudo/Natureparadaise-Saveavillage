@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f1b74e18d9044519beb95912588f4e1, type: 3}
+  m_Name: Black Spotted Grunt
+  m_EditorClassIdentifier: 
+  fishId: fish.black_spotted_grunt
+  item: {fileID: 11400000, guid: 26e1200ed75791945864056faed19552, type: 2}
+  rarity: 0
+  waterTypes: 8
+  seasons: 15
+  weather: 4095
+  startHour: 0
+  endHour: 24
+  requiredRodLevel: 1
+  requiredBait: {fileID: 0}
+  requiredSpotId: 
+  encounterWeight: 1
+  homeZones: A-S02
+  homeIsland: A
+  baseChance: 0.13
+  bestChance: 0.22
+  bestStartHour: 19
+  bestEndHour: 21
+  roamsAllIslands: 1
+  favoriteBait: 2
+  minimumWeightKg: 0.05
+  maximumWeightKg: 1
+  locationText: "Pulau A \xB7 Pantai Mercusuar"
+  requiredOffering: {fileID: 0}
+  minimumCastPower: 0
+  minimumBiteWait: 2
+  maximumBiteWait: 5
+  hookWindow: 1.25
+  catchZoneSize: 0.42
+  fishMoveSpeed: 0.3
+  progressGainPerSecond: 0.3
+  progressLossPerSecond: 0.1
+  timeLimit: 24
+  minimumSizeCm: 13.770437
+  maximumSizeCm: 37.37872
+  pondMediumSizeCm: 20.852922
+  pondLargeSizeCm: 27.935408
+  pondJumboSizeCm: 33.83748
+  pondSmallGrowthDays: 7
+  pondMediumGrowthDays: 10
+  pondLargeGrowthDays: 14

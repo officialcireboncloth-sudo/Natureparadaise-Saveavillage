@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: item.mangrove_rootwhisker
   itemName: Mangrove Rootwhisker
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7dbb0055b26b33a4785a7b2012aae0d4, type: 3}
   inventoryIllustration: {fileID: 0}
   inventoryDescription: 
   buyPrice: 0

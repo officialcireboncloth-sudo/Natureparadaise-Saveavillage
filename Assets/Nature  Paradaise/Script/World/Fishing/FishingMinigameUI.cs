@@ -9,6 +9,7 @@ public sealed class FishingMinigameUI : MonoBehaviour
     FishingOverlayUI overlay;
 
     public bool MobileReelHeld => overlay != null && overlay.ReelHeld;
+    public bool MobileCounterHeld => overlay != null && overlay.CounterHeld;
 
     public void Bind(FishingSystem owner)
     {

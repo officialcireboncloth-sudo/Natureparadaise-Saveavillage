@@ -68,7 +68,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   treeId: terrain-prefab
-  definition: {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000069, type: 2}
+  definition: {fileID: 11400000, guid: 50f632d71cc74bf6884445a198290f7b, type: 2}
   progress:
     plantedDay: 1
     age: 0
@@ -83,7 +83,7 @@ MonoBehaviour:
   standingDurability: 5
   stumpDurability: 3
   damagePerHit: 1
-  woodItem: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e03, type: 2}
   standingWoodMinimum: 3
   standingWoodMaximum: 5
   stumpWoodMinimum: 1

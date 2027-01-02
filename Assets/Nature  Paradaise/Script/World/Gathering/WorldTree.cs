@@ -13,6 +13,7 @@ public sealed class TreeSaveData
     public string id;
     public TreeGrowthState state;
     public int durability;
+    public int workDone;
     public int respawnDay;
     public TreeProgress progress;
 }
@@ -124,14 +125,39 @@ public sealed class WorldTree : MonoBehaviour
     Renderer[] standingRenderers;
     bool terrainManaged;
     bool clearAfterFelling;
+    Vector3 stumpBaseScale = Vector3.one;
+
+    /// <summary>Wild trees may be felled from the medium stage; planted/fruit trees still need to be mature.</summary>
+    public bool GrownEnoughToChop => state != TreeGrowthState.Standing || definition == null || progress == null ||
+        (definition.wildTree && !definition.UsesFruitCare ? progress.growth >= definition.matureDays * .5f : progress.Mature(definition));
+    bool GrownBig => definition == null || progress == null || progress.Mature(definition);
+    float WoodFactor => GrownBig ? 1f : .5f;
+    // Wild trees: big = 3 wood from the trunk + 2 from the stump, medium = 2 + 1 (small cannot be chopped).
+    int WildWood(bool fromStump) => GrownBig ? (fromStump ? 2 : 3) : (fromStump ? 1 : 2);
+    bool FixedWildWood => definition != null && definition.wildTree && !definition.UsesFruitCare;
 
     public bool IsAvailable => state != TreeGrowthState.Depleted && !transitioning;
     public bool IsStump => state == TreeGrowthState.Stump;
     [SerializeField] StaminaResourceSize staminaSize;
-    public float StaminaCostPerHit(int axeLevel) => StaminaBalance.Current.Cost(staminaSize==StaminaResourceSize.Large || staminaSize==StaminaResourceSize.Auto && (definition==null || definition.name.IndexOf("Small",System.StringComparison.OrdinalIgnoreCase)<0) && standingDurability>3 ? "chop_large_tree" : "chop_small_tree") * Mathf.Min(durability,ToolProgression.HitDamage(damagePerHit, axeLevel)) / (float)(IsStump?StumpDurability:StandingDurability);
-    public int ChopHitsRemaining(int axeLevel) => Mathf.CeilToInt(durability / (float)ToolProgression.HitDamage(damagePerHit, axeLevel));
+    public float StaminaCostPerHit(int axeLevel) => StaminaBalance.Current.Cost(staminaSize==StaminaResourceSize.Large || staminaSize==StaminaResourceSize.Auto && (definition==null || definition.name.IndexOf("Small",System.StringComparison.OrdinalIgnoreCase)<0) && standingDurability>3 ? "chop_large_tree" : "chop_small_tree") * Mathf.Min(RemainingWork,WorkPerSwing(axeLevel)) / (float)FullWork;
+    public int ChopHitsRemaining(int axeLevel) => Mathf.CeilToInt(RemainingWork / (float)WorkPerSwing(axeLevel));
 
-    public int Durability => durability;
+    // Chopping is measured in work: a Lv.1 axe hit is WorkPerHit. Wild trees need 10 hits big / 7 medium,
+    // their stumps 3 / 2; higher axe levels need fewer, bigger swings (ToolProgression.AxeHits). Work done is
+    // kept rather than durability left, so a medium tree that grows big while untouched needs the big count.
+    const int WorkPerHit = 60;
+    int workDone;
+    int LevelOneHits => IsStump
+        ? FixedWildWood ? (GrownBig ? 3 : 2) : StumpDurability
+        : FixedWildWood ? (GrownBig ? 10 : 7) : StandingDurability;
+    int FullWork => LevelOneHits * WorkPerHit;
+    int RemainingWork => Mathf.Max(0, FullWork - workDone);
+    int WorkPerSwing(int axeLevel) => Mathf.CeilToInt(FullWork / (float)ToolProgression.AxeHits(LevelOneHits, axeLevel));
+    void ResetWork() { workDone = 0; durability = LevelOneHits; }
+
+    /// <summary>Lv.1-axe hits left (rounded up); stored for older saves and the terrain manager.</summary>
+    public int Durability => state == TreeGrowthState.Depleted ? 0 : Mathf.CeilToInt(RemainingWork / (float)WorkPerHit);
+    public int WorkDone => workDone;
     public int MinimumAxeLevel => minimumAxeLevel;
     public float PromptHeight => promptHeight;
     public TreeGrowthState GrowthState => state;
@@ -139,6 +165,9 @@ public sealed class WorldTree : MonoBehaviour
     public int StandingDurability => Mathf.Max(1, standingDurability);
     public int StumpDurability => Mathf.Max(1, stumpDurability);
     public bool IsTransitioning => transitioning;
+
+    /// <summary>Stable save ID for trees spawned at runtime from scene decorations.</summary>
+    public void SetSceneId(string id) => treeId = id;
 
     /// <summary>Manager memiliki ID/save/daily reset; object ini hanya menangani interaksi dekat.</summary>
     public void SetManagedIdentity(string id, bool removeStumpAfterFelling = true)
@@ -159,6 +188,7 @@ public sealed class WorldTree : MonoBehaviour
             standingColliderSize = boxCollider.size;
             standingColliderCenter = boxCollider.center;
         }
+        EnsureStumpVisual();
         ResolveStandingVisual();
         CreateFallPivotAtVisualBase();
         standingRestRotation = standingVisual.localRotation;
@@ -166,9 +196,11 @@ public sealed class WorldTree : MonoBehaviour
         matureVisualScale = standingVisual.localScale;
         if (definition == null) definition = Resources.Load<TreeDefinition>("Trees/Wild Small");
         progress ??= TreeProgress.Create(definition, CurrentDay, true);
+        progress.MigrateWild(definition);
+        if (stumpVisual != null) stumpBaseScale = stumpVisual.localScale;
         if (!HasValidRenderer(highlightRenderers))
             highlightRenderers = standingRenderers;
-        durability = Mathf.Max(1, standingDurability);
+        ResetWork();
         ApplyStateVisual();
     }
 
@@ -205,13 +237,16 @@ public sealed class WorldTree : MonoBehaviour
     public bool Chop(int axeLevel,Vector3? impactPoint=null)
     {
         if (!IsAvailable || axeLevel < minimumAxeLevel) return false;
-        if (state == TreeGrowthState.Standing && definition != null && !progress.Mature(definition)) return false;
-        durability = Mathf.Max(0, durability - ToolProgression.HitDamage(damagePerHit, axeLevel));
+        if (!GrownEnoughToChop) return false;
+        workDone = Mathf.Min(FullWork, workDone + WorkPerSwing(axeLevel));
+        durability = Durability;
         FarmActionEffects.Burst(FarmEffect.Axe,impactPoint??transform.position+Vector3.up*.6f,sound:axeImpactSound==null);
         if (axeImpactSound != null) GameAudio.PlayClipAtPoint(axeImpactSound, transform.position, GameAudioBus.Main);
-        if (durability > 0 && state == TreeGrowthState.Standing && standingVisual != null)
+        if (RemainingWork > 0 && state == TreeGrowthState.Standing && standingVisual != null)
             StartCoroutine(ShakeRoutine());
-        if (durability <= 0)
+        else if (RemainingWork > 0 && state == TreeGrowthState.Stump && stumpVisual != null)
+            StartCoroutine(StumpJoltRoutine());
+        if (RemainingWork <= 0)
         {
             if (state == TreeGrowthState.Standing) StartCoroutine(FallToStumpRoutine());
             else DepleteStump();
@@ -225,6 +260,15 @@ public sealed class WorldTree : MonoBehaviour
         standingVisual.localRotation = start * Quaternion.Euler(0f, 0f, 3f);
         yield return new WaitForSeconds(0.06f);
         if (standingVisual != null) standingVisual.localRotation = start;
+    }
+
+    // The stump squashes for a moment under the blade, then springs back.
+    IEnumerator StumpJoltRoutine()
+    {
+        Vector3 rest = stumpVisual.localScale;
+        stumpVisual.localScale = Vector3.Scale(rest, new Vector3(1.05f, .9f, 1.05f));
+        yield return new WaitForSeconds(0.07f);
+        if (stumpVisual != null) stumpVisual.localScale = rest;
     }
 
     IEnumerator FallToStumpRoutine()
@@ -273,7 +317,7 @@ public sealed class WorldTree : MonoBehaviour
     {
         if (standingVisual == transform) standingVisual.localRotation = standingRestRotation;
         state = TreeGrowthState.Stump;
-        durability = Mathf.Max(1, stumpDurability);
+        ResetWork();
         transitioning = false;
         if (terrainManaged && clearAfterFelling)
         {
@@ -281,32 +325,57 @@ public sealed class WorldTree : MonoBehaviour
             durability = 0;
             ScheduleRespawn();
         }
-        else if (definition != null && definition.regrowAfterFelling)
+        // Wild trees keep their stump until it is chopped; regrowth starts from that moment.
+        else if (definition != null && definition.regrowAfterFelling && !definition.wildTree)
             ScheduleRespawn();
         ApplyStateVisual();
         // The shared pickup toast reports wood only after it enters the inventory.
-        SpawnWood(standingWoodMinimum, standingWoodMaximum, standingDropRadius);
+        SpawnWood(standingWoodMinimum, standingWoodMaximum, standingDropRadius, false);
     }
 
     void DepleteStump()
     {
         state = TreeGrowthState.Depleted;
-        if (definition == null || !definition.regrowAfterFelling || respawnDay <= 0)
+        // A wild sapling sprouts the next day and needs definition.matureDays (two months) to be big again.
+        if (definition != null && definition.wildTree)
+            respawnDay = canRespawn ? CurrentDay + 1 : int.MaxValue;
+        else if (definition == null || !definition.regrowAfterFelling || respawnDay <= 0)
             ScheduleRespawn();
         SetHighlighted(false);
         ApplyStateVisual();
-        SpawnWood(stumpWoodMinimum, stumpWoodMaximum, stumpDropRadius);
+        SpawnWood(stumpWoodMinimum, stumpWoodMaximum, stumpDropRadius, true);
     }
 
-    int SpawnWood(int minimum, int maximum, float radius)
+    public int LastWoodDrop { get; private set; }
+
+    int SpawnWood(int minimum, int maximum, float radius, bool fromStump)
     {
         if (woodItem == null) return 0;
+        if (FixedWildWood) minimum = maximum = WildWood(fromStump);
+        else
+        {
+            float factor = WoodFactor;
+            minimum = Mathf.Max(1, Mathf.RoundToInt(minimum * factor));
+            maximum = Mathf.Max(minimum, Mathf.RoundToInt(maximum * factor));
+        }
         int amount = UnityEngine.Random.Range(Mathf.Max(1, minimum), Mathf.Max(minimum, maximum) + 1);
+        LastWoodDrop = amount;
+        // Wood goes straight into the bag with a "+n" notice, like other gathering; only what doesn't fit drops.
+        Inventory bag = FindFirstObjectByType<PlayerController>()?.GetComponent<Inventory>();
+        int added = 0;
+        while (bag != null && added < amount && bag.Add(woodItem, 1)) added++;
+        if (added > 0)
+        {
+            PlayerPickupNotification.ShowItem(bag, woodItem, added);
+            QuestEventHub.Publish(QuestObjectiveType.Collect, woodItem.name, added, woodItem);
+        }
+        if (added >= amount) return amount;
+        if (bag != null) PlayerPickupNotification.Show(bag.transform, "Tas penuh, sisa kayu jatuh di tanah");
         Vector2 randomDirection = UnityEngine.Random.insideUnitCircle;
         if (randomDirection.sqrMagnitude < 0.01f) randomDirection = Vector2.right;
         randomDirection.Normalize();
         Vector3 offset = new(randomDirection.x * radius, dropHeight, randomDirection.y * radius);
-        WorldGatherable.SpawnLoosePickup(woodItem, amount, transform.position + offset);
+        WorldGatherable.SpawnLoosePickup(woodItem, amount - added, transform.position + offset);
         return amount;
     }
 
@@ -320,11 +389,11 @@ public sealed class WorldTree : MonoBehaviour
 
     void HandleDayChanged()
     {
-        bool waitingStump = state == TreeGrowthState.Stump && definition != null && definition.regrowAfterFelling;
+        bool waitingStump = state == TreeGrowthState.Stump && definition != null && definition.regrowAfterFelling && !definition.wildTree;
         if ((!waitingStump && state != TreeGrowthState.Depleted) || !canRespawn ||
             respawnDay <= 0 || TimeManager.Instance == null || TimeManager.Instance.day < respawnDay) return;
         state = TreeGrowthState.Standing;
-        durability = Mathf.Max(1, standingDurability);
+        ResetWork();
         respawnDay = 0;
         progress = TreeProgress.Create(definition, CurrentDay, false);
         if (standingVisual != null) standingVisual.localRotation = standingRestRotation;
@@ -339,14 +408,52 @@ public sealed class WorldTree : MonoBehaviour
         if (standingVisual != null && standingVisual != transform) standingVisual.gameObject.SetActive(standing);
         else if (standingRenderers != null)
             for (int i = 0; i < standingRenderers.Length; i++) if (standingRenderers[i] != null) standingRenderers[i].enabled = standing;
-        if (stumpVisual != null) stumpVisual.gameObject.SetActive(stump);
+        Vector3 scale = definition != null && progress != null ? definition.VisualScale(progress.growth,progress.fruitStage) : Vector3.one;
+        if (stumpVisual != null)
+        {
+            stumpVisual.gameObject.SetActive(stump);
+            // A stump keeps the size of the tree it was cut from (medium trees leave a smaller stump).
+            if (stump) stumpVisual.localScale = stumpBaseScale * Mathf.Clamp(scale.x, .3f, 1f);
+        }
         if (interactionCollider != null) interactionCollider.enabled = state != TreeGrowthState.Depleted;
         if (boxCollider != null && state != TreeGrowthState.Depleted)
         {
-              Vector3 scale = definition != null && progress != null ? definition.VisualScale(progress.growth,progress.fruitStage) : Vector3.one;
-            boxCollider.size = stump ? stumpColliderSize : Vector3.Scale(standingColliderSize, scale);
-            boxCollider.center = stump ? stumpColliderCenter : Vector3.Scale(standingColliderCenter, scale);
+            float stumpScale = Mathf.Clamp(scale.x, .3f, 1f);
+            boxCollider.size = stump ? stumpColliderSize * stumpScale : Vector3.Scale(standingColliderSize, scale);
+            boxCollider.center = stump ? stumpColliderCenter * stumpScale : Vector3.Scale(standingColliderCenter, scale);
         }
+    }
+
+    /// <summary>
+    /// Builds the stump from TreeDefinition.stumpModel for trees whose prefab has none, sized to the trunk
+    /// (the standing BoxCollider) so thin birches and thick oaks each get a fitting stump.
+    /// </summary>
+    void EnsureStumpVisual()
+    {
+        if (stumpVisual != null || definition == null || definition.stumpModel == null || boxCollider == null) return;
+        GameObject stump = Instantiate(definition.stumpModel, transform);
+        stump.name = "Stump_Runtime";
+        foreach (Collider collider in stump.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+        Transform t = stump.transform;
+        t.localRotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
+        t.localPosition = new Vector3(standingColliderCenter.x, 0f, standingColliderCenter.z);
+        Vector3 lossy = transform.lossyScale;
+        float unitX = Mathf.Max(.0001f, Mathf.Abs(lossy.x)), unitY = Mathf.Max(.0001f, Mathf.Abs(lossy.y));
+        float trunk = Mathf.Clamp(Mathf.Min(standingColliderSize.x, standingColliderSize.z), .25f, 1.2f);
+        float height = .45f;
+        if (TryCalculateRendererBounds(stump.GetComponentsInChildren<Renderer>(true), out Bounds bounds))
+        {
+            float width = Mathf.Max(bounds.size.x, bounds.size.z) / unitX;
+            if (width > .001f) t.localScale *= trunk * 2.4f / width;
+            TryCalculateRendererBounds(stump.GetComponentsInChildren<Renderer>(true), out bounds);
+            // Rest the stump on the ground, sunk slightly so no gap shows on slopes.
+            t.localPosition += Vector3.up * ((transform.position.y - bounds.min.y) / unitY - .05f);
+            height = Mathf.Max(.25f, bounds.size.y / unitY);
+        }
+        stumpColliderSize = new Vector3(trunk * 1.8f, height, trunk * 1.8f);
+        stumpColliderCenter = new Vector3(standingColliderCenter.x, height * .5f, standingColliderCenter.z);
+        stump.SetActive(false);
+        stumpVisual = t;
     }
 
     /// <summary>
@@ -504,7 +611,7 @@ public sealed class WorldTree : MonoBehaviour
         highlight.SetPosition(3, new(bounds.min.x, y, bounds.max.z));
     }
 
-    public TreeSaveData Capture() => new() { id = treeId, state = state, durability = durability, respawnDay = respawnDay, progress = progress?.Copy() };
+    public TreeSaveData Capture() => new() { id = treeId, state = state, durability = Durability, workDone = workDone, respawnDay = respawnDay, progress = progress?.Copy() };
 
     /// <summary>Mengembalikan durability, growth state, dan jadwal respawn satu pohon.</summary>
     public void Restore(TreeSaveData data)
@@ -513,6 +620,7 @@ public sealed class WorldTree : MonoBehaviour
         debugHarvestDay = -1;
         treeId = data.id;
         progress = data.progress?.Copy() ?? TreeProgress.Create(definition, CurrentDay, true);
+        progress.MigrateWild(definition);
         StopAllCoroutines();
         if (standingVisual != null) standingVisual.localRotation = standingRestRotation;
         if (highlight != null) highlight.gameObject.SetActive(false);
@@ -520,9 +628,10 @@ public sealed class WorldTree : MonoBehaviour
             woodChipParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         state = data.state;
         durability = Mathf.Max(0, data.durability);
+        workDone = Mathf.Max(0, data.workDone);
         respawnDay = data.respawnDay;
         transitioning = false;
-        if (!terrainManaged && definition != null && definition.regrowAfterFelling && state != TreeGrowthState.Standing)
+        if (!terrainManaged && definition != null && definition.regrowAfterFelling && !definition.wildTree && state != TreeGrowthState.Standing)
         {
             if (respawnDay <= 0 || respawnDay == int.MaxValue)
                 respawnDay = CurrentDay + minimumRespawnDays;
@@ -560,6 +669,7 @@ public sealed class WorldTree : MonoBehaviour
             foreach (Collider collider in stump.GetComponentsInChildren<Collider>(true))
                 collider.enabled = false;
             stumpVisual = stump.transform;
+            stumpBaseScale = stumpVisual.localScale;
         }
         shownStage = -2;
         ApplyStateVisual();
@@ -609,6 +719,8 @@ public sealed class WorldTree : MonoBehaviour
     {
         if (definition == null || progress == null || state != TreeGrowthState.Standing) return;
         if (fruitInventory == null) fruitInventory = FindFirstObjectByType<Inventory>();
+        // Many scene trees (e.g. 300+ beach palms): skip far ones before any component lookups.
+        if (fruitInventory != null && (transform.position - fruitInventory.transform.position).sqrMagnitude > 144f) return;
         if (fruitInventory == null || (fruitInventory.GetComponent<PlayerController>()?.IsMovementLocked ?? false)) return;
         // The gathering controller owns the axe prompt and hit target while the axe is selected.
         if (fruitInventory.GetComponent<PlayerToolHotbar>()?.SelectedTool == PlayerToolType.Axe) return;

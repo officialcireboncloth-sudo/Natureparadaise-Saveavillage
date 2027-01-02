@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Wool
   itemId: item.wool
+  inventoryIllustration: {fileID: 21300000, guid: e5b99bf4094ead338ae81ae9f112ea88, type: 3}
+  icon: {fileID: 21300000, guid: e5b99bf4094ead338ae81ae9f112ea88, type: 3}
   itemName: Wool
   buyPrice: 0
   sellPrice: 650

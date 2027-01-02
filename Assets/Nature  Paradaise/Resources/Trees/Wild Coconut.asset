@@ -9,7 +9,7 @@ MonoBehaviour:
   matureDays: 60
   wildTree: 1
   regrowAfterFelling: 1
-  woodItem: {fileID: 11400000, guid: 98910cf31f154315bef29b4f50bde6ad, type: 2}
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e05, type: 2}
   fruitItem: {fileID: 11400000, guid: ad726a9495424bacbe3aa01000000078, type: 2}
   useFruitCare: 0
   fruitSeasons: 3
