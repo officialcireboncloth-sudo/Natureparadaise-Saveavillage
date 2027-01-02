@@ -67,7 +67,7 @@ public sealed class LumberConstructionMenu : MonoBehaviour
         canvas=new GameObject("Lumber_Structure_Orders_Runtime",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
         canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;canvas.GetComponent<Canvas>().sortingOrder=660;
         var scale=canvas.GetComponent<CanvasScaler>();scale.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scale.referenceResolution=new Vector2(1920,1080);scale.matchWidthOrHeight=.5f;
-        var backdrop=CommerceUIStyle.Panel("FullViewport_Backdrop",canvas.transform,0,0,1,1,new Color(.025f,.045f,.05f,.77f));
+        var backdrop=CommerceUIStyle.Panel("FullViewport_Backdrop",canvas.transform,0,0,1,1,new Color(.044f, .038f, .036f,.77f));
         GameplayHUDStyle.FullScreenBackground(backdrop);backdrop.raycastTarget=true;
         var safe=CommerceUIStyle.Rect("SafeArea",canvas.transform,0,0,1,1);safe.gameObject.AddComponent<SafeAreaFitter>();
         var panel=CommerceUIStyle.Panel("Orders",safe,.18f,.13f,.64f,.75f,CommerceUIStyle.Ink);

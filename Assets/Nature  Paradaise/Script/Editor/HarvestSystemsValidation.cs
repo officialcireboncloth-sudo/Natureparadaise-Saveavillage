@@ -45,14 +45,14 @@ public static class HarvestSystemsValidation
             Check(mutant.GetMarketSellPrice(5)==150,"Mutation uses actual five-star price times three");
             var shop=actor.AddComponent<ShopManager>();shop.playerInv=bag;
             Check(shop.GetSellUnitPrice(normal)==50&&shop.GetSellUnitPrice(mutant)==150,"Shop quotes stack quality");
-            var care=new FruitTreeCare();care.ApplyFertilizer(4,7);
-            care.RecordDay(80,1);care.FinishDay();care.mutationRoll=.002f;care.mutationRollReady=true;
+            var care=new FruitTreeCare();care.ApplyFertilizer(5,7);
+            care.RecordDay(80,1,true);care.FinishDay();care.mutationRoll=.002f;care.mutationRollReady=true;
             var saved=JsonUtility.FromJson<FruitTreeCare>(JsonUtility.ToJson(care));
             Check(saved.Stars==5&&saved.fertilizerDaysRemaining==6&&saved.mutationRollReady&&saved.mutationRoll==care.mutationRoll,"JSON preserves fruit care, duration and retry roll");
             var legacy=JsonUtility.FromJson<CropQualityCare>("{\"qualityVersion\":1}");
             Check(!legacy.harvestRollsReady,"Old crop save requests fresh harvest rolls");
             foreach(string species in new[]{"Apple","Avocado","Banana","Cherry","Coconut","Durian","Guava",
-                                            "Mango","OilPalm","Orange","Pear","Rambutan"})
+                                            "Mango","OilPalm","Orange","Pear","Rambutan","Papaya","DragonFruit","Peach"})
             {
                 var profile=Resources.Load<TreeDefinition>("Trees/"+species);
                 Check(profile!=null&&profile.UsesFruitCare&&profile.matureDays==60,"Configured fruit care "+species);
@@ -70,20 +70,20 @@ public static class HarvestSystemsValidation
             definition.fruitItem=normal;definition.mutationFruitItem=mutant;definition.fruitSeasons=CropSeason.All;
             tree.InitializePlanted("test.only",definition);
             var progress=tree.Progress;progress.growth=60;progress.fruitStage=TreeFruitStage.Ready;
-            progress.care=new FruitTreeCare{version=1,days=60,boostedDays=60,minimumSoil=80,mutationRoll=0,mutationRollReady=true};
+            progress.care=new FruitTreeCare{version=2,days=60,boostedDays=60,wateredDays=60,fertileDays=60,fertilizerPoints=600,minimumSoil=80,mutationRoll=0,mutationRollReady=true};
             bag.RestoreContents(0,Enumerable.Range(0,bag.Capacity).Select(i=>i==0?null:new ItemStack{item=filler,count=99}).ToList());
             before=State(bag);
             Check(!tree.TryHarvestFruit(bag)&&State(bag)==before&&progress.fruitStage==TreeFruitStage.Ready,"Failed tree harvest preserves cycle and bag");
             Empty(bag);Check(tree.TryHarvestFruit(bag),"Actual five-star fruit harvest succeeds");
-            Check(bag.GetCount(normal)==19&&bag.GetCount(mutant)==1&&bag.slots.Where(s=>s?.item==normal||s?.item==mutant).All(s=>s.qualityStars==5),"Actual tree yields 19 normal plus one five-star mutation");
-            Check(progress.Care.days==0&&!progress.Care.mutationRollReady&&progress.fruitStage==TreeFruitStage.Flowering,"Harvest starts fresh care and fruit interval");
+            Check(bag.GetCount(normal)==20&&bag.GetCount(mutant)==2&&bag.slots.Where(s=>s?.item==normal||s?.item==mutant).All(s=>s.qualityStars==5),"Actual tree yields 20 normal plus two five-star mutations");
+            Check(progress.Care.days==0&&!progress.Care.mutationRollReady&&progress.fruitStage==TreeFruitStage.Dormant&&progress.fruitProgress<0,"Harvest starts fresh care and fruit interval");
             definition.fruitSeasons = CropSeason.None;
             Check(tree.DebugAdvanceFruitStage(false) && progress.fruitStage == TreeFruitStage.Growing,
                 "Debug advances one fruit visual stage");
             Check(tree.DebugAdvanceFruitStage(true) && tree.IsHarvestHintAvailable && progress.Care.days == 0,
                 "Debug readies fruit outside the season without counting skipped days as care");
             Empty(bag);
-            Check(tree.TryHarvestFruit(bag) && bag.GetCount(normal) == 5,
+            Check(tree.TryHarvestFruit(bag) && bag.GetCount(normal) == 4,
                 "Debug fruit uses the normal manual harvest and yield");
             progress.fruitStage = TreeFruitStage.Ready;
             Check(!tree.IsHarvestHintAvailable && !tree.TryHarvestFruit(bag),

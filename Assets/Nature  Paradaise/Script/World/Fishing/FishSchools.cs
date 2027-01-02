@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 /// Ikan yang menghampiri pelampung diambil dari ikan terdekat yang sejenis.
 /// </summary>
 [DefaultExecutionOrder(900)]
-public sealed class FishSchools : MonoBehaviour
+public sealed partial class FishSchools : MonoBehaviour
 {
     const float Cell = 9f;                       // one fish spot per ~9 m of water
     const float ShowRadius = 32f, HideRadius = 40f;
@@ -31,7 +31,7 @@ public sealed class FishSchools : MonoBehaviour
         public float waterDepth;      // surface to bottom
         public FishingWaterType type;
         public FishDefinitionSO species;
-        public int count, sizeClass;
+        public int id, count, sizeClass;
         public float roam;
         public Fish[] fish;
         public bool Active => fish != null;
@@ -45,6 +45,8 @@ public sealed class FishSchools : MonoBehaviour
         public float length, depth, speed, heading, turn, nextTurn, dartUntil, fleeUntil, jumpStart = -1f, hiddenUntil, nextCoverCheck;
         public bool covered;
         public Vector3 position;
+        public Vector3 told, drift; // on a visit: where the owner's game last had it, and where it was going
+        public float toldAt, toldHeading, splashedAt;
     }
 
     static FishSchools instance;
@@ -90,6 +92,7 @@ public sealed class FishSchools : MonoBehaviour
         foreach (Spot spot in active) Despawn(spot);
         active.Clear();
         spots.Clear();
+        byId.Clear();
         builtFor = -1;
         scanning = false;
     }
@@ -98,15 +101,18 @@ public sealed class FishSchools : MonoBehaviour
     {
         if (builtFor != FishingArea.All.Count && !scanning) BeginScan();
         if (scanning) { Scan(); return; }
+        Changeover();
+        bool following = WildShare.Following;
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 0.4f;
             RefreshActive();
         }
         float dt = Time.deltaTime;
+        if (player != null) WildShare.Gather(player, false);
         foreach (Spot spot in active)
-            foreach (Fish fish in spot.fish) Swim(fish, dt);
-        if (Time.time >= nextJump && active.Count > 0)
+            foreach (Fish fish in spot.fish) { if (following) Trail(fish, dt); else Swim(fish, dt); }
+        if (!following && Time.time >= nextJump && active.Count > 0)
         {
             nextJump = Time.time + Random.Range(4f, 9f);
             Spot spot = active[Random.Range(0, active.Count)];
@@ -191,9 +197,11 @@ public sealed class FishSchools : MonoBehaviour
             }
             spots.Add(new Spot
             {
+                id = z * columns + x,
                 home = point, waterDepth = Mathf.Min(depth, 4f), type = type, species = species,
                 count = count, sizeClass = sizeClass, roam = ClassRoam[sizeClass]
             });
+            byId[spots[^1].id] = spots[^1];
         }
     }
 
@@ -273,14 +281,16 @@ public sealed class FishSchools : MonoBehaviour
             player = controller != null ? controller.transform : null;
         }
         bool inside = SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
-        Vector3 center = player != null ? player.position : Vector3.zero;
+        if (player == null) return;
+        var people = WildShare.Gather(player, inside);
+        bool nobody = people.Count == 0;
         for (int i = active.Count - 1; i >= 0; i--)
-            if (inside || player == null || Flat(active[i].home - center) > HideRadius) { Despawn(active[i]); active.RemoveAt(i); }
-        if (inside || player == null) return;
+            if (nobody || !WildShare.Following && WildShare.NearestDistance(active[i].home) > HideRadius) { Despawn(active[i]); active.RemoveAt(i); }
+        if (nobody || WildShare.Following) return; // the owner's game says which fish are here
         int alive = active.Sum(s => s.fish.Length);
-        foreach (Spot spot in spots.Where(s => !s.Active && Flat(s.home - center) <= ShowRadius).OrderBy(s => Flat(s.home - center)))
+        foreach (Spot spot in spots.Where(s => !s.Active && WildShare.NearestDistance(s.home) <= ShowRadius).OrderBy(s => WildShare.NearestDistance(s.home)))
         {
-            if (alive >= MaxActive) break;
+            if (alive >= MaxActive + GuestActive * (people.Count - 1)) break;
             Spawn(spot);
             active.Add(spot);
             alive += spot.fish.Length;
@@ -294,7 +304,7 @@ public sealed class FishSchools : MonoBehaviour
         {
             // Shadow size by the spot's class: small school fish up to shark-like jumbo shadows in the open sea.
             Vector2 range = ClassLength[spot.sizeClass];
-            float length = Random.Range(range.x, range.y);
+            float length = Mathf.Lerp(range.x, range.y, Same(spot.id, i));
             var fish = new Fish
             {
                 spot = spot,
@@ -311,7 +321,7 @@ public sealed class FishSchools : MonoBehaviour
             GameObject visual = FishShadow.Create(transform, length);
             fish.visual = visual.transform;
             spot.fish[i] = fish;
-            Swim(fish, 0f);
+            if (!WildShare.Following) Swim(fish, 0f);
         }
     }
 
@@ -323,10 +333,9 @@ public sealed class FishSchools : MonoBehaviour
         spot.fish = null;
     }
 
-    // Free swimming: cruise, turn smoothly now and then, dart sometimes, stay in the water near home.
-    void Swim(Fish fish, float dt)
+    // False while it is gone for a while. The shadow hides under a bridge or boat.
+    static bool Visible(Fish fish, float now)
     {
-        float now = Time.time;
         // Under a bridge, pier or boat: no shadow (some bridge materials are see-through and would show it).
         if (now >= fish.nextCoverCheck)
         {
@@ -338,7 +347,14 @@ public sealed class FishSchools : MonoBehaviour
         bool hidden = fish.hiddenUntil > now;
         bool showShadow = !hidden && !fish.covered;
         if (fish.visual.gameObject.activeSelf != showShadow) fish.visual.gameObject.SetActive(showShadow);
-        if (hidden) return;
+        return !hidden;
+    }
+
+    // Free swimming: cruise, turn smoothly now and then, dart sometimes, stay in the water near home.
+    void Swim(Fish fish, float dt)
+    {
+        float now = Time.time;
+        if (!Visible(fish, now)) return;
         bool fleeing = Flee(fish, now, dt);
         if (!fleeing && now >= fish.nextTurn)
         {
@@ -393,10 +409,12 @@ public sealed class FishSchools : MonoBehaviour
     // Startled by the player: walking up to the edge scatters the closest fish; wading or jumping in scatters the whole school.
     bool Flee(Fish fish, float now, float dt)
     {
-        if (player == null || dt <= 0f) return now < fish.fleeUntil;
-        Vector3 away = fish.position - player.position;
+        if (dt <= 0f) return now < fish.fleeUntil;
+        Transform near = WildShare.Nearest(fish.position, null);
+        if (near == null) return now < fish.fleeUntil;
+        Vector3 away = fish.position - near.position;
         away.y = 0f;
-        bool wading = player.position.y < fish.spot.home.y - 0.05f;
+        bool wading = near.position.y < fish.spot.home.y - 0.05f;
         float radius = wading ? 7.5f : 3.5f;
         float distance = away.magnitude;
         if (distance < radius && now >= fish.fleeUntil - 0.5f)
@@ -451,6 +469,7 @@ public sealed class FishSchools : MonoBehaviour
         rotation = best.visual.rotation;
         best.hiddenUntil = Time.time + 25f;
         best.visual.gameObject.SetActive(false);
+        CoopSession.FishTaken(best.spot.id, System.Array.IndexOf(best.spot.fish, best));
         return true;
     }
 

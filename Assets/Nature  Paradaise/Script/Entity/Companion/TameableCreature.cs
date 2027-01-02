@@ -47,7 +47,7 @@ public sealed class TameableCreature : MonoBehaviour
         if (!defeated || ended) return;
         PlayerController player = FindFirstObjectByType<PlayerController>();
         if (player == null || !PlayerInteractionTarget.Contains(player.transform, transform)) return;
-        WorldInteractionPrompt.Request(this, transform, "E: Pilih Mercy / End", Vector3.Distance(player.transform.position, transform.position), 1.2f);
+        WorldInteractionPrompt.Request(this, transform, "E: menentukan nasibnya", Vector3.Distance(player.transform.position, transform.position), 1.2f);
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E))
             CreatureFatePanel.Show(this, player);
     }

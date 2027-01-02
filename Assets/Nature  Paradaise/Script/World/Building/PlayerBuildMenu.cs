@@ -303,7 +303,7 @@ public sealed class PlayerBuildMenu : MonoBehaviour
     static TMP_Text CreateText(string name, Transform parent, string value, float size, TextAlignmentOptions alignment)
     {
         TextMeshProUGUI text = CreateRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = TMP_Settings.defaultFontAsset;
+        text.font = GameLook.Font;
         text.fontSize = size;
         text.color = new Color(0.96f, 0.88f, 0.68f, 1f);
         text.alignment = alignment;

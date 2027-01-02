@@ -131,7 +131,7 @@ public sealed class HotSpringUI : MonoBehaviour
     static void Paint(Image image, Sprite sprite) { image.sprite = sprite; image.enabled = sprite != null; }
     void ApplyArtwork()
     {
-        if (theme == null) theme = Resources.Load<HotSpringTheme>("UI/HotSpringTheme");
+        if (theme == null) theme = GameLook.Theme(Resources.Load<HotSpringTheme>("UI/HotSpringTheme"));
         Paint(coinIcon, theme?.coinIcon); Paint(springIcon, theme?.springIcon); Paint(exitIcon, theme?.exitIcon);
         Paint(dateArtwork, theme?.panel); Paint(goldArtwork, theme?.panel);
         Paint(staminaArtwork, theme?.staminaBackground); Paint(staminaFillArtwork, theme?.staminaFill);

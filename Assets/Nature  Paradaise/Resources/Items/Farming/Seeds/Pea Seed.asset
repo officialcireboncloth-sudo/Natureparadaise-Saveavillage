@@ -11,20 +11,55 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Pea Seed
-  itemId: item.pea_seed
   m_EditorClassIdentifier: 
+  itemId: item.pea_seed
   itemName: Benih Ercis
   icon: {fileID: 21300000, guid: 83c35d948e0145be95bac1efcf3e4847, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: 83c35d948e0145be95bac1efcf3e4847, type: 3}
+  inventoryDescription: Benih Ercis. Tanam di petak yang sudah dicangkul dan rawat
+    dengan menyiramnya.
   buyPrice: 5
   sellPrice: 0
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 1
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
   maxStack: 16
   equippedTool: 2
+  animalMedicineLevel: 0
   seedCrop: {fileID: 11400000, guid: ecd2addc517542aebc9a56f2ea35977f, type: 2}
+  fertilizerLevel: 0
+  requiredVillageLevel: 1
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 0
+  cropBoosterPercent: 0
+  canDropToWorld: 0
+  canPlaceInWorld: 0
+  worldPrefab: {fileID: 1061691519941809059, guid: cec2e460e531f4248a7c4b074fbbaa5a, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
   isEdible: 0
   foodPreparation: 0
   healthRestore: 0
   staminaRestore: 0
   hungerRestore: 0
-  inventoryIllustration: {fileID: 21300000, guid: 83c35d948e0145be95bac1efcf3e4847, type: 3}
-  inventoryDescription: Benih Ercis. Tanam di petak yang sudah dicangkul dan rawat dengan menyiramnya.
+  refrigeratorCategory: 0
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

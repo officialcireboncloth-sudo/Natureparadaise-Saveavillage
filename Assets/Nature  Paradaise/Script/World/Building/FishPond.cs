@@ -347,7 +347,7 @@ public sealed class FishPond : MonoBehaviour
         if (feedMaker != null && makerDistance <= feedInteractionRadius && makerDistance <= troughDistance && !(holdingAnyFeed&&feedingInRange))
         {
             WorldInteractionPrompt.Request(this, feedMaker.transform,
-                $"E: Kelola Fish Feed Maker\nF: Ambil 1 Fish Feed — Ready {feedMaker.FishFeedOutput}",
+                $"Mesin Pakan Ikan\nF: ambil pakan | E: atur mesin\nSiap {feedMaker.FishFeedOutput}",
                 makerDistance, 1.3f);
             if (PlayerInteractionTarget.PressPrompt(this, feedMaker.transform, KeyCode.F))
             {
@@ -369,9 +369,9 @@ public sealed class FishPond : MonoBehaviour
         {
             Transform target=feedingPoint!=null ? feedingPoint : transform;
             float targetDistance=Mathf.Min(troughDistance,pondSurfaceDistance);
-            string action=FeedSpace>0 ? "F: Tabur Pakan Ikan" : "F: Tempat pakan ikan penuh";
+            string action=FeedSpace>0 ? "F: tabur pakan ikan" : "Pakan ikan penuh";
             WorldInteractionPrompt.Request(this,target,
-                $"{action}\nTempat Pakan Ikan — {FeedStock}/{FeedCapacity} | Butuh {FeedNeeded}/hari | {FeedRemainingText()}",
+                $"{action}\nTerisi {FeedStock} dari {FeedCapacity}, butuh {FeedNeeded} per hari | {FeedRemainingText()}",
                 targetDistance,1.25f,FeedSelected);
             if(PlayerInteractionTarget.PressPrompt(this, target, KeyCode.F))
                 FeedSelected();
@@ -380,12 +380,12 @@ public sealed class FishPond : MonoBehaviour
         if (feedingPoint != null && troughDistance <= feedInteractionRadius && (holdingFishFeed || !pondInRange))
         {
             string action=FeedSpace<=0
-                ? "Tempat pakan ikan penuh"
+                ? "Pakan ikan penuh"
                 : holdingFishFeed
-                    ? "F: Masukkan 1 Fish Feed"
-                    : "Pilih Fish Feed di hotbar lalu tekan F";
+                    ? "F: taruh pakan ikan"
+                    : "Tempat pakan ikan\nPilih pakan ikan di tas";
             WorldInteractionPrompt.Request(this, feedingPoint,
-                $"{action}\nTempat Pakan Ikan — {FeedStock}/{FeedCapacity} | Butuh {FeedNeeded}/hari | {FeedRemainingText()}",
+                $"{action}\nTerisi {FeedStock} dari {FeedCapacity}, butuh {FeedNeeded} per hari | {FeedRemainingText()}",
                 troughDistance, 1.25f,FeedSelected);
             if (PlayerInteractionTarget.PressPrompt(this, feedingPoint, KeyCode.F))
             {
@@ -396,7 +396,7 @@ public sealed class FishPond : MonoBehaviour
         if (!PlayerInteractionTarget.ContainsPickup(inventory.transform, pondTarget, interactionRadius)) return;
         float distance = Vector3.Distance(inventory.transform.position, pondTarget.position);
         WorldInteractionPrompt.Request(this, pondTarget,
-            $"{interactKey}: Kelola Kolam",
+            $"{interactKey}: atur kolam",
             distance, 1.2f,OpenPanel);
         if (PlayerInteractionTarget.PressPrompt(this, pondTarget, interactKey)) OpenPanel();
     }
@@ -793,7 +793,7 @@ public sealed class FishPond : MonoBehaviour
         return hash % 1000 / 1000f;
     }
 
-    static string QualityLabel(int quality) => quality <= 0 ? "Normal" : $"{Mathf.Clamp(quality, 1, 5)}★";
+    static string QualityLabel(int quality) => quality <= 0 ? "Normal" : $"Kualitas {Mathf.Clamp(quality, 1, 5)}";
     static string TransformPath(Transform value)
     {
         string path = value.name;

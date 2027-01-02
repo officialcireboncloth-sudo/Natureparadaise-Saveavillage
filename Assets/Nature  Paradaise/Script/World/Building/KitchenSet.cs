@@ -17,7 +17,7 @@ public sealed class KitchenSet : MonoBehaviour
         ResolvePlayer();if(playerInventory==null||IsPanelOpen)return;
         if(!PlayerInteractionTarget.ContainsPickup(playerInventory.transform,transform,interactionRadius))return;
         WorldInteractionPrompt.Request(this,transform,KitchenService.IsUnlocked
-            ? $"{interactKey}: Memasak — Kitchen Lv.{KitchenService.Level}" : "Kompor terkunci — House Lv.3",
+            ? $"{interactKey}: memasak — Dapur Lv.{KitchenService.Level}" : "Kompor terkunci\nButuh Rumah Lv.3",
             PlayerInteractionTarget.SurfaceDistance(playerInventory.transform,transform),promptHeight);
         if(PlayerInteractionTarget.PressPrompt(this,interactKey))OpenPanel();
     }

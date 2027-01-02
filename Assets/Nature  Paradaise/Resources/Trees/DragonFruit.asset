@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad726a9495424bacbe3aa01000000001, type: 3}
+  m_Name: DragonFruit
+  m_EditorClassIdentifier: 
+  treeType: Dragon Fruit
+  matureDays: 60
+  wildTree: 0
+  regrowAfterFelling: 0
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
+  fruitItem: {fileID: 11400000, guid: 9fa2f1d7baa34e86ab68e51492187637, type: 2}
+  useFruitCare: 1
+  mutationFruitItem: {fileID: 11400000, guid: 5537a2674a334afdb25ba082f90ec51b, type: 2}
+  fruitMutationChance: 0.1
+  fruitAmountsByStars: 04000000080000000c0000001000000014000000
+  fruitSeasons: 2
+  floweringDays: 2
+  fruitGrowthDays: 3
+  fruitAmount: 5
+  waterUntilGrowthDay: 42
+  dryGraceDays: 1
+  dryGrowthMultiplier: 0.25
+  youngStormDamageChance: 0.15
+  stormDamage: 10
+  acceleratedSeasons: 0
+  seasonalGrowthMultiplier: 1.15
+  stages:
+  - stage: 0
+    fromGrowthDay: 0
+    model: {fileID: 1824004501834711279, guid: 0a784ecb555c1e949a8e9e3ce1c28a44, type: 3}
+    scale: {x: 0.1, y: 0.1, z: 0.1}
+  - stage: 1
+    fromGrowthDay: 6
+    model: {fileID: 280601412191365526, guid: 41d7c04f9dd007949b2763b97789bc33, type: 3}
+    scale: {x: 0.26, y: 0.26, z: 0.26}
+  - stage: 3
+    fromGrowthDay: 20
+    model: {fileID: 5849427686915577803, guid: 13a762f6b97a1cc46b1de88eeee917d6, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+  - stage: 6
+    fromGrowthDay: 60
+    model: {fileID: 6594455112637493826, guid: 7a2e8355347f2da4193be696454d83b6, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+  - stage: 7
+    fromGrowthDay: 60
+    model: {fileID: 8045823547056618046, guid: 31e469a952c1d7749917dcbfb0e85c43, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+  stumpModel: {fileID: 7286386742410470691, guid: 7ab505d9711a8a04eb5e56c5f6fd2940, type: 3}

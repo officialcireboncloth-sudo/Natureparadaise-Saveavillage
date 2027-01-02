@@ -163,6 +163,7 @@ public sealed class FishingPresentation : MonoBehaviour
                 else rod.rotation=Quaternion.AngleAxis(720f*Mathf.SmoothStep(0f,1f,t),Vector3.up)*rod.rotation;
             }
             UpdateReel();
+            if(rodEntry!=null && heldTools!=null)heldTools.HoldRod(rod);
         }
         else if(reelRoot!=null)reelRoot.gameObject.SetActive(false);
         if(catchVisual != null) UpdateCatchDisplay();

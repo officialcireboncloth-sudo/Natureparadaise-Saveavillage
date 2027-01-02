@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Marigold Mutasi
   icon: {fileID: 21300000, guid: a974fc3babff4eab94eebb84e73ed1e8, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: a974fc3babff4eab94eebb84e73ed1e8, type: 3}
-  inventoryDescription: Hasil panen Marigold. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Marigold Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 7323b9050d6142a5a8ec54cfe8d4fdd8, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: bffaa845a0e540019538d447707dc632, type: 3}
+  worldPrefab: {fileID: 1579051730542626134, guid: 1844fabbcb3147542bcbed877388e4bc, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 7323b9050d6142a5a8ec54cfe8d4fdd8, type: 2}
+  baitKind: 0

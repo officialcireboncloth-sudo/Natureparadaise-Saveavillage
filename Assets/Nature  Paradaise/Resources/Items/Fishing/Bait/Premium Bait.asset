@@ -11,18 +11,49 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Premium Bait
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   itemId: item.bait_premium
-  inventoryIllustration: {fileID: 21300000, guid: de978f779676fc32e3bb64004b471e95, type: 3}
-  icon: {fileID: 21300000, guid: de978f779676fc32e3bb64004b471e95, type: 3}
   itemName: Premium Bait Lv.3
+  icon: {fileID: 21300000, guid: de978f779676fc32e3bb64004b471e95, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: de978f779676fc32e3bb64004b471e95, type: 3}
+  inventoryDescription: 
   buyPrice: 220
   sellPrice: 44
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 9
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
   maxStack: 99
+  equippedTool: 0
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
+  fertilizerLevel: 0
   requiredVillageLevel: 3
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 0
+  cropBoosterPercent: 0
   canDropToWorld: 1
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  canPlaceInWorld: 0
+  worldPrefab: {fileID: 2898182940412706608, guid: fd37ee59a7e6d344d9dce8ee4b11095e, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
+  isEdible: 0
+  foodPreparation: 0
+  healthRestore: 0
+  staminaRestore: 0
+  hungerRestore: 0
+  refrigeratorCategory: 0
+  storageDestination: 0
+  increasesStaminaTier: 0
   fishingBaitLevel: 3
   baitBiteSpeedBonus: 0.3
   baitUncommonWeightMultiplier: 1.2
@@ -30,3 +61,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1.05
   baitJunkReduction: 0.35
   requiredFishingLevel: 6
+  baitKind: 0

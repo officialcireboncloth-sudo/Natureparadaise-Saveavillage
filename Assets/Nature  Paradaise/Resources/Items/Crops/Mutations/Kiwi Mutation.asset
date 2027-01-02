@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Kiwi Mutasi
   icon: {fileID: 21300000, guid: bcfeac9fb0334877b94f98cf86bd7f59, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: bcfeac9fb0334877b94f98cf86bd7f59, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Kiwi Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 4b4f297b6f5c472199291d0362302968, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 4595f61026944fcda9c22abad0cb510f, type: 3}
+  worldPrefab: {fileID: 3718941366965420034, guid: 8632ca083a094a74a8e1bdbe48540832, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 4b4f297b6f5c472199291d0362302968, type: 2}
+  baitKind: 0

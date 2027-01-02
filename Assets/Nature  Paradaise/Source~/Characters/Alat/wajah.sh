@@ -1,0 +1,3 @@
+cd C:/Users/USER/AppData/Local/Temp/claude/s/420092395159/scratchpad/karakter; B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"; W="$(pwd -W)"; "$B" -b --factory-startup -P cat_kepala.py -- "$W" 2>&1 | grep -E '^(Trace|  File|[A-Za-z]*Error)'; rm -f kp_*.png kq_*.png
+"$B" -b --factory-startup -P kepala.py -- "$W" bagian2.blend tripo_part_12,Mata,Alis kp >/dev/null 2>&1 & "$B" -b --factory-startup -P kepala.py -- "$W" bagian2.blend tripo_part_12,tripo_part_0,Mata,Alis kq >/dev/null 2>&1 & wait
+for i in 0 1 2 3; do cp kq_0$i.png kp_0$((i+4)).png; done; powershell -NoProfile -ExecutionPolicy Bypass -File kisi.ps1 kp kepala_botak.png 4

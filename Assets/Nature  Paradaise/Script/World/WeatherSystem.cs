@@ -358,8 +358,9 @@ public sealed class WeatherSystem : MonoBehaviour
     {
         if(thunderClips==null||thunderClips.Length==0)
         {
-            var fallback=Resources.Load<AudioClip>("Audio/Weather/Thunder");
-            if(fallback!=null)thunderClips=new[]{fallback};
+            var found=new System.Collections.Generic.List<AudioClip>();
+            foreach(string name in new[]{"Thunder","Thunder 1","Thunder 2"}){var one=Resources.Load<AudioClip>("Audio/Weather/"+name);if(one!=null)found.Add(one);}
+            if(found.Count>0)thunderClips=found.ToArray();
         }
         if (thunderAudioSource != null)
             return;

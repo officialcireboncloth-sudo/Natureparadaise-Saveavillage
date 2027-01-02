@@ -33,6 +33,7 @@ public sealed class MorningLife : MonoBehaviour
     Mesh mesh;
     Material material;
     Transform player;
+    Grove grove; // the area we are in, when it is not the wild island
     float nextSearch, leafDebt, nextButterfly, nextTrees;
     readonly List<Vector3> crowns = new();
     int blossomFrom;
@@ -75,7 +76,8 @@ public sealed class MorningLife : MonoBehaviour
         }
         float dt = Time.deltaTime;
         Vector3 centre = player.position;
-        bool here = WildRoads.OnIsland(centre) && WeatherSystem.IsPlayerOutdoors();
+        grove = Grove.At(centre);
+        bool here = (grove != null || WildRoads.OnIsland(centre)) && WeatherSystem.IsPlayerOutdoors();
         if (!here) { Clear(); return; }
         float share = Share();
         Spawn(centre, share, dt);
@@ -106,7 +108,7 @@ public sealed class MorningLife : MonoBehaviour
         if (clock == null || weather == null || quality == 0 || weather.CurrentSeason == CropSeason.Winter) return 0f;
         if (weather.CurrentWeather is not (WeatherType.Sunny or WeatherType.PartlyCloudy or WeatherType.Heatwave or WeatherType.Cloudy)) return 0f;
         float hour = clock.CurrentTimeHours;
-        return hour < From || hour > Until ? 0f : quality == 1 ? .5f : 1f;
+        return hour < From || hour > (grove != null ? 17.8f : Until) ? 0f : quality == 1 ? .5f : 1f;
     }
 
     void Spawn(Vector3 centre, float share, float dt)
@@ -116,11 +118,11 @@ public sealed class MorningLife : MonoBehaviour
         {
             nextTrees = Time.time + 1.5f;
             crowns.Clear();
-            foreach (Vector3 tree in WildRoads.Plan.trees)
-                if (tree.y < MountainFrom && (tree - centre).sqrMagnitude < (Reach + 4f) * (Reach + 4f)) crowns.Add(tree);
+            foreach (Vector3 tree in grove != null ? grove.trees : WildRoads.Plan.trees)
+                if ((grove != null || tree.y < MountainFrom) && (tree - centre).sqrMagnitude < (Reach + 4f) * (Reach + 4f)) crowns.Add(tree);
             blossomFrom = crowns.Count;
             // Blossom sheds more than leaves do.
-            foreach (Vector3 tree in WildRoads.Plan.blossoms)
+            foreach (Vector3 tree in grove != null ? grove.blossoms : WildRoads.Plan.blossoms)
                 if ((tree - centre).sqrMagnitude < (Reach + 4f) * (Reach + 4f)) { crowns.Add(tree); crowns.Add(tree); crowns.Add(tree); }
         }
         // Fewer trees, fewer leaves.
@@ -180,7 +182,7 @@ public sealed class MorningLife : MonoBehaviour
     {
         for (int n = 0; n < 5; n++)
         {
-            if (!WildRoads.TryPerch(near, reach, random, random.Next(4) == 0, out perch) || perch.y > MountainFrom) continue;
+            if (grove != null ? !grove.TryPerch(near, reach, random, out perch) : !WildRoads.TryPerch(near, reach, random, random.Next(4) == 0, out perch) || perch.y > MountainFrom) continue;
             if ((perch - player.position).sqrMagnitude < (Shy + .5f) * (Shy + .5f)) continue;
             bool taken = false;
             for (int i = 0; i < butterflies.Length; i++) if (i != self && butterflies[i].alive && (butterflies[i].perch - perch).sqrMagnitude < .06f) taken = true;

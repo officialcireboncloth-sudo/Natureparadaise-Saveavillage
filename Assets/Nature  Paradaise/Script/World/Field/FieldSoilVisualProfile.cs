@@ -3,6 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Nature Paradise/Field/Soil Visual Profile")]
 public sealed class FieldSoilVisualProfile : ScriptableObject
 {
+    [Tooltip("Another soil shader, for example the one that is lit by the sun. Empty: the usual one.")] public Shader shader;
     [Header("Cozy soil palette")]
     [Tooltip("Use the chosen colours as the palette; textures supply subtle detail instead of overriding the soil colour.")]
     public bool useCozyPalette;
@@ -14,7 +15,8 @@ public sealed class FieldSoilVisualProfile : ScriptableObject
     [Range(0, 2)] public float fieldBorderPadding = .3f;
     [Header("Tile shape (fraction of cell size)")]
     [Tooltip("Inset on each side of a hoed stamp. Adjacent tiles keep a gap of twice this fraction of cell size.")]
-    [Range(.02f, .16f)] public float tileInset = .085f;
+    [Range(-.12f, .16f)] public float tileInset = .085f;
+    [Tooltip("Plots next to each other grow together without a gap; use a negative inset.")] public bool joinTiles;
     [Range(.02f, .2f)] public float tileFeather = .065f;
     [Range(.05f, .3f)] public float tileCornerRadius = .18f;
     [Header("Surface drying — independent of crop-care flags")]
@@ -68,7 +70,7 @@ public sealed class FieldSoilVisualProfile : ScriptableObject
         material.SetFloat("_DrySmoothness", drySmoothness);
         material.SetFloat("_WetSmoothness", wetSmoothness);
         material.SetFloat("_WetEdgeWidth", wetEdgeBlend);
-        material.SetFloat("_TileBlend", field ? 0 : 1);
+        material.SetFloat("_TileBlend", field || joinTiles ? 0 : 1);
         material.SetTexture("_FieldGroundMap", fieldTexture);
         material.SetColor("_FieldBaseColor", fieldTint);
         material.SetFloat("_FieldUVScale", 1 / Mathf.Max(.1f, fieldTextureSize));

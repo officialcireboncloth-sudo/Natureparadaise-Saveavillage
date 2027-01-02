@@ -21,14 +21,13 @@ public sealed class QuestJournalUI : MonoBehaviour
     [SerializeField] KeyCode toggleKey = KeyCode.J;
     [SerializeField] bool includeLockedQuests;
 
-    readonly List<Button> buttonPool = new();
     QuestService boundService;
     QuestDefinitionSO selectedQuest;
 
     void OnEnable()
     {
         Bind();
-        EnsureCloseButton();
+        Stage();
         if (turnInButton != null) turnInButton.onClick.AddListener(TurnInSelected);
         if (closeButton != null) closeButton.onClick.AddListener(Close);
     }
@@ -53,13 +52,17 @@ public sealed class QuestJournalUI : MonoBehaviour
         bool open = panelRoot != null && panelRoot.activeSelf;
         if (open && (GameplayInput.GetKeyDown(toggleKey) || GameplayInput.GetKeyDown(KeyCode.Escape))) Close();
         else if (!open && GameplayInput.GetKeyDown(toggleKey)) SetOpen(true);
+        if (!open) return;
+        if (GameplayInput.GetKeyDown(KeyCode.W) || GameplayInput.GetKeyDown(KeyCode.UpArrow)) Step(-1);
+        if (GameplayInput.GetKeyDown(KeyCode.S) || GameplayInput.GetKeyDown(KeyCode.DownArrow)) Step(1);
+        if (GameplayInput.GetKeyDown(KeyCode.Return) && turnInButton != null && turnInButton.gameObject.activeSelf) TurnInSelected();
     }
 
     public void SetOpen(bool open)
     {
         if (open && DialogueService.Instance != null && DialogueService.Instance.IsOpen)
         {
-            SaveLoadFeedback.Instance?.ShowMessage("Selesaikan percakapan sebelum membuka Quest Journal.");
+            SaveLoadFeedback.Instance?.ShowMessage("Selesaikan percakapan sebelum membuka misi.");
             return;
         }
         if (panelRoot != null) panelRoot.SetActive(open);
@@ -69,43 +72,39 @@ public sealed class QuestJournalUI : MonoBehaviour
 
     void Close() => SetOpen(false);
 
-    void EnsureCloseButton()
+    readonly List<MenuStage.Line> lines = new();
+    readonly List<QuestDefinitionSO> listed = new();
+    GameObject stage;
+    TMP_Text countText, doHead, getHead;
+
+    // The panel of the scene stays closed; the journal has the look of the other menus.
+    void Stage()
     {
-        if (panelRoot == null || closeButton != null) return;
-        Transform existing = panelRoot.transform.Find("CloseButton");
-        if (existing != null) closeButton = existing.GetComponent<Button>();
-        if (closeButton == null)
-        {
-            GameObject root = new("CloseButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-            root.transform.SetParent(panelRoot.transform, false);
-            RectTransform rect = root.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = new Vector2(-18f, -16f);
-            rect.sizeDelta = new Vector2(116f, 42f);
-            Image image = root.GetComponent<Image>();
-            image.color = new Color(0.22f, 0.08f, 0.055f, 0.96f);
-            closeButton = root.GetComponent<Button>();
-            closeButton.targetGraphic = image;
+        if (stage != null || !Application.isPlaying) return;
+        if (panelRoot != null) panelRoot.SetActive(false);
+        stage = new GameObject("Quest Journal", typeof(RectTransform)); stage.SetActive(false); stage.transform.SetParent(transform.root == transform ? transform : null, false);
+        var safe = MenuStage.Open(stage, 440); var sheet = MenuStage.Sheet("Quests", safe, 1420, 980); panelRoot = stage;
+        countText = MenuStage.Title(sheet, "Misi", null, MainMenuIcon.Kind.Book, 30, 46);
+        questListRoot = MenuStage.GlassList(sheet, 20, 140, 726, 720);
+        var card = MenuStage.Card(sheet, 810, 150, 580, 700);
+        titleText = MenuStage.Words(card, "", 32, 36, 30, 508, 48, GameLook.Brown); statusText = MenuStage.Words(card, "", 21, 36, 80, 508, 32, GameLook.Action);
+        descriptionText = MenuStage.Words(card, "", 20, 36, 122, 508, 110, GameLook.BrownSoft, TextAlignmentOptions.TopLeft, true);
+        doHead = MenuStage.Words(card, "Yang harus dilakukan", 22, 36, 244, 508, 34, GameLook.Action); objectivesText = MenuStage.Words(card, "", 21, 36, 284, 508, 176, GameLook.Brown, TextAlignmentOptions.TopLeft, true);
+        getHead = MenuStage.Words(card, "Hadiah", 22, 36, 472, 508, 34, GameLook.Action); rewardsText = MenuStage.Words(card, "", 21, 36, 510, 508, 90, GameLook.Brown, TextAlignmentOptions.TopLeft, true);
+        turnInButton = MenuStage.Press(card, "Ambil hadiah", "Enter", 30, 612, 520, 66, true, null);
+        MenuStage.Hints(safe, ("W S", "Pilih", null), ("Esc", "Tutup", Close));
+        closeButton = null;
+    }
 
-            GameObject labelObject = new("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(root.transform, false);
-            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
-            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.font = TMP_Settings.defaultFontAsset;
-            label.fontSize = 17f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = Color.white;
-            label.raycastTarget = false;
-            label.text = "TUTUP  ×";
-        }
+    void OnDestroy() { if (stage != null) Destroy(stage); }
 
-        TMP_Text heading = panelRoot.transform.Find("Heading")?.GetComponent<TMP_Text>();
-        if (heading != null) heading.text = "QUEST JOURNAL";
+    void Step(int by)
+    {
+        int at = listed.IndexOf(selectedQuest) + by; if (at < 0 || at >= listed.Count) return;
+        ShowQuest(listed[at]);
+        float top = at * 96f, seen = ((RectTransform)questListRoot.parent).rect.height, y = questListRoot.anchoredPosition.y;
+        if (top < y) y = top; else if (top + 96f > y + seen) y = top + 96f - seen;
+        questListRoot.anchoredPosition = new Vector2(questListRoot.anchoredPosition.x, y);
     }
 
     void SetModalLock(bool locked)
@@ -148,47 +147,36 @@ public sealed class QuestJournalUI : MonoBehaviour
 
     void RebuildList()
     {
-        foreach (Button button in buttonPool)
-        {
-            if (button == null) continue;
-            button.onClick.RemoveAllListeners();
-            button.gameObject.SetActive(false);
-        }
-        if (boundService == null || questListRoot == null || questButtonPrefab == null) return;
-
-        int visibleIndex = 0;
-        foreach (QuestDefinitionSO quest in boundService.Definitions)
-        {
-            QuestStatus status = boundService.GetStatus(quest);
-            if (!includeLockedQuests && status == QuestStatus.Locked) continue;
-            QuestDefinitionSO captured = quest;
-            Button button = GetQuestButton(visibleIndex++);
-            TMP_Text label = button.GetComponentInChildren<TMP_Text>();
-            if (label != null) label.text = $"{quest.title}  [{StatusLabel(status)}]";
-            button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(() => ShowQuest(captured));
-            button.gameObject.SetActive(true);
-        }
-
-        if (selectedQuest == null && visibleIndex > 0)
-            foreach (QuestDefinitionSO quest in boundService.Definitions)
-                if (includeLockedQuests || boundService.GetStatus(quest) != QuestStatus.Locked) { ShowQuest(quest); break; }
+        listed.Clear();
+        if (boundService != null) foreach (QuestDefinitionSO quest in boundService.Definitions) if (quest != null && (includeLockedQuests || boundService.GetStatus(quest) != QuestStatus.Locked)) listed.Add(quest);
+        while (lines.Count < listed.Count) { int n = lines.Count; lines.Add(MenuStage.MakeLine(questListRoot, "Quest " + n, 10, 10 + n * 96, 690, 86, () => { if (n < listed.Count) ShowQuest(listed[n]); })); }
+        questListRoot.sizeDelta = new Vector2(questListRoot.sizeDelta.x, 20 + listed.Count * 96);
+        int done = 0; foreach (var quest in listed) if (boundService.GetStatus(quest) == QuestStatus.Completed) done++;
+        countText.text = listed.Count > 0 ? $"{done} / {listed.Count} selesai" : "";
+        if (!listed.Contains(selectedQuest)) selectedQuest = listed.Count > 0 ? listed[0] : null;
+        PaintList();
+        if (selectedQuest != null) { ShowQuest(selectedQuest); return; }
+        titleText.text = "Belum ada misi"; descriptionText.text = "Ngobrol dengan warga, nanti misinya muncul di sini."; statusText.text = objectivesText.text = rewardsText.text = "";
+        doHead.gameObject.SetActive(false); getHead.gameObject.SetActive(false); turnInButton.gameObject.SetActive(false);
     }
 
-    Button GetQuestButton(int index)
+    void PaintList()
     {
-        while (buttonPool.Count <= index)
+        for (int i = 0; i < lines.Count; i++)
         {
-            Button button = Instantiate(questButtonPrefab, questListRoot);
-            buttonPool.Add(button);
+            lines[i].rect.gameObject.SetActive(i < listed.Count); if (i >= listed.Count) continue;
+            var status = boundService.GetStatus(listed[i]); int have = 0, need = 0;
+            foreach (var goal in listed[i].objectives ?? new List<QuestObjectiveDefinition>()) if (goal != null) { int all = Mathf.Max(1, goal.requiredAmount); need += all; have += Mathf.Min(all, boundService.GetProgress(listed[i], goal.objectiveId)); }
+            lines[i].title.text = listed[i].title; lines[i].note.text = StatusLabel(status); lines[i].side.text = status == QuestStatus.Active && need > 0 ? $"{have} / {need}" : "";
+            lines[i].Paint(listed[i] == selectedQuest, status is QuestStatus.Completed or QuestStatus.Failed or QuestStatus.Locked);
         }
-        return buttonPool[index];
     }
 
     public void ShowQuest(QuestDefinitionSO quest)
     {
         selectedQuest = quest;
-        if (quest == null || boundService == null) return;
+        if (quest == null || boundService == null || titleText == null) return;
+        PaintList(); doHead.gameObject.SetActive(true); getHead.gameObject.SetActive(true);
         QuestStatus status = boundService.GetStatus(quest);
         if (titleText != null) titleText.text = quest.title;
         if (statusText != null) statusText.text = StatusLabel(status);
@@ -199,15 +187,15 @@ public sealed class QuestJournalUI : MonoBehaviour
         {
             if (objective == null) continue;
             int progress = boundService.GetProgress(quest, objective.objectiveId);
-            objectives.AppendLine($"• {objective.description}  {progress}/{Mathf.Max(1, objective.requiredAmount)}");
+            objectives.AppendLine($"{objective.description}   <color=#C27538>{progress} / {Mathf.Max(1, objective.requiredAmount)}</color>");
         }
         if (objectivesText != null) objectivesText.text = objectives.ToString().TrimEnd();
 
         StringBuilder rewards = new();
-        if (quest.goldReward > 0) rewards.AppendLine($"Gold +{quest.goldReward}");
+        if (quest.goldReward > 0) rewards.AppendLine($"{quest.goldReward} G");
         foreach (QuestItemReward reward in quest.itemRewards ?? new List<QuestItemReward>())
             if (reward?.item != null) rewards.AppendLine($"{reward.item.itemName} ×{reward.amount}");
-        if (rewardsText != null) rewardsText.text = rewards.Length > 0 ? rewards.ToString().TrimEnd() : "Tidak ada reward";
+        if (rewardsText != null) rewardsText.text = rewards.Length > 0 ? rewards.ToString().TrimEnd() : "Tidak ada hadiah";
         if (turnInButton != null) turnInButton.gameObject.SetActive(status == QuestStatus.ReadyToTurnIn);
     }
 

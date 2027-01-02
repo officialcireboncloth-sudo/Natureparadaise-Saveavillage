@@ -11,7 +11,7 @@ using UnityEngine;
 public sealed partial class PlayerHeldTools
 {
     /// <summary>Finger bones of one hand and which way its fingers and thumb point in the hand's own space.</summary>
-    sealed class Grip
+    internal sealed class Grip
     {
         public Transform hand;
         public Quaternion frame = Quaternion.identity;
@@ -43,7 +43,7 @@ public sealed partial class PlayerHeldTools
         rightGrip = GripOf(rightHand, 1f);
     }
 
-    static Grip GripOf(Transform hand, float side)
+    internal static Grip GripOf(Transform hand, float side)
     {
         var grip = new Grip { hand = hand, side = side };
         if (hand == null) return grip;
@@ -96,7 +96,7 @@ public sealed partial class PlayerHeldTools
         }
     }
 
-    static void Bend(Transform bone, Transform next, Vector3 way, float weight)
+    internal static void Bend(Transform bone, Transform next, Vector3 way, float weight)
     {
         Vector3 now = next.position - bone.position;
         if (now.sqrMagnitude < 1e-10f) return;
@@ -164,7 +164,7 @@ public sealed partial class PlayerHeldTools
         Vector3.Distance(shoulder.position, elbow.position) + Vector3.Distance(elbow.position, hand.position);
 
     /// <summary>Brings a palm to a point with the hand turned a given way and the elbow on the side of the pole.</summary>
-    static void Reach(Transform shoulder, Transform elbow, Transform hand, Vector3 palmOffset, Vector3 palm, Quaternion wrist, Vector3 pole, float weight)
+    internal static void Reach(Transform shoulder, Transform elbow, Transform hand, Vector3 palmOffset, Vector3 palm, Quaternion wrist, Vector3 pole, float weight)
     {
         if (weight <= 0f) return;
         Quaternion rest = Quaternion.Slerp(hand.rotation, wrist, weight);

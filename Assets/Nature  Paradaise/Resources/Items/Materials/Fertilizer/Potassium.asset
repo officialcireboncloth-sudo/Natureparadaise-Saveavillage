@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Kalium (K)
   icon: {fileID: 21300000, guid: 94e7e7c842764d1dbb2a940ffa24b6a8, type: 3}
   inventoryIllustration: {fileID: 0}
-  inventoryDescription: Nutrisi yang membantu pembentukan dan kualitas hasil panen. Bahan pembuatan Pupuk Premium.
+  inventoryDescription: Nutrisi yang membantu pembentukan dan kualitas hasil panen.
+    Bahan pembuatan Pupuk Premium.
   buyPrice: 100
   sellPrice: 0
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 3
   feedKind: 0
   isAnimalProduct: 0
@@ -39,8 +43,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 0}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 2228854882675325434, guid: b263c793d8ad7a141aa629f9687bee09, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 0
@@ -58,3 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
+  baitKind: 0

@@ -172,6 +172,12 @@ public sealed class PlayerController : MonoBehaviour
     public float WalkingSpeed => walkSpeed;
     /// <summary>Held sprint input shared by the player and horse, including the mobile sprint button.</summary>
     public bool IsSprintInputHeld => GameplayInput.GetKey(sprintKey) || GameplayInput.GetKey(KeyCode.RightShift) || mobileSprintHeld;
+    /// <summary>How much faster than their clips the tools are worked.</summary>
+    public const float WorkPace = 1.4f;
+    /// <summary>Plays the body at the working pace while a tool is used, and at its own pace afterwards.</summary>
+    public void SetWorkPace(bool working) { if (animator != null) animator.speed = working ? WorkPace : 1f; }
+    /// <summary>A brisk run to what was clicked, with the same carry and fatigue modifiers.</summary>
+    public float InteractionRunSpeed => Mathf.Lerp(runSpeed, sprintSpeed, .6f) * FatigueMovementMultiplier * (isCarrying ? carrySpeedMultiplier : 1f);
     /// <summary>Uses the same walk speed, carry and fatigue modifiers for automatic approach.</summary>
     public float InteractionWalkSpeed=>walkSpeed*FatigueMovementMultiplier*(isCarrying?carrySpeedMultiplier:1f);
     public bool IsGrounded => characterController != null && characterController.enabled && characterController.isGrounded;
@@ -723,7 +729,8 @@ public sealed class PlayerController : MonoBehaviour
         MoveCapsule(displacement);
         planarVelocity = Time.deltaTime > 0f ? (transform.position - previous) / Time.deltaTime : Vector3.zero;
         planarVelocity.y = 0f;
-        var mode = planarVelocity.sqrMagnitude > .001f ? MovementMode.Walk : MovementMode.Idle;
+        float pace = planarVelocity.magnitude;
+        var mode = pace <= .03f ? MovementMode.Idle : pace > walkSpeed * 1.25f ? MovementMode.Run : MovementMode.Walk;
         SetMovementMode(mode);
         UpdateAnimator(characterController.isGrounded||groundedFromGravity, mode);
     }

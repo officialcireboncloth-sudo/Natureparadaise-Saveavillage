@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Shared PC/touch companion commands, using the existing companion state and riding system.
-/// Drawn in the Nature Connect look (cream paper, Noto Sans, no outlines) as a compact card on the left.
+/// Drawn in the Nature Connect look as a compact card on the left.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class CompanionCommandPanel : MonoBehaviour
@@ -52,7 +52,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     void Open(PersonalAnimal selected, PlayerController selectedPlayer)
     {
         companion = selected; player = selectedPlayer;
-        theme = Resources.Load<CompanionCommandTheme>("UI/CompanionCommandTheme");
+        theme = GameLook.Theme(Resources.Load<CompanionCommandTheme>("UI/CompanionCommandTheme"));
         if (theme == null) { theme = ScriptableObject.CreateInstance<CompanionCommandTheme>(); ownsTheme = true; }
         open = true; openedFrame = Time.frameCount;
         oldCursor = Cursor.visible; oldLock = Cursor.lockState;
@@ -87,7 +87,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         var shadow = ConnectStyle.Stretch("Shadow", panel);
         shadow.offsetMin = new Vector2(-3, -9); shadow.offsetMax = new Vector2(3, -1);
         ConnectStyle.Fill(shadow, new Color(.04f, .07f, .02f, .24f), 26);
-        ConnectStyle.Fill(ConnectStyle.Stretch("Body", panel), ConnectStyle.Paper, 24).raycastTarget = true;
+        ConnectStyle.Fill(ConnectStyle.Stretch("Body", panel), ConnectStyle.Paper, 30).raycastTarget = true;
 
         // Header: species tile, name, status with a coloured dot, close.
         var tile = ConnectStyle.Px("Species Tile", panel, Pad, Pad, 56, 56);
@@ -128,8 +128,8 @@ public sealed class CompanionCommandPanel : MonoBehaviour
             var healthTrack = ConnectStyle.Px("Health Track", panel, Pad, 198, W - 2 * Pad, 10);
             ConnectStyle.Fill(healthTrack, ConnectStyle.Sunk, 5);
             healthFill = GameplayHUDStyle.Rect("Health Fill", healthTrack, Vector2.zero, Vector2.one);
-            ConnectStyle.Fill(healthFill, ConnectStyle.Green, 5);
-            treat = ConnectStyle.Button("Treat", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 14);
+            ConnectStyle.Fill(healthFill, GameLook.Good, 5);
+            treat = ConnectStyle.Button("Treat", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 20);
             if (wild) { foodArt = ConnectStyle.ItemArt(treat.rect, null, 12, 8, 36); Sprite bowl = PetIcons.Get(PetIcons.Food); foodArt.sprite = bowl; foodArt.color = bowl != null ? Color.white : Color.clear; }
             else Icon(treat.rect, null, MainMenuIcon.Kind.Heart, Color.white, 16, 12, 28);
             treatLabel = ConnectStyle.Label("Treat Label", treat.rect, "", wild ? 16 : 18, 58, 0, W - 110, RowH, Color.white, true);
@@ -137,7 +137,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         }
         if (wild)
         {
-            release = ConnectStyle.Button("Release", panel, Pad, rowsTop + 4 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Plain, radius: 14);
+            release = ConnectStyle.Button("Release", panel, Pad, rowsTop + 4 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Plain, radius: 20);
             Icon(release.rect, PetIcons.Get(PetIcons.Free), MainMenuIcon.Kind.Leaf, ConnectStyle.IconInk, 16, 12, 28);
             releaseLabel = ConnectStyle.Label("Release Label", release.rect, "Lepaskan ke Alam", 18, 58, 0, W - 110, RowH, ConnectStyle.Ink, true);
             release.button.onClick.AddListener(Release);
@@ -149,7 +149,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
         AddCommand("Home", horse ? "Pulang ke Kandang" : "Pulang ke Rumah", CompanionCommand.GoHome, PetIcons.Get(PetIcons.Home) ?? theme.homeIcon, MainMenuIcon.Kind.Home, 2, rowsTop);
         if (horse)
         {
-            var mount = ConnectStyle.Button("Mount", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 14);
+            var mount = ConnectStyle.Button("Mount", panel, Pad, rowsTop + 3 * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Primary, radius: 20);
             Icon(mount.rect, theme.mountIcon, MainMenuIcon.Kind.Saddle, Color.white, 16, 12, 28);
             ConnectStyle.Label("Mount Label", mount.rect, "Naik Kuda", 18, 58, 0, W - 140, RowH, Color.white, true);
             mount.button.onClick.AddListener(Mount);
@@ -167,11 +167,11 @@ public sealed class CompanionCommandPanel : MonoBehaviour
 
     void AddCommand(string name, string caption, CompanionCommand command, Sprite artwork, MainMenuIcon.Kind kind, int index, float top)
     {
-        var parts = ConnectStyle.Button(name, panel, Pad, top + index * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Plain, radius: 14);
+        var parts = ConnectStyle.Button(name, panel, Pad, top + index * (RowH + RowGap), W - 2 * Pad, RowH, null, ConnectStyle.Tone.Plain, radius: 20);
         parts.icon = Icon(parts.rect, artwork, kind, ConnectStyle.IconInk, 16, 12, 28);
         parts.label = ConnectStyle.Label(name + " Label", parts.rect, caption, 18, 58, 0, W - 160, RowH, ConnectStyle.Ink, true);
         var dot = ConnectStyle.Px("Active Command", parts.rect, W - 2 * Pad - 30, (RowH - 10) * .5f, 10, 10);
-        ConnectStyle.Fill(dot, ConnectStyle.Green, 5);
+        ConnectStyle.Fill(dot, GameLook.Action, 5);
         parts.button.onClick.AddListener(() => Issue(command));
         Selectable(parts.button);
         commands.Add(parts.button); commandParts.Add(parts); indicators.Add(dot.gameObject);
@@ -180,7 +180,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
     /// <summary>Keyboard/gamepad focus shows like hover.</summary>
     static void Selectable(Button button)
     {
-        var colors = button.colors; colors.selectedColor = colors.highlightedColor = new Color(.93f, .95f, .88f); button.colors = colors;
+        var colors = button.colors; colors.selectedColor = colors.highlightedColor = Color.white; button.colors = colors;
     }
 
     void SetNavigation()
@@ -247,7 +247,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
             float share = companion.GuardHealth / companion.GuardMaxHealth;
             health.text = $"{companion.GuardHealth:0} / {companion.GuardMaxHealth:0}";
             healthFill.anchorMax = new Vector2(share, 1);
-            healthFill.GetComponent<Graphic>().color = share < .35f ? Coral : share < .7f ? ConnectStyle.Gold : ConnectStyle.Green;
+            healthFill.GetComponent<Graphic>().color = share < .35f ? Coral : share < .7f ? ConnectStyle.Gold : GameLook.Good;
             var medicine = PersonalAnimal.MedicineIn(player.GetComponent<Inventory>());
             treat.button.interactable = share < 1f;
             ItemSO food = companion.IsWildPet ? WildPet.FoodIn(player.GetComponent<Inventory>(), companion.Wild.Kind, 1, out _) : null;
@@ -272,7 +272,7 @@ public sealed class CompanionCommandPanel : MonoBehaviour
             bool selected = command == (i == 0 ? CompanionCommand.Follow : i == 1 ? CompanionCommand.Stay : CompanionCommand.GoHome);
             var parts = commandParts[i];
             ConnectStyle.Paint(parts, selected ? ConnectStyle.Tone.Soft : ConnectStyle.Tone.Plain);
-            parts.icon.color = Painted(parts.icon) ? Color.white : selected ? ConnectStyle.GreenDeep : ConnectStyle.IconInk;
+            parts.icon.color = Painted(parts.icon) ? Color.white : selected ? GameLook.Action : ConnectStyle.IconInk;
             indicators[i].SetActive(selected);
         }
         closeGuide.text = Application.isMobilePlatform ? "Tutup" : "Esc · Tutup";

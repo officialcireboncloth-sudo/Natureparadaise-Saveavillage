@@ -280,13 +280,31 @@ public sealed class WorldTree : MonoBehaviour
         SetHighlighted(false);
         if (fallingSound != null) GameAudio.PlayClipAtPoint(fallingSound, transform.position, GameAudioBus.Main);
         Quaternion start = standingVisual != null ? standingVisual.localRotation : Quaternion.identity;
+        // It falls away from whoever felled it: slowly at first, then fast, and settles with a small bounce.
         Quaternion end = start * Quaternion.Euler(0f, 0f, fallAngle);
-        float elapsed = 0f;
-        float nextLeaves=.18f;
+        PlayerController feller = FindFirstObjectByType<PlayerController>();
+        if (standingVisual != null && feller != null)
+        {
+            Vector3 away = transform.position - feller.transform.position; away.y = 0f;
+            if (away.sqrMagnitude > .01f && away.sqrMagnitude < 36f)
+            {
+                Vector3 axis = Vector3.Cross(Vector3.up, away.normalized);
+                if (standingVisual.parent != null) axis = standingVisual.parent.InverseTransformDirection(axis);
+                end = Quaternion.AngleAxis(fallAngle, axis) * start;
+            }
+        }
+        // Small trees are down in half a second, the biggest in a little under one.
+        float tall = standingRenderers != null && standingRenderers.Length > 0 && standingRenderers[0] != null ? standingRenderers[0].bounds.size.y : 4f;
+        float fallDuration = Mathf.Lerp(.5f, .9f, Mathf.InverseLerp(2f, 8f, tall)), elapsed = 0f;
+        ShowStumpWhileFalling();
+        // It cracks as it breaks and booms as it lands; not only once it lies there.
+        if (fallingSound == null) FarmActionEffects.PlaySoundLanding(FarmEffect.TreeFall, transform.position, fallDuration * .8f);
+        float nextLeaves=.12f;
         while (standingVisual != null && elapsed < fallDuration)
         {
             elapsed += Time.deltaTime;
-            standingVisual.localRotation = Quaternion.Slerp(start, end, Mathf.Clamp01(elapsed / fallDuration));
+            float t = Mathf.Clamp01(elapsed / fallDuration), lean = t < .8f ? Mathf.Pow(t / .8f, 2.1f) : 1f - .045f * Mathf.Sin((t - .8f) / .2f * Mathf.PI);
+            standingVisual.localRotation = Quaternion.Slerp(start, end, lean);
             if(elapsed>=nextLeaves)
             {
                 Vector3 crown=standingRenderers!=null&&standingRenderers.Length>0&&standingRenderers[0]!=null?standingRenderers[0].bounds.center:standingVisual.position+Vector3.up;
@@ -304,7 +322,7 @@ public sealed class WorldTree : MonoBehaviour
         if (standingVisual == transform)
             standingVisual.localRotation = standingRestRotation;
 
-        FarmActionEffects.Burst(FarmEffect.TreeFall,contact,radius:.85f,sound:fallingSound==null);
+        FarmActionEffects.Burst(FarmEffect.TreeFall,contact,radius:.85f,sound:false);
         CompleteFall();
     }
 
@@ -436,6 +454,53 @@ public sealed class WorldTree : MonoBehaviour
         }
     }
 
+    static readonly Dictionary<Mesh, float> trunkWidths = new();
+
+    /// <summary>How thick the trunk of the standing tree is a little above the ground, in metres; 0 when it cannot be measured.</summary>
+    float TrunkWidth()
+    {
+        if (standingVisual == null) return 0f;
+        MeshFilter filter = standingVisual.GetComponentInChildren<MeshFilter>(true);
+        Mesh mesh = filter != null ? filter.sharedMesh : null;
+        if (mesh == null || !mesh.isReadable) return 0f;
+        Transform t = filter.transform;
+        if (!trunkWidths.TryGetValue(mesh, out float width))
+        {
+            Vector3 up = t.InverseTransformDirection(Vector3.up).normalized, side = Vector3.Cross(up, Mathf.Abs(up.x) < .7f ? Vector3.right : Vector3.forward).normalized, other = Vector3.Cross(up, side);
+            Vector3[] at = mesh.vertices;
+            int[] tri = mesh.triangles;
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (Vector3 v in at) { float h = Vector3.Dot(v, up); low = Mathf.Min(low, h); high = Mathf.Max(high, h); }
+            width = float.MaxValue;
+            // Cut through at a few heights; the narrowest is the trunk without its roots and without hanging leaves.
+            foreach (float part in new[] { .05f, .08f, .11f, .15f })
+            {
+                float cut = Mathf.Lerp(low, high, part), a0 = float.MaxValue, a1 = float.MinValue, b0 = float.MaxValue, b1 = float.MinValue;
+                for (int i = 0; i < tri.Length; i++)
+                {
+                    Vector3 p = at[tri[i]], q = at[tri[i % 3 == 2 ? i - 2 : i + 1]];
+                    float hp = Vector3.Dot(p, up) - cut, hq = Vector3.Dot(q, up) - cut;
+                    if (hp < 0f == hq < 0f) continue;
+                    Vector3 m = Vector3.Lerp(p, q, hp / (hp - hq));
+                    float a = Vector3.Dot(m, side), b = Vector3.Dot(m, other);
+                    a0 = Mathf.Min(a0, a); a1 = Mathf.Max(a1, a); b0 = Mathf.Min(b0, b); b1 = Mathf.Max(b1, b);
+                }
+                if (a1 > a0) width = Mathf.Min(width, (a1 - a0 + b1 - b0) * .5f);
+            }
+            trunkWidths[mesh] = width = width < float.MaxValue ? width : 0f;
+        }
+        return width * Mathf.Abs(t.lossyScale.x);
+    }
+
+    /// <summary>The stump is there the moment the trunk breaks, not only once the tree lies on the ground.</summary>
+    void ShowStumpWhileFalling()
+    {
+        if (stumpVisual == null || terrainManaged && clearAfterFelling) return;
+        Vector3 scale = definition != null && progress != null ? definition.VisualScale(progress.growth, progress.fruitStage) : Vector3.one;
+        stumpVisual.localScale = stumpBaseScale * Mathf.Clamp(scale.x, .3f, 1f);
+        stumpVisual.gameObject.SetActive(true);
+    }
+
     /// <summary>
     /// Builds the stump from TreeDefinition.stumpModel for trees whose prefab has none, sized to the trunk
     /// (the standing BoxCollider) so thin birches and thick oaks each get a fitting stump.
@@ -451,7 +516,9 @@ public sealed class WorldTree : MonoBehaviour
         t.localPosition = new Vector3(standingColliderCenter.x, 0f, standingColliderCenter.z);
         Vector3 lossy = transform.lossyScale;
         float unitX = Mathf.Max(.0001f, Mathf.Abs(lossy.x)), unitY = Mathf.Max(.0001f, Mathf.Abs(lossy.y));
-        float trunk = Mathf.Clamp(Mathf.Min(standingColliderSize.x, standingColliderSize.z), .25f, 1.2f);
+        // The stump follows the trunk one sees; the box round the tree is often much wider than that.
+        float seen = TrunkWidth() / unitX;
+        float trunk = Mathf.Clamp(seen > 0f ? seen * .72f : Mathf.Min(standingColliderSize.x, standingColliderSize.z) * .6f, .1f, .58f);
         float height = .45f;
         if (TryCalculateRendererBounds(stump.GetComponentsInChildren<Renderer>(true), out Bounds bounds))
         {
@@ -462,7 +529,8 @@ public sealed class WorldTree : MonoBehaviour
             t.localPosition += Vector3.up * ((transform.position.y - bounds.min.y) / unitY - .05f);
             height = Mathf.Max(.25f, bounds.size.y / unitY);
         }
-        stumpColliderSize = new Vector3(trunk * 1.8f, height, trunk * 1.8f);
+        float reach = Mathf.Max(.45f, trunk * 1.8f); // small stumps stay easy to hit
+        stumpColliderSize = new Vector3(reach, height, reach);
         stumpColliderCenter = new Vector3(standingColliderCenter.x, height * .5f, standingColliderCenter.z);
         stump.SetActive(false);
         stumpVisual = t;
@@ -722,6 +790,19 @@ public sealed class WorldTree : MonoBehaviour
         ApplyStateVisual();
     }
 
+    /// <summary>A tree that has sown itself on the farm: young, but big enough for the axe. Once felled and dug out it stays away.</summary>
+    public void InitializeSelfSown(string id, TreeDefinition profile)
+    {
+        treeId = id;
+        if (profile != null) definition = profile;
+        if (definition == null) return;
+        canRespawn = false;
+        progress = TreeProgress.Create(definition, CurrentDay, false);
+        progress.growth = Mathf.Ceil(definition.matureDays * .5f);
+        shownStage = -2;
+        ApplyStateVisual();
+    }
+
     void AdvanceGrowth()
     {
         if (state != TreeGrowthState.Standing || definition == null) return;
@@ -748,6 +829,31 @@ public sealed class WorldTree : MonoBehaviour
         ApplyStateVisual();
         return true;
     }
+
+    public bool WateredToday => progress != null && progress.wateredDay == CurrentDay;
+
+    /// <summary>How fast the tree grows today, and what it is waiting for.</summary>
+    public string GrowthText()
+    {
+        if (definition == null || progress == null || !definition.UsesFruitCare) return "";
+        bool wet = WateredToday || FarmPlacement.Covered(transform.position) || WeatherSystem.Instance != null && WeatherSystem.IsRainWeather(WeatherSystem.Instance.CurrentWeather);
+        float gain = TreeDefinition.GrowthPerDay(wet, progress.Care.FertilizerActive ? progress.Care.fertilizerLevel : 0, SampleSoilNow(transform.position));
+        string speed = $" | Kecepatan +{Mathf.RoundToInt((gain - 1f) * 100f)}%";
+        if (!progress.Mature(definition)) return $"Tumbuh {Mathf.FloorToInt(100f * progress.growth / definition.matureDays)}%{speed}";
+        if ((definition.fruitSeasons & CropDataSO.GetSeasonForDay(CurrentDay)) == 0) return "Berbuah di " + definition.SeasonText;
+        if (progress.DoneForSeason(definition)) return "Panen musim ini sudah selesai";
+        return $"Panen sekitar {Mathf.Max(1, Mathf.CeilToInt(progress.ToHarvest(definition) / gain))} hari lagi{speed}";
+    }
+    string CareText() => $"Siram {progress.Care.WaterShare}% | Pupuk {progress.Care.FertilizerShare}% | Tanah {progress.Care.SoilShare}%";
+    static int SampleSoilNow(Vector3 point) => FieldArea.TryGetAt(point, out var field, out int x, out int z)
+        ? field.UsesFieldSoil ? field.SoilSnapshot.Fertility : field.TryGetSnapshot(x, z, out var tile) ? tile.SoilDurability : 0 : 0;
+
+    public bool Water() { if (state != TreeGrowthState.Standing || progress == null) return false; progress.wateredDay = CurrentDay; return true; }
+
+    /// <summary>The fruit tree that takes care given on this plot, any of its nine.</summary>
+    public static bool TryFruitTreeOn(FieldArea field, int x, int z, out WorldTree target) =>
+        TryFindFruitTree(field.GridToWorld(x, z), field.CellSize * .45f, out target) ||
+        FarmPlacement.TryTree(field, x, z, out target) && target.definition != null && target.definition.UsesFruitCare && target.state == TreeGrowthState.Standing;
 
     public static bool WaterAt(Vector3 point, float radius)
     {
@@ -781,8 +887,9 @@ public sealed class WorldTree : MonoBehaviour
         else if (!PlayerInteractionTarget.Contains(fruitInventory.transform, transform)) return;
         if (IsHarvestHintAvailable)
         {
-                WorldInteractionPrompt.Request(this, transform, "E - Panen " + definition.fruitItem.itemName+
-                    (definition.UsesFruitCare?$" | {definition.HarvestAmount(progress.Care.Stars)} buah, ★{progress.Care.Stars}":""), 1f, promptHeight);
+                WorldInteractionPrompt.Request(this, transform, definition.UsesFruitCare
+                    ? $"{definition.fruitItem.itemName}\nBintang: {progress.Care.ShownStars}\nE: panen {definition.HarvestAmount(progress.Care.Stars)} buah\n{CareText()}"
+                    : "E: panen " + definition.fruitItem.itemName, 1f, promptHeight);
             if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E))
                 TryHarvestFruit(fruitInventory);
         }
@@ -790,9 +897,9 @@ public sealed class WorldTree : MonoBehaviour
             WorldInteractionPrompt.Request(this, transform,
                 $"{definition.treeType}: {progress.growth:0.#}/{definition.matureDays} growth | HP {progress.health} | {progress.fruitStage}", 5f, promptHeight);
           else if (inField)
-              WorldInteractionPrompt.Request(this, transform, definition.treeType+(definition.UsesFruitCare?
-                  $" | ★{progress.Care.Stars} | Pupuk {progress.Care.boostedDays}/{progress.Care.days} hari"+
-                  (progress.Care.FertilizerActive?$" | Efek {progress.Care.fertilizerDaysRemaining} hari":""):""), 1f, promptHeight);
+              WorldInteractionPrompt.Request(this, transform, definition.UsesFruitCare
+                  ? $"{definition.fruitItem.itemName}\nBintang: {progress.Care.ShownStars}\n{GrowthText()}"+(progress.Care.days>0?$"\nPerkiraan hasil {definition.HarvestAmount(progress.Care.Stars)} buah\n{CareText()}":"")
+                  : definition.treeType, 1f, promptHeight);
     }
 
     public bool TryHarvestFruit(Inventory inventory)
@@ -803,18 +910,22 @@ public sealed class WorldTree : MonoBehaviour
         int amount=definition.HarvestAmount(stars);
           if(definition.UsesFruitCare&&!progress.Care.mutationRollReady)
           {progress.Care.mutationRoll=UnityEngine.Random.value;progress.Care.mutationRollReady=true;}
-        bool mutation=definition.UsesFruitCare&&stars==5&&HarvestRules.Succeeds(progress.Care.mutationRoll,definition.fruitMutationChance);
-        if(mutation&&definition.mutationFruitItem==null){Debug.LogError("[TREE] Missing mutation item for "+definition.treeType);return false;}
+        int mutated=definition.UsesFruitCare?HarvestRules.MutationAmount(stars,definition.fruitMutationChance,progress.Care.mutationRoll):0;
+        if(mutated>0&&definition.mutationFruitItem==null){Debug.LogError("[TREE] Missing mutation item for "+definition.treeType);return false;}
         var output=new List<ItemStack>();
-        if(amount-(mutation?1:0)>0)output.Add(new ItemStack{item=definition.fruitItem,count=amount-(mutation?1:0),qualityStars=stars});
-        if(mutation)output.Add(new ItemStack{item=definition.mutationFruitItem,count=1,qualityStars=stars});
+        output.Add(new ItemStack{item=definition.fruitItem,count=amount,qualityStars=stars});
+        if(mutated>0)output.Add(new ItemStack{item=definition.mutationFruitItem,count=mutated,qualityStars=stars});
         if (!StaminaBalance.Can(inventory,"harvest") || !inventory.TryAddBatch(output)) return false;
         StaminaBalance.Spend(inventory,"harvest");
         debugHarvestDay = -1;
-        progress.fruitProgress = 0;
-        progress.fruitStage = TreeFruitStage.Flowering;
-        if(definition.UsesFruitCare)progress.care=progress.Care.NextCycle();
+        progress.BeginNextFruit(definition);
         ApplyGrowthVisual();
+        if(Application.isPlaying)
+        {
+            PlayerPickupNotification.ShowItem(inventory,definition.fruitItem,amount);
+            if(mutated>0)PlayerPickupNotification.ShowItem(inventory,definition.mutationFruitItem,mutated);
+            HarvestShow.Begin(mutated>0?definition.mutationFruitItem:definition.fruitItem,transform.position+Vector3.up*.6f,inventory.transform);
+        }
         return Told();
     }
 

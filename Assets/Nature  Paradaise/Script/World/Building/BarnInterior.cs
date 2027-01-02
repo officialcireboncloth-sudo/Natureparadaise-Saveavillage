@@ -132,7 +132,7 @@ public sealed class BarnInterior : MonoBehaviour
         float radius = EntranceInteractionRadius;
         if(!PlayerInteractionTarget.ContainsPickup(player.transform,target,radius)) return;
         float distance=Vector3.Distance(player.transform.position,target.position);
-        WorldInteractionPrompt.Request(this,target,Application.isMobilePlatform?$"Ketuk: Masuk {home.Label}":$"E: Masuk {home.Label}",Mathf.Max(0f,distance-0.25f),1.5f,EnterFromPrompt);
+        WorldInteractionPrompt.Request(this,target,$"E: masuk ke {home.Label}",Mathf.Max(0f,distance-0.25f),1.5f,EnterFromPrompt);
         if(PlayerInteractionTarget.PressPrompt(this,KeyCode.E)) Enter();
     }
 

@@ -25,6 +25,17 @@ public static class OnlineConfig
         return string.IsNullOrWhiteSpace(saved) ? LocalServer : saved.TrimEnd('/');
     }
 
+    /// <summary>Another server for testing, remembered on this device. Nothing changes when the address makes no sense.</summary>
+    public static void Use(string address)
+    {
+        address = (address ?? "").Trim().TrimEnd('/');
+        if (address.Length > 0 && !address.Contains("://")) address = "http://" + address;
+        if (address.Length > 0 && (!Uri.TryCreate(address, UriKind.Absolute, out Uri uri) || uri.Scheme != "http" && uri.Scheme != "https")) return;
+        PlayerPrefs.SetString(ServerPrefKey, address);
+        PlayerPrefs.Save();
+        baseUrl = null;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetSession() => baseUrl = null;
 }

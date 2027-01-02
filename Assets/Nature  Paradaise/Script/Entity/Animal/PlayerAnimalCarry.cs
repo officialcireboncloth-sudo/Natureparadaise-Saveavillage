@@ -66,7 +66,7 @@ public sealed class PlayerAnimalCarry : MonoBehaviour
         WorldInteractionPrompt.RequestClean(
             this,
             transform,
-            $"{interactionKey}: Turunkan {LocalizedAnimalName(carriedAnimal)}",
+            $"{interactionKey}: turunkan {LocalizedAnimalName(carriedAnimal)}",
             0f,
             3.35f
         );

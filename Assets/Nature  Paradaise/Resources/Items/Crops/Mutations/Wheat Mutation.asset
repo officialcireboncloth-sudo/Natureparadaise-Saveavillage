@@ -3,19 +3,63 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Wheat Mutation
+  m_EditorClassIdentifier: 
   itemId: item.wheat_mutation
   itemName: Gandum Mutasi
-  category: 3
-  buyPrice: 0
-  sellPrice: 4
-  maxStack: 99
-  canDropToWorld: 1
-  refrigeratorCategory: 5
   icon: {fileID: 21300000, guid: bf9fb086f99048878be8962ae9c15d2c, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: bf9fb086f99048878be8962ae9c15d2c, type: 3}
-  worldPrefab: {fileID: 100, guid: 062b715c7a384e5ea5a412162a49b8d9, type: 3}
-  inventoryDescription: Hasil panen Gandum. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Gandum Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
+  buyPrice: 0
+  sellPrice: 4
+  sellPricesByStars: 
   mutationSourceItem: {fileID: 11400000, guid: d1060000000040008000000000000012, type: 2}
+  countsAs: {fileID: 0}
+  category: 3
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
+  maxStack: 99
+  equippedTool: 0
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
+  fertilizerLevel: 0
+  requiredVillageLevel: 1
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
   isMutatedCrop: 1
+  cropBoosterPercent: 0
+  canDropToWorld: 1
+  canPlaceInWorld: 0
+  worldPrefab: {fileID: 4953041547119010987, guid: de6a3900f675ef1439f4cd694c9b2f7f, type: 3}
+  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
+  isEdible: 0
+  foodPreparation: 0
+  healthRestore: 0
+  staminaRestore: 0
+  hungerRestore: 0
+  refrigeratorCategory: 5
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

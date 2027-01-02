@@ -11,25 +11,56 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Quality Fertilizer
+  m_EditorClassIdentifier: 
   itemId: item.quality_fertilizer
-  inventoryIllustration: {fileID: 21300000, guid: d9d4bf4443ce1ceb1eb3678de008f468, type: 3}
-  m_EditorClassIdentifier:
   itemName: Organic Soil Fertilizer
   icon: {fileID: 21300000, guid: d9d4bf4443ce1ceb1eb3678de008f468, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: d9d4bf4443ce1ceb1eb3678de008f468, type: 3}
+  inventoryDescription: 'Pupuk tanah untuk Stasiun Tanah. Satu cukup untuk satu batch:
+    +50% dalam 14 hari.'
   buyPrice: 220
   sellPrice: 0
-  soilRestoreAmount: 20
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 3
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
   maxStack: 16
   equippedTool: 4
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
   fertilizerLevel: 2
   requiredVillageLevel: 2
+  soilRestoreAmount: 20
+  soilRestorationDays: 14
+  soilRestorePercent: 50
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 0
+  cropBoosterPercent: 0
   canDropToWorld: 0
   canPlaceInWorld: 0
   worldPrefab: {fileID: 0}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
   isEdible: 0
   foodPreparation: 0
   healthRestore: 0
   staminaRestore: 0
   hungerRestore: 0
+  refrigeratorCategory: 0
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

@@ -21,7 +21,7 @@ public sealed class ShopCounterNPC : MonoBehaviour
         if (player == null) player = FindFirstObjectByType<PlayerController>();
         if (!CanServe()) return;
 
-        string prompt = Application.isMobilePlatform ? serviceLabel : "E: " + serviceLabel;
+        string prompt = "E: " + serviceLabel.Replace("Layanan klinik", "berobat di klinik").Replace("Upgrade alat", "meningkatkan alat");
         float distance = PlayerInteractionTarget.SurfaceDistance(player.transform, customerPosition);
         WorldInteractionPrompt.Request(this, transform, prompt, distance, PlayerDimensions.Height + .2f, Interact);
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E))

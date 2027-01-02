@@ -169,6 +169,9 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
 
     /// <summary>A place with a view asks for a wider picture: x adds to the zoom size, y lifts the picture (metres).</summary>
     public static Vector2 Vista;
+    /// <summary>A short scene comes nearer: taken off the zoom size (metres); 0 when nothing is shown.</summary>
+    public static float Near;
+    float near, nearVelocity;
     Vector2 vista, vistaVelocity;
     float plainSize;
 
@@ -181,8 +184,10 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         if (target == null)
             return;
 
-        vista = Vector2.SmoothDamp(vista, IsInterior ? Vector2.zero : Vista, ref vistaVelocity, .9f);
-        if (!IsInterior && plainSize > 0f) cachedCamera.orthographicSize = plainSize + vista.x;
+        if (Time.deltaTime > 0f) vista = Vector2.SmoothDamp(vista, IsInterior ? Vector2.zero : Vista, ref vistaVelocity, .9f);
+        // While time stands still a smoothing step would divide by nothing.
+        if (Time.deltaTime > 0f) near = Mathf.SmoothDamp(near, IsInterior ? 0f : Near, ref nearVelocity, .35f);
+        if (!IsInterior && plainSize > 0f) cachedCamera.orthographicSize = Mathf.Max(2f, plainSize + vista.x - near);
         Vector3 wanted = FocusPoint();
         if (smoothTime <= 0f)
         {
@@ -192,7 +197,7 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         }
 
         float dt = Time.deltaTime;
-        Vector2 flat = Vector2.SmoothDamp(new Vector2(focus.x, focus.z), new Vector2(wanted.x, wanted.z), ref followVelocity, smoothTime, maximumFollowSpeed, dt);
+        Vector2 flat = FollowEvenly(new Vector2(focus.x, focus.z), new Vector2(wanted.x, wanted.z), dt);
         // Height is followed more softly than the way ahead: bumps and hoof beats must not shake the picture. Real climbs
         // and falls are caught up with sooner, so the player never leaves the middle of the screen.
         float gap = Mathf.Abs(wanted.y - focus.y);
@@ -202,14 +207,34 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
         // Retreat along the view ray immediately when zoom widens, come back gently. Orthographic screen framing
         // is unchanged, and smoothing cannot expose the sea underneath clipped foreground terrain.
         float safe = SafeFollowDistance(focus);
-        if (safe >= viewDistance) { viewDistance = safe; distanceVelocity = 0f; }
-        else viewDistance = Mathf.SmoothDamp(viewDistance, safe, ref distanceVelocity, .5f, maximumFollowSpeed, dt);
+        // A little too far does no harm; going to and fro with every hump of the ground makes the shadows swim.
+        if (safe > viewDistance) { viewDistance = safe + .75f; distanceVelocity = 0f; }
+        else if (safe < viewDistance - 4f || distanceVelocity < -.05f) viewDistance = Mathf.SmoothDamp(viewDistance, safe + .75f, ref distanceVelocity, .9f, maximumFollowSpeed, dt);
         transform.position = focus - transform.forward * viewDistance + transform.up * vista.y;
         ApplyImpulseOffset();
     }
 
+    Vector2 lastWanted;
+    bool hasLastWanted;
+
+    /// <summary>A soft spring that is worked out exactly for the time a frame took, with the target moving on meanwhile. At an even
+    /// running speed the player keeps the same place on the screen, also when one frame takes longer than the next.</summary>
+    Vector2 FollowEvenly(Vector2 at, Vector2 wanted, float dt)
+    {
+        Vector2 before = hasLastWanted ? lastWanted : wanted; lastWanted = wanted; hasLastWanted = true;
+        if (dt < .0001f) return at;
+        // Teleports are not run after.
+        if ((wanted - before).sqrMagnitude > 9f) before = wanted;
+        float w = 2f / Mathf.Max(.01f, smoothTime); Vector2 going = (wanted - before) / dt, lag = going * (2f / w);
+        Vector2 rest = at - before + lag, drive = followVelocity - going + w * rest; float fade = Mathf.Exp(-w * dt);
+        Vector2 left = (rest + drive * dt) * fade;
+        followVelocity = going + (drive - w * (rest + drive * dt)) * fade;
+        return wanted - lag + left;
+    }
+
     void ResetFollow()
     {
+        hasLastWanted = false;
         followVelocity = Vector2.zero;
         heightVelocity = distanceVelocity = 0f;
     }
@@ -264,6 +289,15 @@ public sealed partial class TopDownCameraFollow : MonoBehaviour
 
     /// <summary>Zoom menjauh satu tingkat. Bisa dipanggil tombol UI mobile.</summary>
     public void ZoomOut() => SetZoomIndex(zoomIndex + 1);
+
+    /// <summary>Another zoom for a while (the arena); the choice of the player is not touched.</summary>
+    public void LookFrom(int index)
+    {
+        EnsureZoomLevels();
+        zoomIndex = Mathf.Clamp(index, 0, zoomLevels.Length - 1);
+        baseOrthographicSize = ZoomSize(zoomIndex, IsInterior);
+        RefreshProjection(true);
+    }
 
     /// <summary>Memilih tingkat zoom dan menyimpan pilihan player.</summary>
     public void SetZoomIndex(int index)

@@ -5,15 +5,15 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// Satu prompt aksi pada dock informasi bawah. Semua interactable berbagi
-/// satu Canvas sehingga tidak membuat Canvas/Update terpisah untuk setiap object.
+/// The one interaction prompt: a small key and a word beside the ring of the thing, without a card.
+/// Everything that can be used shares it; what it says is taken apart by <see cref="PromptWords"/>.
 /// </summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(10000)]
 public sealed class WorldInteractionPrompt : MonoBehaviour
 {
-    const float ReferenceWidth = 1920f;
-    const float ReferenceHeight = 1080f;
+
+
 
     static WorldInteractionPrompt instance;
     static readonly HashSet<Object> SuppressionOwners = new();
@@ -22,7 +22,6 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
 
     RectTransform panelRect;
     MainMenuRoundedImage panelBackground;
-    TMP_Text promptText;
     Camera worldCamera;
     void OnEnable() => WorldInteractionVisuals.EnsureExists();
 
@@ -207,7 +206,7 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         SuppressionOwners.Add(owner);
         if (instance != null) instance.displayedOwner = null;
         if (instance != null && instance.panelRect != null)
-            instance.panelRect.gameObject.SetActive(false);
+            instance.Hide();
     }
 
     /// <summary>Melepas suppression milik owner tanpa memengaruhi modal lain.</summary>
@@ -253,9 +252,9 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         if (panelRect == null)
             return;
 
-        if (IsSuppressed || requestFrame != Time.frameCount)
+        if (IsSuppressed || GameplayPauseMenu.IsOpen || requestFrame != Time.frameCount)
         {
-            panelRect.gameObject.SetActive(false);
+            Hide();
             return;
         }
 
@@ -264,22 +263,18 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
 
         if (worldCamera == null)
         {
-            panelRect.gameObject.SetActive(false);
+            Hide();
             return;
         }
 
         Vector3 viewport = worldCamera.WorldToViewportPoint(requestedWorldPosition);
         if(viewport.z<=0 || viewport.x<0 || viewport.x>1 || viewport.y<0 || viewport.y>1)
         {
-            panelRect.gameObject.SetActive(false);
+            Hide();
             return;
         }
-        promptText.text = requestedText;
-        float width=GameplayInfoPanel.ContentWidth-32;
-        float height=Mathf.Clamp(promptText.GetPreferredValues(requestedText,width,0).y+18,Application.isMobilePlatform?88:54,152);
-        GameplayInfoPanel.ReportInteraction(height);
+        Write(requestedText);
         panelRect.gameObject.SetActive(true);
-        panelBackground.color = requestedPointerHold ? GameplayHUDStyle.Card : Color.clear;
         panelBackground.raycastTarget = requestedAction != null || requestedPointerHold;
         if (panelBackground.raycastTarget) EnsureEventSystem();
         displayedOwner = requestedOwner;
@@ -287,24 +282,164 @@ public sealed class WorldInteractionPrompt : MonoBehaviour
         displayedWorldPosition = requestedWorldPosition;
         displayedFrame = Time.frameCount;
         displayedAction=requestedAction;
+        Place();
         if(heldOwner!=null&&heldOwner!=displayedOwner)
         {heldOwner=null;pointerActionPerformed=true;}
     }
 
+    // ---------- The card beside the thing ----------
+
+    const int MostRows = 6;
+    const float CapHeight = 28f, RowStep = 35f, WidestInfo = 320f;
+    sealed class Line { public RectTransform root, cap; public TMP_Text before, key, after; }
+    readonly Line[] lines = new Line[MostRows];
+    RectTransform sheet;
+    TMP_Text titleText, infoText;
+    RectTransform starRow;
+    const float StarSize = 24f;
+    Material shaded;
+    CanvasGroup group;
+    string shownText;
+    Object shownOwner;
+    Vector2 cardSize;
+    float opacity, firstRow;
+    static bool Touch => PhoneView.Active || Application.isMobilePlatform;
+
     void BuildUI()
     {
-        panelRect=GameplayHUDStyle.Rect("Interaction",GameplayInfoPanel.ActionRoot,Vector2.zero,Vector2.one);
-        panelBackground = GameplayHUDStyle.Surface(panelRect, Color.clear);
-        panelBackground.canvasRenderer.cullTransparentMesh = false;
-        var button=panelRect.gameObject.AddComponent<Button>();button.targetGraphic=panelBackground;button.onClick.AddListener(()=>InvokeDisplayedAction());
+        var canvas = ConnectStyle.Canvas(transform, "Petunjuk Aset", 205);
+        sheet = (RectTransform)canvas.transform;
+        var holder = ConnectStyle.Stretch("Holder", sheet);
+        group = holder.gameObject.AddComponent<CanvasGroup>();
+        panelRect = Middle("Interaction", holder, 200f, 60f);
+        // Nothing to see, but a finger can press it.
+        panelBackground = ConnectStyle.Fill(panelRect, Color.clear, 0f);
+        var button = panelRect.gameObject.AddComponent<Button>(); button.targetGraphic = panelBackground; button.transition = Selectable.Transition.None;
+        button.navigation = new Navigation { mode = Navigation.Mode.None }; button.onClick.AddListener(() => InvokeDisplayedAction());
         panelRect.gameObject.AddComponent<WorldPromptHoldInput>();
-        promptText=GameplayHUDStyle.Text("Action",panelRect,"",22,Vector2.zero,Vector2.one);
-        GameplayInfoPanel.StyleMinimalText(promptText);
-        promptText.color=Color.white;promptText.fontStyle=FontStyles.Bold;promptText.alignment=TextAlignmentOptions.Center;
-        promptText.rectTransform.offsetMin=new Vector2(16,8);promptText.rectTransform.offsetMax=new Vector2(-16,-8);
-        promptText.textWrappingMode=TextWrappingModes.Normal;promptText.fontSizeMin=18;
-        panelRect.gameObject.SetActive(false);EnsureEventSystem();
+        titleText = Word("Title", panelRect); titleText.fontSize = 18;
+        infoText = Word("Info", panelRect); infoText.fontSize = 15; infoText.alignment = TextAlignmentOptions.TopLeft; infoText.textWrappingMode = TextWrappingModes.Normal;
+        starRow = ConnectStyle.Px("Stars", panelRect, 0, 0, StarSize * 5 + 8f, StarSize);
+        for (int i = 0; i < MostRows; i++)
+        {
+            var line = lines[i] = new Line { root = ConnectStyle.Px("Line", panelRect, 0, 0, 300, CapHeight) };
+            line.before = Word("Before", line.root);
+            line.cap = ConnectStyle.Px("Key", line.root, 0, 0, CapHeight, CapHeight);
+            var under = ConnectStyle.Stretch("Shade", line.cap); under.offsetMin = new Vector2(-1f, -2.5f); under.offsetMax = new Vector2(1f, -1f);
+            ConnectStyle.Fill(under, new Color(.05f, .04f, .04f, .35f), 8f);
+            ConnectStyle.Fill(ConnectStyle.Stretch("Edge", line.cap), GameLook.Faint, 7f);
+            var face = ConnectStyle.Stretch("Face", line.cap); face.offsetMin = new Vector2(0, 2.5f);
+            ConnectStyle.Fill(face, GameLook.Bright, 7f);
+            line.key = Word("Letter", face); line.key.fontSharedMaterial = line.key.font.material; line.key.fontSize = 16; line.key.color = GameLook.Brown; line.key.alignment = TextAlignmentOptions.Center;
+            line.after = Word("After", line.root);
+        }
+        panelRect.gameObject.SetActive(false); EnsureEventSystem();
     }
+
+    static RectTransform Middle(string name, Transform parent, float w, float h)
+    {
+        var rect = GameplayHUDStyle.Rect(name, parent, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
+        rect.sizeDelta = new Vector2(w, h); return rect;
+    }
+
+    TMP_Text Word(string name, Transform parent)
+    {
+        var text = ConnectStyle.Label(name, parent, "", 19, 0, 0, 200, CapHeight, GameLook.Bright);
+        text.enableAutoSizing = false; text.overflowMode = TextOverflowModes.Overflow; text.fontSharedMaterial = Shaded(text.font); return text;
+    }
+
+    // Without a card behind them the letters carry their own soft shadow. Both switches stay on: this is the pair that
+    // TextMesh Pro's own "Drop Shadow" material keeps in a build.
+    Material Shaded(TMP_FontAsset font)
+    {
+        if (shaded != null) return shaded;
+        shaded = new Material(font.material) { name = "Petunjuk bayangan", hideFlags = HideFlags.HideAndDontSave };
+        shaded.EnableKeyword("OUTLINE_ON"); shaded.EnableKeyword("UNDERLAY_ON"); shaded.SetFloat("_OutlineWidth", 0f);
+        shaded.SetColor("_UnderlayColor", new Color(.05f, .04f, .04f, .85f)); shaded.SetFloat("_UnderlayOffsetX", .15f); shaded.SetFloat("_UnderlayOffsetY", -.35f);
+        shaded.SetFloat("_UnderlayDilate", .35f); shaded.SetFloat("_UnderlaySoftness", .4f);
+        return shaded;
+    }
+
+    void OnDestroy() { if (shaded != null) Destroy(shaded); }
+
+    void Hide()
+    {
+        if (panelRect.gameObject.activeSelf) panelRect.gameObject.SetActive(false);
+        opacity = 0f; shownOwner = null;
+    }
+
+    static float Put(TMP_Text text, string value, float x, float y)
+    {
+        bool used = value.Length > 0; text.gameObject.SetActive(used); if (!used) return 0f;
+        text.text = value; float wide = text.GetPreferredValues(value).x;
+        text.rectTransform.sizeDelta = new Vector2(wide + 2f, CapHeight); text.rectTransform.anchoredPosition = new Vector2(x, -y); return wide;
+    }
+
+    void Write(string text)
+    {
+        if (shownText == text) return;
+        shownText = text;
+        var said = PromptWords.Read(text); int rows = Mathf.Min(said.actions.Count, MostRows);
+        // A bare name says what the player already sees; only a title with more to tell stays.
+        string title = rows > 0 && said.stars < 0 && said.title.IndexOf(' ') < 0 ? "" : said.title;
+        float y = 0f, wide = Put(titleText, title, 0f, 0f);
+        firstRow = CapHeight * .5f;
+        if (title.Length > 0) y += CapHeight;
+        starRow.gameObject.SetActive(said.stars >= 0);
+        if (said.stars >= 0)
+        {
+            MenuStage.Rate(starRow, said.stars, StarSize, GameLook.Gold); starRow.anchoredPosition = new Vector2(0f, -y);
+            y += StarSize + 8f; wide = Mathf.Max(wide, starRow.sizeDelta.x);
+        }
+        bool touch = Touch;
+        for (int i = 0; i < MostRows; i++)
+        {
+            var line = lines[i]; line.root.gameObject.SetActive(i < rows);
+            if (i >= rows) continue;
+            var (verb, key, action) = said.actions[i];
+            float x = Put(line.before, verb != "Tekan" ? verb : touch ? "Ketuk" : "", 0f, 0f); if (x > 0f) x += 8f;
+            line.cap.gameObject.SetActive(!touch);
+            if (!touch)
+            {
+                line.key.text = key; float w = Mathf.Max(CapHeight, line.key.GetPreferredValues(key).x + 16f);
+                line.cap.sizeDelta = new Vector2(w, CapHeight); line.cap.anchoredPosition = new Vector2(x, 0f);
+                line.key.rectTransform.sizeDelta = new Vector2(w, CapHeight - 2.5f); x += w + 9f;
+            }
+            x += Put(line.after, touch ? "untuk " + PromptWords.Small(action) : PromptWords.Large(action), x, 0f);
+            line.root.anchoredPosition = new Vector2(0f, -y); wide = Mathf.Max(wide, x); y += RowStep;
+        }
+        if (rows > 0) y -= RowStep - CapHeight;
+        infoText.gameObject.SetActive(said.info.Length > 0);
+        if (said.info.Length > 0)
+        {
+            float most = Mathf.Max(WidestInfo, wide); y += 3f;
+            infoText.text = said.info; var size = infoText.GetPreferredValues(said.info, most, 0f);
+            infoText.rectTransform.sizeDelta = new Vector2(Mathf.Min(size.x + 2f, most), size.y + 2f); infoText.rectTransform.anchoredPosition = new Vector2(0f, -y);
+            wide = Mathf.Max(wide, infoText.rectTransform.sizeDelta.x); y += size.y;
+        }
+        cardSize = new Vector2(wide + 2f, y); panelRect.sizeDelta = cardSize;
+        // The finger gets more room than the letters take.
+        float more = touch ? Mathf.Max(0f, 76f - y) * .5f : 0f; panelBackground.raycastPadding = new Vector4(touch ? -24f : 0f, -more, touch ? -24f : 0f, -more);
+    }
+
+    // Just above the right edge of the ring; on its left where the screen ends.
+    void Place()
+    {
+        bool own = nearestDistance <= 0f;
+        Vector3 point = WorldInteractionVisuals.MarkedPoint(requestedAnchor) ?? (requestedAnchor != null ? requestedAnchor.position : requestedWorldPosition);
+        // About the player the words stand off a little, not to cover them.
+        if (own) point = requestedAnchor != null ? Vector3.Lerp(requestedAnchor.position, requestedWorldPosition, .62f) : requestedWorldPosition;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(sheet, worldCamera.WorldToScreenPoint(point), null, out Vector2 at);
+        Vector2 half = sheet.rect.size * .5f;
+        float away = (own ? 62f : 50f) + (starRow.gameObject.activeSelf ? 22f : 0f), rise = own ? 0f : 24f, side = at.x + away + cardSize.x > half.x - 24f ? -1f : 1f;
+        // The first row sits at this height; more rows go down from it.
+        float left = at.x + (side > 0f ? away : -away - cardSize.x), top = at.y + rise + firstRow;
+        left = Mathf.Clamp(left, -half.x + 24f, half.x - cardSize.x - 24f); top = Mathf.Clamp(top, -half.y + cardSize.y + 130f, half.y - 40f);
+        panelRect.anchoredPosition = new Vector2(left + cardSize.x * .5f, top - cardSize.y * .5f);
+        opacity = shownOwner == displayedOwner ? Mathf.MoveTowards(opacity, 1f, Time.unscaledDeltaTime / .12f) : .25f;
+        shownOwner = displayedOwner; group.alpha = opacity;
+    }
+
     void EnsureEventSystem()
     {
         if(EventSystem.current!=null)return;

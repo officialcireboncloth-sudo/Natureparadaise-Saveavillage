@@ -77,6 +77,7 @@ public class TimeManager : MonoBehaviour
     {
         if (Following)
         {
+            if (CoopSession.HostAway) { WalkAlone(); return; }
             timer = Mathf.Min(timer + Time.deltaTime, SecondsPerGameTick);
             return;
         }
@@ -89,6 +90,29 @@ public class TimeManager : MonoBehaviour
         {
             timer -= SecondsPerGameTick;
             AdvanceMinute();
+        }
+    }
+
+    /// <summary>
+    /// On the farm of someone who is away the hours pass for the visitor only. Nothing grows or is sold overnight: that
+    /// happens in the owner's own game, which goes on from its own save.
+    /// </summary>
+    void WalkAlone()
+    {
+        if (IsPaused) return;
+        timer += Time.deltaTime;
+        while (timer >= SecondsPerGameTick)
+        {
+            timer -= SecondsPerGameTick;
+            minute += 10;
+            bool newHour = minute >= 60;
+            if (newHour)
+            {
+                minute = 0;
+                if (++hour >= 24) { hour = 0; day++; }
+            }
+            OnMinute?.Invoke();
+            if (newHour) OnHour?.Invoke();
         }
     }
 

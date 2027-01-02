@@ -127,6 +127,7 @@ public readonly struct FieldTileSnapshot
     public readonly int BoosterLevelToday;
     public readonly int FertilizerDaysRemaining;
     public readonly double QualityPercent, FertilizerPercent, SoilPercent, WaterPercent;
+    public readonly int StarsSoFar;
     public readonly float RegrowDaysRemaining;
     public readonly byte SoilDurability;
     public readonly byte SoilRestDays;
@@ -157,6 +158,7 @@ public readonly struct FieldTileSnapshot
         FertilizerPercent = data.qualityCare?.FertilizerPercent ?? 0;
         SoilPercent = data.qualityCare?.SoilPercent ?? 0;
         WaterPercent = data.qualityCare?.WaterPercent ?? 0;
+        StarsSoFar = data.qualityCare == null ? 0 : data.cropState == CropLifecycleState.HarvestReady ? data.qualityCare.Stars : data.qualityCare.StarsSoFar;
         RegrowDaysRemaining = data.regrowDaysRemaining;
         SoilDurability = data.soilDurability;
         SoilRestDays = data.soilRestDays;

@@ -19,7 +19,7 @@ internal static class DevLakeSpawn
     {
         EditorApplication.playModeStateChanged += change =>
         {
-            startedAt = change == PlayModeStateChange.EnteredPlayMode && Enabled ? EditorApplication.timeSinceStartup : -1;
+            startedAt = change == PlayModeStateChange.EnteredPlayMode && Enabled && !PulauPrototipe.IsOpen ? EditorApplication.timeSinceStartup : -1;
         };
         EditorApplication.update += Tick;
     }

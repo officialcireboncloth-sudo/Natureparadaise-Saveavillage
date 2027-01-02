@@ -13,7 +13,7 @@ public class CafeUI : DataDrivenModal
     Inventory inventory;PlayerStatusSystem status;
     float nextRefresh;
     string feedback="Pilih menu dan cara penyajian.";
-    protected override string Prompt=>"E: Kafe & Rumah Makan";
+    protected override string Prompt=>"E: pesan di Kafe & Rumah Makan";
     protected override void BindControls(){Bind("PrevProduct",()=>MoveProduct(-1));Bind("NextProduct",()=>MoveProduct(1));Bind("Minus",()=>SetQuantity(quantity-1));Bind("Plus",()=>SetQuantity(quantity+1));Bind("DineIn",()=>SetDineIn(true));Bind("Takeaway",()=>SetDineIn(false));Bind("Order",Order);Bind("Close",Close);for(int i=0;i<6;i++){int slot=i;Bind("Menu_"+i,()=>SelectProduct(selectedProduct/6*6+slot));}if(catalog!=null)for(int i=0;i<catalog.categories.Count;i++){int index=i;Bind("Category_"+i,()=>SelectCategory(index));}}
     protected override void OnOpen(){selectedCategory=selectedProduct=0;quantity=1;feedback="Pilih menu dan cara penyajian.";Resolve();}
     void Resolve(){catalog??=Resources.Load<CafeCatalog>("Cafe Catalog");player??=FindFirstObjectByType<PlayerController>();if(player!=null){inventory=player.GetComponent<Inventory>();status=player.GetComponent<PlayerStatusSystem>();}}

@@ -48,7 +48,7 @@ public sealed class PlayerBed : MonoBehaviour
                 nearbyPlayer = playerCandidate;
                 var bounds = GetComponent<Collider>().bounds;
                 float distance = PlayerInteractionTarget.SurfaceDistance(playerCandidate.transform, transform);
-                WorldInteractionPrompt.Request(this, bounds.center + Vector3.up * promptHeight, prompt, distance);
+                WorldInteractionPrompt.Request(this, transform, prompt, distance, bounds.center.y + promptHeight - transform.position.y, Sleep);
             }
             else if (nearbyPlayer == playerCandidate)
             {

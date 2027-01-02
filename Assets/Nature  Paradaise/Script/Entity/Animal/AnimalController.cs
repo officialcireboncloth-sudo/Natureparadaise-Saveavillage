@@ -197,7 +197,7 @@ public class AnimalController : MonoBehaviour
             if(animalPush.IsPushing(growth))
             {
                 float pushDistance=Vector3.Distance(transform.position,playerInv.transform.position);
-                WorldInteractionPrompt.RequestClean(this,transform,"WASD: Arah dorong | Lepas tombol: Selesai",pushDistance,1.75f);
+                WorldInteractionPrompt.RequestClean(this,transform,"WASD: atur arah dorong | Lepas tombol untuk selesai",pushDistance,1.75f);
             }
             return;
         }
@@ -235,35 +235,35 @@ public class AnimalController : MonoBehaviour
         if(CoopSession.IsGuest){GuestCare(displayName,distance);return;}
         bool milkSelected=RequiresMilker && HasMilkerSelected;
         List<string> actions=new();
-        if(milkSelected) actions.Add($"F / {milkKey}: Perah susu");
-        if(growth!=null && !growth.PetToday) actions.Add($"{petKey}: Gosok");
+        if(milkSelected) actions.Add($"F / {milkKey}: perah susu");
+        if(growth!=null && !growth.PetToday) actions.Add($"{petKey}: sikat");
         if(growth!=null && growth.Type==AnimalType.Cow)
-            actions.Add(growth.InteractedToday ? $"{interactKey}: Interaksi (✓ hari ini)" : $"{interactKey}: Interaksi harian");
+            actions.Add(growth.InteractedToday ? $"{interactKey}: sapa lagi" : $"{interactKey}: sapa");
         if (carryable && animalCarry != null && !animalCarry.HasAnimal)
-            actions.Add("E: Angkat");
-        else if(pushable) actions.Add("E lalu WASD: Dorong");
+            actions.Add("E: angkat");
+        else if(pushable) actions.Add("E lalu WASD: dorong");
         if (IsProductReady && !milkSelected)
             actions.Add(growth!=null && growth.Type==AnimalType.Sheep
                 ? (SelectedItem!=null && SelectedItem.equippedTool==PlayerToolType.Shears
-                    ? $"{milkKey}: Cukur bulu (5 Wool)"
-                    : "Pilih Shears untuk mencukur")
+                    ? $"{milkKey}: cukur bulu"
+                    : "Pilih gunting untuk mencukur")
                 : RequiresMilker
-                    ? (HasMilkerSelected ? $"F / {milkKey}: Perah susu" : "Pilih Milker untuk memerah susu")
-                    : $"{milkKey}: Ambil produk");
+                    ? (HasMilkerSelected ? $"F / {milkKey}: perah susu" : "Pilih alat perah untuk memerah")
+                    : $"{milkKey}: ambil hasil");
         else if(growth!=null && growth.Type==AnimalType.Sheep)
             actions.Add(growth.SheepShearingSummary);
         ItemSO selectedItem = SelectedItem;
         if (selectedItem != null && FeedTypes.Kind(selectedItem)!=FeedKind.None && growth != null && !growth.FedToday)
-            actions.Add($"{feedKey}: Beri makan");
+            actions.Add($"{feedKey}: beri makan");
         else if (selectedItem != null && selectedItem == favoriteTreatItem && growth != null && growth.CanReceiveTreat)
-            actions.Add($"{feedKey}: Beri treat");
+            actions.Add($"{feedKey}: beri camilan");
         ItemSO selectedMedicine = SelectedMedicine;
         if (selectedMedicine != null && growth != null && growth.CanReceiveMedicine)
-            actions.Add($"{feedKey}: Beri obat");
-        actions.Add("I: Detail");
+            actions.Add($"{feedKey}: beri obat");
+        actions.Add("I: lihat keadaan");
         if(milkSelected && !string.IsNullOrEmpty(ProductCollectionBlockReason))
             interactionPrompt+=" · "+ProductCollectionBlockReason;
-        interactionPrompt+="\n"+string.Join("   ",actions);
+        interactionPrompt+="\n"+string.Join(" | ",actions);
         if(milkSelected)
             WorldInteractionPrompt.Request(this,transform,interactionPrompt,distance,1.75f,TakeMilk);
         else WorldInteractionPrompt.RequestClean(this,transform,interactionPrompt,distance,1.75f);
@@ -278,9 +278,9 @@ public class AnimalController : MonoBehaviour
         bool cow=growth.Type==AnimalType.Cow&&!growth.InteractedToday;
         if(growth.PetToday&&!cow)return;
         var actions=new List<string>();
-        if(!growth.PetToday)actions.Add($"{petKey}: Gosok");
-        if(cow)actions.Add($"{interactKey}: Interaksi harian");
-        WorldInteractionPrompt.RequestClean(this,transform,displayName+"\n"+string.Join("   ",actions),distance,1.75f);
+        if(!growth.PetToday)actions.Add($"{petKey}: sikat");
+        if(cow)actions.Add($"{interactKey}: sapa");
+        WorldInteractionPrompt.RequestClean(this,transform,displayName+"\n"+string.Join(" | ",actions),distance,1.75f);
         if(!growth.PetToday&&PlayerInteractionTarget.PressPrompt(this,petKey))TryStartBrush();
         else if(cow&&PlayerInteractionTarget.PressPrompt(this,interactKey))
         {
@@ -481,7 +481,7 @@ public class AnimalController : MonoBehaviour
         get
         {
             if(RequiresMilker && !HasMilkerSelected) return "Pilih Milker di hotbar untuk memerah susu";
-            if(growth!=null && growth.Type==AnimalType.Sheep && (SelectedItem==null || SelectedItem.equippedTool!=PlayerToolType.Shears)) return "Pilih Shears untuk mencukur domba";
+            if(growth!=null && growth.Type==AnimalType.Sheep && (SelectedItem==null || SelectedItem.equippedTool!=PlayerToolType.Shears)) return "Pilih gunting untuk mencukur domba";
             if(!IsProductReady) return RequiresMilker ? growth.MilkProductionBlockReason : "Produk belum siap";
             if(milkItem==null) return "Produk hewan belum tersedia";
             if(!CanCare(ProductStaminaCost)) return "Stamina tidak cukup";

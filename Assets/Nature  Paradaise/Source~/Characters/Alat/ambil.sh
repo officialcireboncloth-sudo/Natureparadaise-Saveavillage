@@ -1,0 +1,2 @@
+# ambil.sh name task-id expiry signature : fetches one exported fbx
+cd C:/Users/USER/AppData/Local/Temp/claude/s/420092395159/scratchpad/karakter; u="https://tripo-data.rg1.data.tripo3d.com/creation/algo/mdl/11760334/$2/tripo_convert_$2.fbx"; p=$(printf '{"Statement":[{"Resource":"%s","Condition":{"DateLessThan":{"AWS:EpochTime":%s}}}]}' "$u" "$3" | base64 -w0 | tr '+=/' '-_~'); curl -s -o "tripo/$1.fbx" -w "$1 %{http_code} %{size_download}\n" "$u?Key-Pair-Id=K1676C64NMVM2J&Policy=$p&Signature=$4"

@@ -86,7 +86,7 @@ public sealed class AquariumUI : MonoBehaviour
  public void Build()
  {
   gameObject.name="Aquarium_UI_Editable";var canvas=GetComponent<Canvas>();if(canvas==null)canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=660;var scaler=GetComponent<CanvasScaler>();if(scaler==null)scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;if(GetComponent<GraphicRaycaster>()==null)gameObject.AddComponent<GraphicRaycaster>();
-  var shade=CommerceUIStyle.Rect("FullViewport_Backdrop",transform,0,0,1,1).gameObject.AddComponent<Image>();shade.color=new Color(.025f,.045f,.05f,.77f);shade.raycastTarget=true;backgroundImageSlot=CommerceUIStyle.ImageSlot("Background_ImageSlot",transform,0,0,1,1);backgroundImageSlot.preserveAspect=false;
+  var shade=CommerceUIStyle.Rect("FullViewport_Backdrop",transform,0,0,1,1).gameObject.AddComponent<Image>();shade.color=new Color(.044f, .038f, .036f,.77f);shade.raycastTarget=true;backgroundImageSlot=CommerceUIStyle.ImageSlot("Background_ImageSlot",transform,0,0,1,1);backgroundImageSlot.preserveAspect=false;
   var safe=CommerceUIStyle.Rect("SafeArea",transform,0,0,1,1);safe.gameObject.AddComponent<SafeAreaFitter>();
   CommerceUIStyle.Panel("AquariumPanel",safe,.445f,.025f,.54f,.95f,CommerceUIStyle.Ink);
   CommerceUIStyle.Label("Title",safe,"AQUARIUM RUMAH",36,.475f,.885f,.46f,.06f,true);CommerceUIStyle.Label("Subtitle",safe,"Koleksi Ikan",22,.475f,.852f,.26f,.032f);capacity=CommerceUIStyle.Label("Capacity",safe,"",23,.79f,.85f,.17f,.04f);

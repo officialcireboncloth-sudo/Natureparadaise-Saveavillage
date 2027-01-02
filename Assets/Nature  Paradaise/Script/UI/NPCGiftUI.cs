@@ -204,7 +204,7 @@ public sealed class NPCGiftUI : MonoBehaviour
             Paint(card.icon, v?.item.icon);
             bool focused = v != null && index == selected;
             card.surface.borderWidth = focused ? 2 : 1;
-            card.surface.borderColor = focused ? GameplayHUDStyle.Accent : new Color(.7f, .77f, .7f, .15f);
+            card.surface.borderColor = focused ? GameplayHUDStyle.Accent : new Color(.815f, .719f, .675f, .15f);
             card.surface.SetVerticesDirty();
             card.name.color = v == null || v.selectable ? GameplayHUDStyle.TextColor : GameplayHUDStyle.Muted;
             int quality = v?.qualityStars ?? 0;
@@ -235,8 +235,8 @@ public sealed class NPCGiftUI : MonoBehaviour
 
     void ApplyArtwork()
     {
-        if (theme == null) theme = Resources.Load<NPCGiftTheme>("UI/NPCGiftTheme");
-        var dialogue = Resources.Load<DialogueTheme>("UI/DialogueTheme");
+        if (theme == null) theme = GameLook.Theme(Resources.Load<NPCGiftTheme>("UI/NPCGiftTheme"));
+        var dialogue = GameLook.Theme(Resources.Load<DialogueTheme>("UI/DialogueTheme"));
         Paint(panelArtwork, theme?.panel != null ? theme.panel : dialogue?.panel);
         Paint(headerIcon, theme?.headerIcon); Paint(giveIcon, theme?.giveIcon);
         Paint(leftDecoration, theme?.decoration); Paint(rightDecoration, theme?.decoration);

@@ -143,11 +143,11 @@ public class SeedTool : MonoBehaviour
 
     IEnumerator PlantingRoutine(FieldArea field, int gx, int gz, ItemSO selectedSeed, CropDataSO selectedCrop)
     {
-        actionBusy = true;
+        actionBusy = true; movement?.SetWorkPace(true);
         GetComponent<HeldItemPlacementSystem>()?.SetExternalActionSuppressed(this,true);
         movement?.AcquireMovementLock(this);
         playerStatus?.AcquireActivity(this, PlayerMovementState.ToolAction);
-        if (plantImpactDelay > 0f) yield return new WaitForSeconds(plantImpactDelay);
+        if (plantImpactDelay > 0f) yield return new WaitForSeconds(plantImpactDelay/PlayerController.WorkPace);
 
         // Perubahan tile dan pengurangan seed terjadi ketika tangan mencapai tanah.
         bool removed = playerInv != null && field != null && field.CanPlant(gx,gz,selectedCrop) &&
@@ -177,7 +177,7 @@ public class SeedTool : MonoBehaviour
         );
 
         float remaining = Mathf.Max(0f, plantActionDuration - plantImpactDelay);
-        if (remaining > 0f) yield return new WaitForSeconds(remaining);
+        if (remaining > 0f) yield return new WaitForSeconds(remaining/PlayerController.WorkPace);
         FinishPlantingAction();
     }
 
@@ -185,6 +185,7 @@ public class SeedTool : MonoBehaviour
     {
         movement?.ReleaseMovementLock(this);
         playerStatus?.ReleaseActivity(this);
+        if (actionBusy) movement?.SetWorkPace(false);
         actionBusy = false;
         GetComponent<HeldItemPlacementSystem>()?.SetExternalActionSuppressed(this,false);
     }

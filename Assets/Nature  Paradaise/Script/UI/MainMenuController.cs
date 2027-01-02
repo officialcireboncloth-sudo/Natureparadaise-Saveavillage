@@ -207,7 +207,7 @@ public sealed class MainMenuController : MonoBehaviour
     void BindSliders()
     {
         ConfigureSlider(masterSlider, GameAudio.MasterVolume, GameAudio.SetMaster);
-        ConfigureSlider(ambientSlider, GameAudio.AmbientVolume, GameAudio.SetAmbient);
+        ConfigureSlider(ambientSlider, GameAudio.MusicVolume, GameAudio.SetMusic);
         ConfigureSlider(mainSlider, GameAudio.MainVolume, GameAudio.SetMain);
         RefreshVolumeLabels();
     }
@@ -270,15 +270,21 @@ public sealed class MainMenuController : MonoBehaviour
         SaveSlotMenu.Show(SaveSlotMenuMode.NewGame, slot =>
         {
             if (this == null || loading) return;
-            if (SaveStorage.IsCloud) { StartCoroutine(ResetOnlineFarmThenLaunch(slot)); return; }
-            SaveManager.DeleteSaveFile(slot);
-            SaveSlots.Select(slot);
-            StartCoroutine(Launch(false));
+            // First the character. Until it is finished the old save stays as it is.
+            CharacterCreator.Show(look =>
+            {
+                if (this == null || loading) return;
+                if (SaveStorage.IsCloud) { StartCoroutine(ResetOnlineFarmThenLaunch(slot, look)); return; }
+                SaveManager.DeleteSaveFile(slot);
+                SaveSlots.Select(slot);
+                PlayerLook.Set(look);
+                StartCoroutine(Launch(false));
+            });
         });
     }
 
     /// <summary>Online new game: the server wipes the farm and resets the wallet before the world loads.</summary>
-    IEnumerator ResetOnlineFarmThenLaunch(int slot)
+    IEnumerator ResetOnlineFarmThenLaunch(int slot, CharacterLook look)
     {
         loading = true;
         LoadingScreen.Show(this);
@@ -293,6 +299,7 @@ public sealed class MainMenuController : MonoBehaviour
         }
         SaveManager.DeleteSaveFile(slot);
         SaveSlots.Select(slot);
+        PlayerLook.Set(look);
         StartCoroutine(Launch(false));
     }
 
@@ -422,14 +429,14 @@ public sealed class MainMenuController : MonoBehaviour
     void RefreshAudio()
     {
         if (backgroundAudioSource != null)
-            backgroundAudioSource.volume = backgroundMusicVolume * GameAudio.AmbientVolume;
+            backgroundAudioSource.volume = backgroundMusicVolume * GameAudio.MusicVolume;
         RefreshVolumeLabels();
     }
 
     void RefreshVolumeLabels()
     {
         if (masterValue != null) masterValue.text = $"{Mathf.RoundToInt(GameAudio.MasterVolume * 100f)}%";
-        if (ambientValue != null) ambientValue.text = $"{Mathf.RoundToInt(GameAudio.AmbientVolume * 100f)}%";
+        if (ambientValue != null) ambientValue.text = $"{Mathf.RoundToInt(GameAudio.MusicVolume * 100f)}%";
         if (mainValue != null) mainValue.text = $"{Mathf.RoundToInt(GameAudio.MainVolume * 100f)}%";
     }
 

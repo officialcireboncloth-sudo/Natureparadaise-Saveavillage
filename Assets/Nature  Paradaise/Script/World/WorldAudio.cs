@@ -54,11 +54,14 @@ public sealed class WorldAudio : MonoBehaviour
     AudioSource[] voices;
     AudioSource ui;
     Loop birds, morning, night, stream, sea, mountain, swamp;
+    Loop drizzle, rainfall, downpour, gale, blizzard;
     int voice;
     AudioClip twig;
     float nextSearch, nextSense, nextCall;
     bool mapOpen;
-    GameObject pressed;
+    GameObject pressed, hovered;
+    Vector3 lastPointer;
+    float nextHover;
     QuestService quests;
     VillageProgressionService village;
     float chimeFrom;
@@ -66,7 +69,7 @@ public sealed class WorldAudio : MonoBehaviour
 
     /// <summary>What plays right now, for tests.</summary>
     public static string Report => instance == null ? "-" :
-        $"burung {instance.birds.volume:0.00}, pagi {instance.morning.volume:0.00}, malam {instance.night.volume:0.00}, sungai {instance.stream.volume:0.00}, laut {instance.sea.volume:0.00}, gunung {instance.mountain.volume:0.00}, rawa {instance.swamp.volume:0.00}, panggilan {instance.lastCall}";
+        $"burung {instance.birds.volume:0.00}, pagi {instance.morning.volume:0.00}, malam {instance.night.volume:0.00}, sungai {instance.stream.volume:0.00}, laut {instance.sea.volume:0.00}, gunung {instance.mountain.volume:0.00}, rawa {instance.swamp.volume:0.00}, gerimis {instance.drizzle.volume:0.00}, hujan {instance.rainfall.volume:0.00}, deras {instance.downpour.volume:0.00}, angin {instance.gale.volume:0.00}, salju {instance.blizzard.volume:0.00}, panggilan {instance.lastCall}";
     string lastCall = "-";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -105,7 +108,13 @@ public sealed class WorldAudio : MonoBehaviour
         night = new Loop(transform, "Malam", Clip("Suasana/Malam Hutan"));
         stream = new Loop(transform, "Sungai", Clip("Suasana/Sungai"));
         mountain = new Loop(transform, "Gunung", Clip("Suasana/Gunung"));
-        sea = new Loop(transform, "Laut", Waves());
+        AudioClip surf = Clip("Suasana/Ombak");
+        sea = new Loop(transform, "Laut", surf != null ? surf : Waves());
+        drizzle = new Loop(transform, "Gerimis", Clip("Suasana/Gerimis"));
+        rainfall = new Loop(transform, "Hujan", Clip("Suasana/Hujan"));
+        downpour = new Loop(transform, "Hujan Deras", Clip("Suasana/Hujan Deras"));
+        gale = new Loop(transform, "Angin", Clip("Suasana/Angin"));
+        blizzard = new Loop(transform, "Angin Salju", Clip("Suasana/Angin Salju"));
         swamp = new Loop(transform, "Rawa", Hollow());
         twig = Crack();
         nextCall = 6f;
@@ -130,6 +139,7 @@ public sealed class WorldAudio : MonoBehaviour
         if (Time.unscaledTime >= nextSense) { nextSense = Time.unscaledTime + .6f; Sense(); }
         float dt = Time.unscaledDeltaTime;
         birds.Tick(dt); morning.Tick(dt); night.Tick(dt); stream.Tick(dt); sea.Tick(dt); mountain.Tick(dt); swamp.Tick(dt);
+        drizzle.Tick(dt); rainfall.Tick(dt); downpour.Tick(dt); gale.Tick(dt); blizzard.Tick(dt);
         Clicks();
         if (Time.time >= nextCall) Call();
     }
@@ -166,6 +176,18 @@ public sealed class WorldAudio : MonoBehaviour
         sea.target = ocean * .3f;
         mountain.target = outdoors ? .2f * Mathf.InverseLerp(48f, 90f, player.position.y) : 0f;
         swamp.target = outdoors ? .3f * SpookyMood.Darkness : 0f;
+
+        // Rain, wind and snow; behind walls they are faint.
+        float walls = player == null ? 0f : outdoors ? 1f : .3f;
+        WeatherType sky = WeatherImpactFlow.HasCurrent ? WeatherImpactFlow.Current.Weather : WeatherType.Sunny;
+        float wind = WeatherImpactFlow.HasCurrent ? WeatherImpactFlow.Current.WindIntensity : 0f;
+        bool snowing = sky is WeatherType.Snow or WeatherType.Blizzard, pours = sky is WeatherType.HeavyRain or WeatherType.WindRainStorm or WeatherType.Cyclone or WeatherType.Thunderstorm;
+        float wet = snowing || rain <= .01f ? 0f : walls * Mathf.Lerp(.6f, 1f, rain);
+        drizzle.target = sky == WeatherType.Drizzle ? .5f * wet : 0f;
+        downpour.target = pours ? .55f * wet : 0f;
+        rainfall.target = !pours && sky != WeatherType.Drizzle ? .5f * wet : 0f;
+        gale.target = snowing ? 0f : .5f * walls * Mathf.InverseLerp(.35f, 1f, wind);
+        blizzard.target = snowing ? walls * (sky == WeatherType.Blizzard ? .55f : .22f) : 0f;
 
         callers.Clear();
         if (!outdoors) return;
@@ -218,6 +240,7 @@ public sealed class WorldAudio : MonoBehaviour
             "Ayam" => hour < 7.5f && Random.value < .5f ? Clip("Hewan/Jago") : Clip("Hewan/Ayam " + Random.Range(1, 4)),
             "Bebek" or "Kambing" or "Domba" or "Babi" => Clip($"Hewan/{kind} {Random.Range(1, 3)}"),
             "Banteng" => Clip("Hewan/Sapi"),
+            "Anjing" or "Kucing" => HuntSounds.Recorded("Hewan/" + kind),
             _ => Clip("Hewan/" + kind),
         };
         Vector3 to = body.position - player.position;
@@ -244,7 +267,8 @@ public sealed class WorldAudio : MonoBehaviour
         if (instance == null || instance.player == null) return;
         Vector3 to = at - instance.player.position;
         Camera view = Camera.main;
-        instance.Speak(instance.twig, .3f, view != null ? Mathf.Clamp(Vector3.Dot(to, view.transform.right) / 10f, -.85f, .85f) : 0f);
+        AudioClip snap = HuntSounds.Recorded("Suasana/Ranting");
+        instance.Speak(snap != null ? snap : instance.twig, .3f, view != null ? Mathf.Clamp(Vector3.Dot(to, view.transform.right) / 10f, -.85f, .85f) : 0f);
     }
 
     /// <summary>Wind in hollow trunks: noise through three low resonances that swell and sink on their own.</summary>
@@ -325,6 +349,14 @@ public sealed class WorldAudio : MonoBehaviour
     {
         bool map = WorldMapUI.IsOpen;
         if (map != mapOpen) { mapOpen = map; Ui("Halaman", .5f); }
+        // A very soft tick when the pointer comes upon a button.
+        if (!Application.isMobilePlatform && Time.unscaledTime >= nextHover && Input.mousePosition != lastPointer)
+        {
+            nextHover = Time.unscaledTime + .05f;
+            lastPointer = Input.mousePosition;
+            GameObject over = Under(lastPointer);
+            if (over != hovered) { hovered = over; if (over != null && !Input.GetMouseButton(0)) Ui("Sorot", .45f); }
+        }
         if (Input.GetMouseButtonDown(0)) pressed = Under(Input.mousePosition);
         if (!Input.GetMouseButtonUp(0) || pressed == null) return;
         GameObject was = pressed;

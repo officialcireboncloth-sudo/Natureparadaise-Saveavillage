@@ -93,12 +93,12 @@ public sealed class EggIncubatorMobileUI : MonoBehaviour
         var image = root.GetComponent<MainMenuRoundedImage>();
         image.radius = 12f;
         image.borderWidth = 0f;
-        image.color = new Color(.28f, .38f, .29f, .96f);
+        image.color = new Color(.374f, .330f, .309f, .96f);
         var button = root.GetComponent<Button>();
         button.targetGraphic = image;
         var colors = button.colors;
-        colors.highlightedColor = new Color(.85f, .95f, .85f);
-        colors.pressedColor = new Color(.65f, .8f, .65f);
+        colors.highlightedColor = new Color(.37f, .29f, .23f);
+        colors.pressedColor = new Color(.29f, .22f, .17f);
         colors.disabledColor = new Color(.4f, .4f, .4f, .65f);
         colors.fadeDuration = .12f;
         button.colors = colors;
@@ -112,9 +112,9 @@ public sealed class EggIncubatorMobileUI : MonoBehaviour
         labelRect.offsetMax = new Vector2(-16f, -8f);
         text = labelObject.GetComponent<TextMeshProUGUI>();
         text.text = label;
-        text.font = TMP_Settings.defaultFontAsset;
+        text.font = GameLook.Font;
         text.fontSize = 22f;
-        text.color = new Color(.96f, .94f, .85f);
+        text.color = new Color(1.000f, .908f, .852f);
         text.alignment = TextAlignmentOptions.Center;
         text.raycastTarget = false;
         return button;

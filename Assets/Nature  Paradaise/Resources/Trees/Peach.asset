@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad726a9495424bacbe3aa01000000001, type: 3}
+  m_Name: Peach
+  m_EditorClassIdentifier: 
+  treeType: Peach
+  matureDays: 60
+  wildTree: 0
+  regrowAfterFelling: 0
+  woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e01, type: 2}
+  fruitItem: {fileID: 11400000, guid: e948d039039e462084c1a0e85204277c, type: 2}
+  useFruitCare: 1
+  mutationFruitItem: {fileID: 11400000, guid: 2e7cf984749b4e2daeb6e28b34096221, type: 2}
+  fruitMutationChance: 0.1
+  fruitAmountsByStars: 04000000080000000c0000001000000014000000
+  fruitSeasons: 2
+  floweringDays: 2
+  fruitGrowthDays: 2
+  fruitAmount: 5
+  waterUntilGrowthDay: 42
+  dryGraceDays: 1
+  dryGrowthMultiplier: 0.25
+  youngStormDamageChance: 0.15
+  stormDamage: 10
+  acceleratedSeasons: 0
+  seasonalGrowthMultiplier: 1.15
+  stages:
+  - stage: 0
+    fromGrowthDay: 0
+    model: {fileID: 8774002545740441170, guid: 52c54e954c2e7b34ea9f81b12ea4c703, type: 3}
+    scale: {x: 0.1, y: 0.1, z: 0.1}
+  - stage: 1
+    fromGrowthDay: 6
+    model: {fileID: 8679117154060370944, guid: 31caa440f33841a4d9e60b1797182b8c, type: 3}
+    scale: {x: 0.26, y: 0.26, z: 0.26}
+  - stage: 3
+    fromGrowthDay: 20
+    model: {fileID: 133775703203512927, guid: 72739b50b5db5174caaaff539cf7bfde, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+  - stage: 6
+    fromGrowthDay: 60
+    model: {fileID: 7174461946248200641, guid: ca3eeaf1053a89845afe15eb6bd670d4, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+  - stage: 7
+    fromGrowthDay: 60
+    model: {fileID: 7650447041741118811, guid: 6cc249a8232296044a32d52c36787c78, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+  stumpModel: {fileID: 1671475369886706203, guid: 1935d485972954f4d81d4c8dab775c21, type: 3}

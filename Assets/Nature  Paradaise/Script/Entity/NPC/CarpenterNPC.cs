@@ -47,7 +47,7 @@ public sealed class CarpenterNPC : MonoBehaviour
 
         if (!menuOpen)
         {
-            WorldInteractionPrompt.Request(this, transform, $"{interactKey}: Carpenter", distance, promptHeight);
+            WorldInteractionPrompt.Request(this, transform, $"{interactKey}: bicara dengan Tukang Kayu", distance, promptHeight);
             if (PlayerInteractionTarget.PressPrompt(this, interactKey))
                 OpenMenu();
             return;
@@ -67,18 +67,18 @@ public sealed class CarpenterNPC : MonoBehaviour
         PlayerHouseController house = PlayerHouseController.Instance;
         string houseLine;
         if (house == null)
-            houseLine = "<color=#FF6673>Player House belum dikonfigurasi</color>";
+            houseLine = "<color=#FF6673>Rumah belum siap</color>";
         else if (house.IsUnderConstruction)
-            houseLine = $"House Lv.{house.CurrentLevel} → Lv.{house.PendingLevel}\nSelesai hari ke-{house.CompletionDay}";
+            houseLine = $"Rumah Lv.{house.CurrentLevel} → Lv.{house.PendingLevel}\nSelesai hari ke-{house.CompletionDay}";
         else if (!house.HasNextLevel)
-            houseLine = $"House Lv.{house.CurrentLevel} — MAX LEVEL";
+            houseLine = $"Rumah Lv.{house.CurrentLevel}, sudah tertinggi";
         else
-            houseLine = $"House Lv.{house.CurrentLevel} → Lv.{house.NextLevel.level}\n{house.BuildNextLevelRequirements()}";
+            houseLine = $"Rumah Lv.{house.CurrentLevel} → Lv.{house.NextLevel.level}\n{house.BuildNextLevelRequirements()}";
 
         WorldInteractionPrompt.Request(
             this,
             transform,
-            $"CARPENTER\n{houseLine}\nKandang: Lumber Store → Bangun\n{confirmHouseUpgradeKey}: Upgrade House  {closeKey}: Tutup",
+            $"Tukang Kayu\n{houseLine}\n{confirmHouseUpgradeKey}: perbesar rumah | {closeKey}: tutup",
             distance,
             promptHeight);
     }
@@ -104,7 +104,7 @@ public sealed class CarpenterNPC : MonoBehaviour
         PlayerHouseController house = PlayerHouseController.Instance;
         if (house == null)
         {
-            SaveLoadFeedback.Instance?.ShowMessage("Player House belum dikonfigurasi");
+            SaveLoadFeedback.Instance?.ShowMessage("Rumah belum siap");
             return;
         }
         if (house.TryStartNextUpgrade(out string reason))

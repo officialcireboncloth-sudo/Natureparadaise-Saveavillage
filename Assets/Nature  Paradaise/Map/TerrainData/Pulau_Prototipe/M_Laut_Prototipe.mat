@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Laut_Prototipe
+  m_Shader: {fileID: 4800000, guid: 33bad6884b6d4a72a6c0f76a592827bd, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _ShoreMap:
+        m_Texture: {fileID: 2800000, guid: 58f13a328af24714faef9c5637b53c16, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WavePattern:
+        m_Texture: {fileID: 2800000, guid: 7255fdfd4c9f49699740baca6afdd268, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AbsorptionStart: 0.2
+    - _CausticDepth: 2.4
+    - _CausticSize: 1.9
+    - _CausticSpeed: 0.9
+    - _CausticStrength: 0.17
+    - _ClearDepth: 7.5
+    - _DeepAt: 8.5
+    - _FoamStrength: 0.95
+    - _FoamWidth: 2.7
+    - _FogAmount: 0.3
+    - _Glint: 0.9
+    - _Reflection: 0.14
+    - _RingStrength: 0.8
+    - _RippleStrength: 0.6
+    - _ShoreAlpha: 0.2
+    - _Sparkle: 0.55
+    - _WashStrength: 0.85
+    - _WaveSize: 31
+    - _WaveSpeed: 0.72
+    m_Colors:
+    - _Absorption: {r: 0.4, g: 0.05, b: 0.05, a: 0}
+    - _CausticColor: {r: 0.92, g: 1, b: 0.96999997, a: 1}
+    - _DeepColor: {r: 0.1, g: 0.4, b: 0.56, a: 1}
+    - _FoamColor: {r: 0.96, g: 1, b: 0.99, a: 1}
+    - _RippleColor: {r: 0.82, g: 0.96, b: 0.98, a: 1}
+    - _ShallowColor: {r: 0.22, g: 0.86, b: 0.8, a: 1}
+    - _ShelfColor: {r: 0.08, g: 0.68, b: 0.72, a: 1}
+    - _ShoreMapRange: {r: 12, g: 36, b: 0, a: 4}
+    - _ShoreMapRect: {r: -36, g: -36, b: 0.0024875621, a: 0.0030349013}
+    - _SkyColor: {r: 0.45, g: 0.74, b: 0.92, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

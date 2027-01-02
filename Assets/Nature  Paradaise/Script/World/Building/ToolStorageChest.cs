@@ -193,7 +193,7 @@ public sealed class ToolStorageChest : MonoBehaviour
 
         float distance = PlayerInteractionTarget.SurfaceDistance(playerInventory.transform, transform);
         WorldInteractionPrompt.Request(this, transform,
-            $"{interactKey}: Rak Penyimpanan | {ToolStorageService.TotalCount} tool tersimpan", distance, promptHeight);
+            $"{interactKey}: buka rak alat — {ToolStorageService.TotalCount} alat tersimpan", distance, promptHeight);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey))
             OpenPanel();
     }

@@ -87,6 +87,10 @@ public sealed class WorldInteractionVisuals : MonoBehaviour
         if (ringMesh != null) Destroy(ringMesh); if (glintMesh != null) Destroy(glintMesh);
         if (instance == this) instance = null;
     }
+    static Vector3 markedPoint; static Transform pointOf;
+    /// <summary>Where the ring lies for this thing, or nothing while it has none.</summary>
+    public static Vector3? MarkedPoint(Transform anchor) => anchor != null && pointOf == anchor ? markedPoint : null;
+
     void LateUpdate()
     {
         if (!EnsureRenderers()) return;
@@ -127,10 +131,19 @@ public sealed class WorldInteractionVisuals : MonoBehaviour
                 (gatherable.CanPull || gatherable.CanSickle && hotbar != null && hotbar.SelectedTool == PlayerToolType.Sickle ||
                  gatherable.CanHammer && hotbar != null && hotbar.SelectedTool == PlayerToolType.Hammer);
         }
+        markedPoint = point; pointOf = anchor;
         ClearGeometry();
-        Color color = collect ? collectibleColor : interactionColor;
-        // A single quiet stroke marks the target without a thick halo or breathing animation.
-        AddRing(point, radius, .022f, color);
+        // The look of the menus: a fine cream line (orange for what can be taken), a soft glow inside it, and four small
+        // marks around it that turn slowly.
+        if (marked != anchor) { marked = anchor; markedSince = Time.unscaledTime; }
+        float shown = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - markedSince) / .18f);
+        Color color = collect ? GameLook.Orange : GameLook.Bright;
+        radius *= Mathf.Lerp(.86f, 1f, shown);
+        AddBand(point, radius * .62f, radius, 0f, Mathf.PI * 2f, new Color(color.r, color.g, color.b, 0f), new Color(color.r, color.g, color.b, .20f * shown));
+        color.a = .80f * shown;
+        AddBand(point, radius - .009f, radius + .009f, 0f, Mathf.PI * 2f, color, color);
+        color.a = .95f * shown;
+        for (int i = 0; i < 4; i++) { float from = Time.unscaledTime * .35f + i * Mathf.PI * .5f; AddBand(point, radius + .045f, radius + .085f, from - .24f, from + .24f, color, color); }
         Upload(ringMesh, ringRenderer);
     }
     Vector3 GroundPosition(Transform target)
@@ -207,15 +220,19 @@ public sealed class WorldInteractionVisuals : MonoBehaviour
         AddStar(point, size * 1.12f, new Color(.12f, .10f, .035f, color.a * .32f));
         AddStar(point, size, color);
     }
-    void AddRing(Vector3 point, float radius, float width, Color color)
+    Transform marked;
+    float markedSince;
+
+    void AddBand(Vector3 point, float inner, float outer, float from, float to, Color inside, Color outside)
     {
-        const int segments = 64;
+        int segments = Mathf.Max(6, Mathf.CeilToInt((to - from) * 12f));
         for (int i = 0; i < segments; i++)
         {
-            float a = i * Mathf.PI * 2f / segments, b = (i + 1) * Mathf.PI * 2f / segments;
+            float a = Mathf.Lerp(from, to, i / (float)segments), b = Mathf.Lerp(from, to, (i + 1) / (float)segments);
             Vector3 da = new(Mathf.Cos(a), 0, Mathf.Sin(a)), db = new(Mathf.Cos(b), 0, Mathf.Sin(b));
-            AddQuad(point + da * (radius - width * .5f), point + da * (radius + width * .5f),
-                point + db * (radius + width * .5f), point + db * (radius - width * .5f), color);
+            int n = colors.Count;
+            AddQuad(point + da * inner, point + da * outer, point + db * outer, point + db * inner, outside);
+            colors[n] = colors[n + 3] = inside;
         }
     }
     void AddStar(Vector3 point, float size, Color color)

@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Melon Mutasi
   icon: {fileID: 21300000, guid: 7686ee30c39548d6914bbd3dbe85a79e, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 7686ee30c39548d6914bbd3dbe85a79e, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Melon Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 215f163e11dd48c19936a50e83d4c9ee, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,8 +43,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 0609a6321a0e4cfe864b9279de09f916, type: 3}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 9111899154861748892, guid: 90c2392be41505f439bdb4147b1d50d7, type: 3}
+  worldScale: {x: 0.6353771, y: 0.6353771, z: 0.6353771}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 1
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 215f163e11dd48c19936a50e83d4c9ee, type: 2}
+  baitKind: 0

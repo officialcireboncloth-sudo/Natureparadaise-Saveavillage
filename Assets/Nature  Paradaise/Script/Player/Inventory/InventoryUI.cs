@@ -6,8 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Bag window: cream header (bag icon, title, slots used, Esc), category tabs, a 6-column grid of dark rounded
-/// slots, a cream tooltip beside the hovered/selected slot, and a footer with Sort / Split / Discard.
+/// The bag as a half wheel: what is chosen in a round plate with the categories around it, and the slots beside it, over the blurred world.
 /// Slot indexes match the save; the first HotbarSlotCount slots are the hotbar (small number in the corner).
 /// </summary>
 [DisallowMultipleComponent, RequireComponent(typeof(Inventory))]
@@ -17,25 +16,15 @@ public sealed class InventoryUI : MonoBehaviour
     [SerializeField] KeyCode toggleKey = KeyCode.Tab;
     [SerializeField] KeyCode closeKey = KeyCode.Escape;
     [SerializeField] KeyCode sortKey = KeyCode.R;
-    [Header("Optional image slots")]
-    [SerializeField] InventoryTheme theme;
-    [SerializeField] Sprite panelSprite;
-    [SerializeField] Sprite slotSprite;
-    [SerializeField] Sprite buttonSprite;
+    // The half wheel: what is chosen in a dark round plate on the left, the categories around it, the slots on the right.
+    const int Columns = 7, VisibleRows = 5;
+    const float Cell = 100f, Gap = 13f, GridX = 800f, GridY = 214f, HubX = 370f, HubY = 500f, HubSize = 430f, Ring = 306f;
 
-    const int Columns = 6, VisibleRows = 4;
-    const float Cell = 74f, Gap = 8f, Pad = 22f, HeaderHeight = 66f, TabsHeight = 46f, FooterHeight = 56f;
-    static float GridWidth => Columns * Cell + (Columns - 1) * Gap;
-    static float GridHeight => VisibleRows * Cell + (VisibleRows - 1) * Gap;
-    static float CardWidth => GridWidth + Pad * 2f;
-    static float CardHeight => HeaderHeight + TabsHeight + 10f + GridHeight + 12f + FooterHeight;
-
-    static readonly Color PanelColor = new(.13f, .21f, .20f, .95f);
-    static readonly Color SlotColor = new(.22f, .31f, .30f, .92f);
-    static readonly Color SlotEmpty = new(.19f, .27f, .26f, .80f);
-    static readonly Color Cream = new(.96f, .92f, .82f, 1f);
-    static readonly Color CreamSoft = new(.96f, .92f, .82f, .55f);
-    static readonly Color BagBrown = new(.55f, .33f, .20f, 1f);
+    static readonly (string name, string file, MainMenuIcon.Kind icon)[] Kinds =
+    {
+        ("Semua", "kat_semua", MainMenuIcon.Kind.Grid), ("Alat", "kat_peralatan", MainMenuIcon.Kind.Settings), ("Tanaman", "kat_panen", MainMenuIcon.Kind.Leaf),
+        ("Ikan", "kat_ikan", MainMenuIcon.Kind.Fish), ("Material", "kat_material", MainMenuIcon.Kind.Box),
+    };
 
     Inventory inventory;
     PlayerController movement;
@@ -44,14 +33,14 @@ public sealed class InventoryUI : MonoBehaviour
     SeedTool seedTool;
     InventoryHotbarUI hotbarUI;
     Canvas canvas;
-    GameObject canvasObject, panel, dialog, dragGhost;
-    RectTransform card, gridContent, tooltip;
-    TMP_Text capacityText, emptyText, tipName, tipCount, tipBody, tipMeta;
+    GameObject canvasObject, panel, dialog, dragGhost, behind;
+    RectTransform gridContent, tipStars;
+    TMP_Text capacityText, emptyText, tipName, tipCount, tipBody, tipPrice;
     Image tipIcon;
     readonly List<SlotView> slotViews = new();
-    readonly List<TMP_Text> filterLabels = new();
-    readonly List<RectTransform> filterLines = new();
+    readonly List<MenuStage.Round> filters = new();
     int filter, selectedIndex = -1, hoveredIndex = -1, draggedSlotIndex = -1;
+    float healthBefore;
     bool isOpen, farmingWasEnabled, seedWasEnabled;
     static readonly CultureInfo Indonesian = CultureInfo.GetCultureInfo("id-ID");
     public bool IsOpen => isOpen;
@@ -65,7 +54,6 @@ public sealed class InventoryUI : MonoBehaviour
         farmingTool = GetComponent<FarmingTool>(); seedTool = GetComponent<SeedTool>();
         hotbarUI = GetComponent<InventoryHotbarUI>();
         if (hotbarUI == null) hotbarUI = gameObject.AddComponent<InventoryHotbarUI>();
-        if (theme == null) theme = Resources.Load<InventoryTheme>("UI/InventoryTheme");
     }
     void OnEnable() { if (inventory != null) inventory.OnInventoryChanged += Refresh; }
     void OnDisable()
@@ -73,7 +61,7 @@ public sealed class InventoryUI : MonoBehaviour
         if (inventory != null) inventory.OnInventoryChanged -= Refresh;
         if (isOpen) SetOpen(false);
     }
-    void OnDestroy() { if (canvasObject != null) Destroy(canvasObject); }
+    void OnDestroy() { if (canvasObject != null) Destroy(canvasObject); if (behind != null) Destroy(behind); }
     void Start() { BuildUI(); Refresh(); }
     void Update()
     {
@@ -85,13 +73,15 @@ public sealed class InventoryUI : MonoBehaviour
             if (dialog != null) CancelDiscard(); else SetOpen(false);
         }
         if (!isOpen) return;
+        // The bars are out of sight meanwhile: a blow puts the bag away so that one can see and act.
+        float health = status != null ? status.Health : 0f; bool struck = health < healthBefore - .9f; healthBefore = health;
+        if (struck) { SetOpen(false); return; }
         if (dialog != null) return;
         if (GameplayInput.GetKeyDown(sortKey)) SortByType();
         if (GameplayInput.GetKeyDown(KeyCode.Delete)) RequestDiscard();
         if (GameplayInput.GetKeyDown(KeyCode.LeftShift) || GameplayInput.GetKeyDown(KeyCode.RightShift)) SplitSelected();
         if (GameplayInput.GetKeyDown(KeyCode.E) && selectedIndex >= 0) OnSlotClicked(selectedIndex);
     }
-    void LateUpdate() { if (isOpen) PlaceTooltip(); }
     public void ToggleInventory() { if (!GameplayPauseMenu.BlocksGameplayInput && !AnimalCarePanel.IsOpen && AnimalController.CurrentCareAction == null) SetOpen(!isOpen); }
     public void SortByType()
     {
@@ -102,10 +92,11 @@ public sealed class InventoryUI : MonoBehaviour
     {
         if (isOpen == open && panel != null) return;
         if (panel == null) BuildUI();
-        isOpen = open; panel.SetActive(open); EndSlotDrag(); CancelDiscard(); hoveredIndex = -1;
+        isOpen = open; behind.SetActive(open); panel.SetActive(open); EndSlotDrag(); CancelDiscard(); hoveredIndex = -1;
         if (open)
         {
-            WorldInteractionPrompt.AcquireSuppression(this);
+            WorldInteractionPrompt.AcquireSuppression(this); healthBefore = status != null ? status.Health : 0f;
+            if (inventory.GetSlot(selectedIndex)?.item == null) selectedIndex = FirstFilled();
             farmingWasEnabled = farmingTool != null && farmingTool.enabled;
             seedWasEnabled = seedTool != null && seedTool.enabled;
             movement?.AcquireMovementLock(this);
@@ -122,6 +113,12 @@ public sealed class InventoryUI : MonoBehaviour
         }
     }
 
+    int FirstFilled()
+    {
+        for (int i = inventory.HotbarSlotCount; i < inventory.Capacity; i++) if (inventory.GetSlot(i)?.item != null) return i;
+        return -1;
+    }
+
     void BuildUI()
     {
         if (panel != null) return;
@@ -132,230 +129,97 @@ public sealed class InventoryUI : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
         int uiSize = GameplayUISettings.Current.uiSize;
         scaler.referenceResolution /= uiSize == 0 ? .9f : uiSize == 2 ? 1.1f : 1f;
+        // The blurred world has a canvas of its own, under the tools at the bottom: those stay clear and can be dragged to and from.
+        if (behind == null)
+        {
+            behind = new GameObject("InventoryBackdrop_Runtime", typeof(RectTransform), typeof(Canvas)); behind.layer = 5;
+            behind.SetActive(false); behind.transform.SetParent(transform, false);
+            var back = behind.GetComponent<Canvas>(); back.renderMode = RenderMode.ScreenSpaceOverlay; back.sortingOrder = 230;
+            MenuStage.Behind(behind.transform, false);
+            HudCover.Put(behind, "InventoryCanvas_Runtime", "InventoryHotbarCanvas_Runtime");
+        }
         var safe = GameplayHUDStyle.Rect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one);
         safe.gameObject.AddComponent<SafeAreaFitter>();
         panel = GameplayHUDStyle.Rect("InventoryOverlay", safe, Vector2.zero, Vector2.one).gameObject;
-        var shade = panel.AddComponent<Image>(); shade.color = new Color(0, 0, 0, .18f);
-        shade.raycastTarget = false; // lets the HUD hotbar underneath take drags and clicks
-
-        // Card, left of centre so the tooltip has room on the right.
-        card = GameplayHUDStyle.Rect("InventoryPanel", panel.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
-        card.sizeDelta = new Vector2(CardWidth, CardHeight); card.anchoredPosition = new Vector2(-170f, 16f);
-        var cardShadow = GameplayHUDStyle.Rect("Shadow", card, Vector2.zero, Vector2.one);
-        cardShadow.offsetMin = new Vector2(2f, -6f); cardShadow.offsetMax = new Vector2(2f, -2f);
-        GameplayHUDStyle.Surface(cardShadow, new Color(0, 0, 0, .28f), 20f);
-        var body = GameplayHUDStyle.Surface(GameplayHUDStyle.Rect("Body", card, Vector2.zero, Vector2.one), PanelColor, 20f);
-        body.raycastTarget = true;
-
-        BuildHeader();
-        BuildTabs();
-        BuildGrid();
-        BuildFooter();
-        BuildTooltip();
-        panel.SetActive(isOpen);
+        var sheet = MenuStage.Sheet("InventoryPanel", panel.transform, 1660, 1040);
+        capacityText = MenuStage.Title(sheet, "Tas", null, MainMenuIcon.Kind.Bag, GridX, 118);
+        BuildHub(sheet);
+        BuildGrid(sheet);
+        MenuStage.Hints(panel.transform, ("R", "Urutkan", SortByType), ("Shift", "Bagi", SplitSelected), ("Del", "Buang", RequestDiscard), ("Esc", "Tutup", () => SetOpen(false)));
+        panel.SetActive(isOpen); behind.SetActive(isOpen);
     }
 
-    void BuildHeader()
+    void BuildHub(RectTransform sheet)
     {
-        var header = Place("Header", card, 0, 0, CardWidth, HeaderHeight);
-        GameplayHUDStyle.Surface(GameplayHUDStyle.Rect("Paper", header, Vector2.zero, Vector2.one), Cream, 20f);
-        // Square off the bottom corners so the cream bar meets the teal body in a straight line.
-        GameplayHUDStyle.Surface(GameplayHUDStyle.Rect("PaperBottom", header, Vector2.zero, new Vector2(1f, .5f)), Cream, 0f);
-        var bag = Place("BagIcon", header, 18, 10, 46, 46);
-        // Painted bag icon (Resources/UI/CozyIcons/Bag.png) when present; simple vector bag until then.
-        if (GameplayHUDStyle.CozyIcon("Bag") != null) GameplayHUDStyle.CozyImage("Bag", bag, Vector2.zero, Vector2.one);
-        else GameplayHUDStyle.Icon(bag, MainMenuIcon.Kind.Bag, BagBrown, Vector2.zero, Vector2.one);
-        var title = GameplayHUDStyle.HudText("Title", header, "Tas", 30, Vector2.zero, Vector2.one, true);
-        Fit(title.rectTransform, 74, 0, 220, HeaderHeight); title.alignment = TextAlignmentOptions.Left;
-        capacityText = GameplayHUDStyle.HudText("Capacity", header, "", 21, Vector2.zero, Vector2.one);
-        Fit(capacityText.rectTransform, CardWidth - 230, 0, 140, HeaderHeight); capacityText.alignment = TextAlignmentOptions.Right;
-        capacityText.color = GameplayHUDStyle.HudInkSoft;
-        var esc = Place("Esc", header, CardWidth - 78, 18, 56, 30);
-        var escFill = GameplayHUDStyle.Surface(GameplayHUDStyle.Rect("Fill", esc, Vector2.zero, Vector2.one), new Color(.37f, .15f, .22f, .10f), 8f);
-        escFill.raycastTarget = true;
-        var escButton = esc.gameObject.AddComponent<Button>(); escButton.targetGraphic = escFill; escButton.onClick.AddListener(() => SetOpen(false));
-        var escText = GameplayHUDStyle.HudText("Label", esc, "Esc", 16, Vector2.zero, Vector2.one); escText.alignment = TextAlignmentOptions.Center;
-    }
-
-    void BuildTabs()
-    {
-        string[] labels = { "Semua", "Alat", "Tanaman", "Ikan", "Material" };
-        float width = (CardWidth - Pad * 2f) / labels.Length;
-        for (int i = 0; i < labels.Length; i++)
+        var line = ConnectStyle.Px("Arc", sheet, HubX - Ring, HubY - Ring, Ring * 2, Ring * 2); line.gameObject.AddComponent<CanvasRenderer>();
+        var arc = line.gameObject.AddComponent<MenuArc>(); arc.color = new Color(1f, .96f, .9f, .62f); arc.raycastTarget = false; arc.free = 8.8f; arc.stops = new float[Kinds.Length];
+        var hub = ConnectStyle.Px("Hub", sheet, HubX - HubSize * .5f, HubY - HubSize * .5f, HubSize, HubSize);
+        ConnectStyle.Fill(hub, new Color(.06f, .048f, .045f, .5f), HubSize * .5f);
+        tipIcon = MenuStage.Picture(hub, (HubSize - 180) * .5f, 32, 180);
+        tipName = MenuStage.Words(hub, "", 34, 45, 214, HubSize - 90, 46, Color.white, TextAlignmentOptions.Center);
+        tipBody = MenuStage.Words(hub, "", 19, 62, 262, HubSize - 124, 60, new Color(1f, .95f, .88f, .8f), TextAlignmentOptions.Top, true);
+        tipStars = ConnectStyle.Px("Stars", hub, 0, 330, 0, 20);
+        tipPrice = MenuStage.Price(hub, 60, 352, HubSize - 120, 36, 25, GameLook.Gold, TextAnchor.MiddleCenter);
+        tipCount = MenuStage.Words(hub, "", 20, 100, 386, HubSize - 200, 28, GameLook.Faint, TextAlignmentOptions.Center);
+        for (int i = 0; i < Kinds.Length; i++)
         {
-            int category = i;
-            var tab = Place("Filter_" + labels[i], card, Pad + i * width, HeaderHeight + 4f, width, TabsHeight - 8f);
-            var hit = tab.gameObject.AddComponent<Image>(); hit.color = Color.clear;
-            var button = tab.gameObject.AddComponent<Button>(); button.targetGraphic = hit; button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() => { filter = category; EndSlotDrag(); Refresh(); gridContent.anchoredPosition = Vector2.zero; });
-            tab.gameObject.AddComponent<MainMenuButtonAudio>();
-            var label = GameplayHUDStyle.Text("Label", tab, labels[i], 18, Vector2.zero, Vector2.one);
-            label.alignment = TextAlignmentOptions.Center; label.color = Cream;
-            filterLabels.Add(label);
-            var line = GameplayHUDStyle.Rect("ActiveUnderline", tab, new Vector2(.22f, 0f), new Vector2(.78f, 0f));
-            line.offsetMin = new Vector2(0, 0); line.offsetMax = new Vector2(0, 3f);
-            GameplayHUDStyle.Surface(line, Cream, 1.5f);
-            filterLines.Add(line);
+            int category = i; float turn = (-64f + i * 32f) * Mathf.Deg2Rad;
+            arc.stops[i] = turn * Mathf.Rad2Deg;
+            filters.Add(MenuStage.MakeRound(sheet, "Filter_" + Kinds[i].name, Kinds[i].file, Kinds[i].icon, HubX + Mathf.Cos(turn) * Ring, HubY + Mathf.Sin(turn) * Ring, 78,
+                () => { filter = category; EndSlotDrag(); Refresh(); gridContent.anchoredPosition = Vector2.zero; }));
         }
-        var divider = Place("TabsDivider", card, Pad, HeaderHeight + TabsHeight - 2f, CardWidth - Pad * 2f, 1f);
-        divider.gameObject.AddComponent<Image>().color = new Color(.96f, .92f, .82f, .14f);
     }
 
-    void BuildGrid()
+    void BuildGrid(RectTransform sheet)
     {
-        var viewport = Place("GridViewport", card, Pad, HeaderHeight + TabsHeight + 10f, GridWidth, GridHeight);
-        viewport.gameObject.AddComponent<Image>().color = Color.clear;
-        viewport.gameObject.AddComponent<RectMask2D>();
-        var scroll = viewport.gameObject.AddComponent<ScrollRect>(); scroll.horizontal = false; scroll.vertical = true;
-        scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 24f;
-        gridContent = GameplayHUDStyle.Rect("GridContent", viewport, new Vector2(0, 1), Vector2.one);
-        gridContent.pivot = new Vector2(.5f, 1); scroll.content = gridContent; scroll.viewport = viewport;
-        var grid = gridContent.gameObject.AddComponent<GridLayoutGroup>(); grid.cellSize = new Vector2(Cell, Cell); grid.spacing = new Vector2(Gap, Gap);
-        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = Columns;
-        var fitter = gridContent.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        gridContent = MenuStage.Field("GridViewport", sheet, GridX, GridY, Columns, VisibleRows, Cell, Gap, out var scroll);
         // Only the bag itself; the hotbar slots stay on the HUD hotbar (still visible and draggable while the bag is open).
         for (int i = inventory.HotbarSlotCount; i < inventory.Capacity; i++)
         {
             int index = i;
-            var slot = GameplayHUDStyle.Rect("Slot_" + i, gridContent, Vector2.zero, Vector2.one);
-            var hit = slot.gameObject.AddComponent<Image>(); hit.color = Color.clear;
-            var button = slot.gameObject.AddComponent<Button>(); button.targetGraphic = hit; button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() => OnSlotClicked(index));
-            slot.gameObject.AddComponent<InventorySlotDragHandler>().Initialize(this, index);
-            slot.gameObject.AddComponent<InventorySlotHover>().Initialize(this, index);
-            var ring = GameplayHUDStyle.Rect("SelectionRing", slot, Vector2.zero, Vector2.one);
-            GameplayHUDStyle.Surface(ring, Cream, 11f);
-            var fillRect = GameplayHUDStyle.Rect("Fill", slot, Vector2.zero, Vector2.one);
-            var fill = GameplayHUDStyle.Surface(fillRect, SlotColor, 10f);
-            var icon = Artwork(slot, "ItemImageSlot", null, new Vector2(.14f, .14f), new Vector2(.86f, .86f));
-            var name = GameplayHUDStyle.Text("MissingImageName", slot, "", 12, new Vector2(.06f, .12f), new Vector2(.94f, .88f));
-            name.alignment = TextAlignmentOptions.Center; name.textWrappingMode = TextWrappingModes.Normal; name.color = Cream;
-            var count = GameplayHUDStyle.Text("Count", slot, "", 17, new Vector2(.30f, .03f), new Vector2(.93f, .34f));
-            count.alignment = TextAlignmentOptions.BottomRight; count.fontStyle = FontStyles.Bold; count.color = Color.white;
-            var key = GameplayHUDStyle.Text("HotbarKey", slot, "", 11, new Vector2(.08f, .70f), new Vector2(.40f, .96f));
-            key.alignment = TextAlignmentOptions.TopLeft; key.color = CreamSoft;
-            slotViews.Add(new SlotView { Index = index, Root = slot.gameObject, Selection = ring.gameObject, Fill = fill, Icon = icon, Name = name, Count = count, Key = key });
+            var tile = MenuStage.MakeTile("Slot_" + i, gridContent, 0, 0, Cell, () => OnSlotClicked(index));
+            tile.rect.gameObject.AddComponent<InventorySlotDragHandler>().Initialize(this, index);
+            tile.rect.gameObject.AddComponent<InventorySlotHover>().Initialize(this, index);
+            slotViews.Add(new SlotView { Index = index, Root = tile.rect.gameObject, Tile = tile });
         }
-        emptyText = GameplayHUDStyle.Text("NoResults", viewport, "Tidak ada item dalam kategori ini.", 18, Vector2.zero, Vector2.one);
-        emptyText.alignment = TextAlignmentOptions.Center; emptyText.color = CreamSoft;
-    }
-
-    void BuildFooter()
-    {
-        float top = CardHeight - FooterHeight;
-        var divider = Place("FooterDivider", card, Pad, top, CardWidth - Pad * 2f, 1f);
-        divider.gameObject.AddComponent<Image>().color = new Color(.96f, .92f, .82f, .14f);
-        float x = Pad;
-        x = FooterAction("Sort", "R", "Urutkan", x, top, SortByType);
-        FooterAction("Split", "Shift", "Bagi", x + 18f, top, SplitSelected);
-        var separator = Place("DiscardSeparator", card, CardWidth - 150f, top + 16f, 1f, FooterHeight - 30f);
-        separator.gameObject.AddComponent<Image>().color = new Color(.96f, .92f, .82f, .18f);
-        var discard = Place("Discard", card, CardWidth - 138f, top + 10f, 118f, FooterHeight - 18f);
-        var hit = discard.gameObject.AddComponent<Image>(); hit.color = Color.clear;
-        var button = discard.gameObject.AddComponent<Button>(); button.targetGraphic = hit; button.onClick.AddListener(RequestDiscard);
-        GameplayHUDStyle.ButtonStates(button); discard.gameObject.AddComponent<MainMenuButtonAudio>();
-        var trash = Place("TrashIcon", discard, 14, 7, 24, 24);
-        if (GameplayHUDStyle.CozyIcon("Trash") != null) GameplayHUDStyle.CozyImage("Trash", trash, Vector2.zero, Vector2.one);
-        else GameplayHUDStyle.Icon(trash, MainMenuIcon.Kind.Trash, Cream, Vector2.zero, Vector2.one);
-        var label = GameplayHUDStyle.Text("Label", discard, "Buang", 17, Vector2.zero, Vector2.one);
-        Fit(label.rectTransform, 46, 0, 70, FooterHeight - 18f); label.alignment = TextAlignmentOptions.Left; label.color = Cream;
-    }
-
-    float FooterAction(string name, string key, string text, float x, float top, UnityEngine.Events.UnityAction action)
-    {
-        float chipWidth = 14f + key.Length * 9f;
-        float width = chipWidth + 12f + text.Length * 9.5f;
-        var root = Place(name, card, x, top + 12f, width, FooterHeight - 22f);
-        var hit = root.gameObject.AddComponent<Image>(); hit.color = Color.clear;
-        var button = root.gameObject.AddComponent<Button>(); button.targetGraphic = hit; button.onClick.AddListener(action);
-        GameplayHUDStyle.ButtonStates(button); root.gameObject.AddComponent<MainMenuButtonAudio>();
-        var chip = Place("Key", root, 0, 3, chipWidth, FooterHeight - 28f);
-        var chipFill = GameplayHUDStyle.Surface(GameplayHUDStyle.Rect("Fill", chip, Vector2.zero, Vector2.one), new Color(.96f, .92f, .82f, .10f), 6f);
-        chipFill.borderColor = new Color(.96f, .92f, .82f, .45f); chipFill.borderWidth = 1.2f;
-        var keyText = GameplayHUDStyle.Text("Label", chip, key, 13, Vector2.zero, Vector2.one); keyText.alignment = TextAlignmentOptions.Center; keyText.color = Cream;
-        var label = GameplayHUDStyle.Text("Label", root, text, 16, Vector2.zero, Vector2.one);
-        Fit(label.rectTransform, chipWidth + 8f, 0, width - chipWidth - 8f, FooterHeight - 22f); label.alignment = TextAlignmentOptions.Left; label.color = Cream;
-        return x + width;
-    }
-
-    void BuildTooltip()
-    {
-        tooltip = GameplayHUDStyle.Rect("ItemTooltip", panel.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
-        tooltip.pivot = new Vector2(0f, .5f); tooltip.sizeDelta = new Vector2(290f, 132f);
-        var notch = GameplayHUDStyle.Rect("Notch", tooltip, new Vector2(0f, .5f), new Vector2(0f, .5f));
-        notch.sizeDelta = new Vector2(18f, 18f); notch.anchoredPosition = new Vector2(1f, 0f); notch.localRotation = Quaternion.Euler(0, 0, 45f);
-        GameplayHUDStyle.Surface(notch, Cream, 2f);
-        GameplayHUDStyle.HudCard(tooltip, 14f, Cream);
-        tipIcon = Artwork(tooltip, "Icon", null, Vector2.zero, Vector2.zero);
-        Fit(tipIcon.rectTransform, 16, 16, 50, 50);
-        var divider = Place("Divider", tooltip, 78, 16, 1.5f, 50);
-        divider.gameObject.AddComponent<Image>().color = new Color(.37f, .15f, .22f, .22f);
-        tipName = GameplayHUDStyle.HudText("Name", tooltip, "", 21, Vector2.zero, Vector2.zero, true);
-        Fit(tipName.rectTransform, 92, 12, 186, 30); tipName.alignment = TextAlignmentOptions.Left; tipName.textWrappingMode = TextWrappingModes.NoWrap;
-        tipName.overflowMode = TextOverflowModes.Ellipsis;
-        tipCount = GameplayHUDStyle.HudText("Count", tooltip, "", 16, Vector2.zero, Vector2.zero);
-        Fit(tipCount.rectTransform, 92, 40, 186, 24); tipCount.alignment = TextAlignmentOptions.Left; tipCount.color = GameplayHUDStyle.HudInkSoft;
-        tipBody = GameplayHUDStyle.HudText("Description", tooltip, "", 14.5f, Vector2.zero, Vector2.zero);
-        Fit(tipBody.rectTransform, 16, 74, 258, 36); tipBody.alignment = TextAlignmentOptions.TopLeft; tipBody.textWrappingMode = TextWrappingModes.Normal;
-        tipBody.overflowMode = TextOverflowModes.Ellipsis;
-        tipMeta = GameplayHUDStyle.HudText("Meta", tooltip, "", 13, Vector2.zero, Vector2.zero);
-        Fit(tipMeta.rectTransform, 16, 108, 258, 18); tipMeta.alignment = TextAlignmentOptions.Left; tipMeta.color = GameplayHUDStyle.HudInkSoft;
-        foreach (var graphic in tooltip.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
-        tooltip.gameObject.SetActive(false);
+        emptyText = MenuStage.Words(scroll.viewport, "Belum ada barang jenis ini.", 24, 0, 0, scroll.viewport.sizeDelta.x, 120, GameLook.Faint, TextAlignmentOptions.Center);
     }
 
     SlotView ViewFor(int index) { foreach (var v in slotViews) if (v.Index == index) return v; return null; }
 
-    int TooltipIndex => hoveredIndex >= 0 ? hoveredIndex : selectedIndex;
+    int TooltipIndex => hoveredIndex >= 0 && inventory.GetSlot(hoveredIndex)?.item != null ? hoveredIndex : selectedIndex;
 
+    /// <summary>The thing under the pointer, else the chosen one, in the round plate.</summary>
     void RefreshTooltip()
     {
-        if (tooltip == null) return;
-        int index = TooltipIndex;
-        var s = inventory.GetSlot(index);
-        bool valid = s?.item != null && s.count > 0 && ViewFor(index) is { } view && view.Root.activeSelf && dragGhost == null;
-        tooltip.gameObject.SetActive(valid);
-        if (!valid) return;
-        int toolLevel = ToolProgression.ItemLevel(s.item, status);
-        tipIcon.sprite = s.item.icon; tipIcon.enabled = tipIcon.sprite != null;
-        tipName.text = s.item.itemName + (toolLevel > 0 && !s.item.IsSprinkler ? $" Lv.{toolLevel}" : "");
-        tipCount.text = "×" + s.count;
-        string text = s.item.inventoryDescription;
-        if (s.item.IsSprinkler) text = ToolProgression.DescribeSprinkler(toolLevel);
-        else if (toolLevel > 0) text = ToolProgression.Describe(s.item.equippedTool, toolLevel);
-        if (s.item.category == ItemCategory.Fish) text = $"Ukuran {s.fishSizeCm:0.#} cm. " + text;
-        tipBody.text = text;
-        string meta = s.qualityStars > 0 ? $"Kualitas {s.qualityStars}/5" : "";
-        if (s.item.CanSellAtMarket)
-            meta += (meta.Length > 0 ? "   •   " : "") + $"Jual {Format(s.item.GetMarketSellPrice(s.qualityStars, s.fishSizeCm))} G";
-        tipMeta.text = meta;
-        tooltip.sizeDelta = new Vector2(290f, meta.Length > 0 ? 132f : 112f);
-        PlaceTooltip();
-    }
-
-    void PlaceTooltip()
-    {
-        if (tooltip == null || !tooltip.gameObject.activeSelf) return;
-        int index = TooltipIndex;
-        var target = ViewFor(index);
-        if (target == null) return;
-        var corners = new Vector3[4];
-        ((RectTransform)target.Root.transform).GetWorldCorners(corners);
-        float scale = canvas != null ? canvas.scaleFactor : 1f;
-        // Beside the bag (outside the card), level with the slot, like a speech bubble.
-        var cardCorners = new Vector3[4]; card.GetWorldCorners(cardCorners);
-        Vector3 anchor = new(cardCorners[2].x + 18f * scale, (corners[0].y + corners[1].y) * .5f, 0f);
-        // Keep it on screen vertically.
-        float half = tooltip.sizeDelta.y * .5f * scale;
-        anchor.y = Mathf.Clamp(anchor.y, half + 8f, Screen.height - half - 8f);
-        tooltip.position = anchor;
+        if (tipName == null) return;
+        var s = inventory.GetSlot(TooltipIndex);
+        bool valid = s?.item != null && s.count > 0;
+        MenuStage.Show(tipIcon, valid ? MenuStage.Art(s.item) : null);
+        string title = "Tas kosong", text = "";
+        if (valid) MenuStage.Describe(s, status, out title, out text); else if (inventory.UsedSlots > 0) title = "Pilih barang";
+        tipName.text = title; tipBody.text = text; tipCount.text = valid && s.count > 1 ? "×" + s.count : "";
+        int stars = valid ? s.qualityStars : 0; MenuStage.Stars(tipStars, stars, 20, GameLook.Gold);
+        tipStars.anchoredPosition = new Vector2((HubSize - 5 * 21f) * .5f, tipStars.anchoredPosition.y);
+        bool sells = valid && s.item.CanSellAtMarket; tipPrice.transform.parent.gameObject.SetActive(sells);
+        if (sells) tipPrice.text = Format(s.item.GetMarketSellPrice(s.qualityStars, s.fishSizeCm)) + " G";
     }
 
     public void SetHoveredSlot(int index, bool hovered)
     {
+        int before = hoveredIndex;
         if (hovered) hoveredIndex = index;
         else if (hoveredIndex == index) hoveredIndex = -1;
+        if (before == hoveredIndex) return;
+        PaintSlot(ViewFor(before)); PaintSlot(ViewFor(hoveredIndex));
         RefreshTooltip();
+    }
+
+    void PaintSlot(SlotView v)
+    {
+        if (v == null) return;
+        var s = inventory.GetSlot(v.Index); bool valid = s?.item != null && s.count > 0;
+        v.Tile.Paint(valid ? s.item.icon : null, valid && s.count > 1 ? s.count.ToString() : "", valid ? s.item.itemName : "", v.Index == selectedIndex, v.Index == draggedSlotIndex, v.Index == hoveredIndex); v.Tile.Rate(valid ? s.qualityStars : 0);
     }
 
     void Refresh()
@@ -364,29 +228,20 @@ public sealed class InventoryUI : MonoBehaviour
         if (panel == null || slotViews.Count != inventory.MainCapacity) RebuildUI();
         int bagUsed = 0;
         for (int i = inventory.HotbarSlotCount; i < inventory.Capacity; i++) { var b = inventory.GetSlot(i); if (b?.item != null && b.count > 0) bagUsed++; }
-        capacityText.text = $"{bagUsed} / {inventory.MainCapacity}";
+        capacityText.text = $"{bagUsed} / {inventory.MainCapacity}" + (filter == 0 ? "" : $"   <color=#E9A15A>{Kinds[filter].name}</color>");
         int visible = 0;
-        for (int i = 0; i < slotViews.Count; i++)
+        foreach (var v in slotViews)
         {
-            var v = slotViews[i]; var s = inventory.GetSlot(v.Index); bool valid = s?.item != null && s.count > 0;
-            bool show = filter == 0 || (valid && Matches(s.item)); v.Root.SetActive(show); if (show) visible++;
-            v.Icon.sprite = valid ? s.item.icon : null; v.Icon.enabled = v.Icon.sprite != null;
-            v.Name.text = valid && s.item.icon == null ? s.item.itemName : "";
-            v.Count.text = valid && s.count > 1 ? s.count.ToString() : "";
-            v.Key.text = "";
-            bool selected = v.Index == selectedIndex;
-            v.Selection.SetActive(selected);
-            var fillRect = v.Fill.rectTransform;
-            fillRect.offsetMin = selected ? new Vector2(3f, 3f) : Vector2.zero; fillRect.offsetMax = selected ? new Vector2(-3f, -3f) : Vector2.zero;
-            v.Fill.color = valid ? SlotColor : SlotEmpty;
+            var s = inventory.GetSlot(v.Index); bool valid = s?.item != null && s.count > 0;
+            bool show = filter == 0 || (valid && Matches(s.item)); if (v.Root.activeSelf != show) v.Root.SetActive(show);
+            if (!show) continue;
+            var spot = MenuStage.Spot(visible++, Columns, Cell, Gap);
+            v.Tile.rect.anchoredPosition = new Vector2(spot.x + Cell * .5f, -spot.y - Cell * .5f);
+            PaintSlot(v);
         }
+        MenuStage.Tall(gridContent, visible, Columns, Cell, Gap);
         emptyText.gameObject.SetActive(visible == 0);
-        for (int i = 0; i < filterLabels.Count; i++)
-        {
-            filterLabels[i].fontStyle = i == filter ? FontStyles.Bold : FontStyles.Normal;
-            filterLabels[i].color = i == filter ? Cream : CreamSoft;
-            filterLines[i].gameObject.SetActive(i == filter);
-        }
+        for (int i = 0; i < filters.Count; i++) filters[i].Paint(i == filter);
         RefreshTooltip();
     }
     bool Matches(ItemSO item) => filter switch
@@ -400,7 +255,7 @@ public sealed class InventoryUI : MonoBehaviour
     void RebuildUI()
     {
         EndSlotDrag(); CancelDiscard(); if (canvasObject != null) { canvasObject.SetActive(false); Destroy(canvasObject); }
-        panel = null; canvasObject = null; tooltip = null; slotViews.Clear(); filterLabels.Clear(); filterLines.Clear(); hoveredIndex = -1; BuildUI();
+        panel = null; canvasObject = null; slotViews.Clear(); filters.Clear(); hoveredIndex = -1; BuildUI();
     }
     void OnSlotClicked(int index)
     {
@@ -430,7 +285,7 @@ public sealed class InventoryUI : MonoBehaviour
             if (inventory.TrySetSlot(i, s.item, amount, s.qualityStars, s.fishSizeCm, s.fishWeightKg)) inventory.RemoveFromSlot(selectedIndex, amount);
             Refresh(); return;
         }
-        SaveLoadFeedback.Instance?.ShowMessage("Perlu slot kosong untuk membagi stack.");
+        SaveLoadFeedback.Instance?.ShowMessage("Perlu kotak kosong untuk membagi barang.");
     }
     void RequestDiscard()
     {
@@ -441,26 +296,16 @@ public sealed class InventoryUI : MonoBehaviour
         int index = selectedIndex; var snapshot = s; int amount = s.count; EndSlotDrag();
         var blocker = GameplayHUDStyle.Rect("DiscardConfirmation", panel.transform, Vector2.zero, Vector2.one); dialog = blocker.gameObject;
         var dim = blocker.gameObject.AddComponent<Image>(); dim.color = new Color(0, 0, 0, .45f);
-        var box = GameplayHUDStyle.Rect("Dialog", blocker, new Vector2(.5f, .5f), new Vector2(.5f, .5f)); box.sizeDelta = new Vector2(440f, 210f);
-        GameplayHUDStyle.HudCard(box, 18f, Cream);
-        var message = GameplayHUDStyle.HudText("Message", box, $"Buang {s.item.itemName} ×{amount}?\n<size=17>Item akan dihapus dari tas.</size>", 23, new Vector2(.07f, .40f), new Vector2(.93f, .90f));
-        message.alignment = TextAlignmentOptions.Center; message.textWrappingMode = TextWrappingModes.Normal;
-        DialogButton(box, "Cancel", "Batal", new Vector2(.07f, .10f), new Vector2(.46f, .32f), PanelColor).onClick.AddListener(CancelDiscard);
-        DialogButton(box, "Confirm", "Buang", new Vector2(.54f, .10f), new Vector2(.93f, .32f), new Color(.62f, .25f, .22f, 1f)).onClick.AddListener(() =>
+        var box = MenuStage.Card(MenuStage.Sheet("Dialog", blocker, 560, 290), 0, 0, 560, 290);
+        MenuStage.Words(box, $"Buang {s.item.itemName} ×{amount}?", 30, 30, 50, 500, 50, GameLook.Brown, TextAlignmentOptions.Center);
+        MenuStage.Words(box, "Barang akan hilang dari tas.", 21, 30, 106, 500, 34, GameLook.BrownSoft, TextAlignmentOptions.Center);
+        MenuStage.Press(box, "Batal", null, 36, 186, 234, 64, false, CancelDiscard);
+        MenuStage.Press(box, "Buang", null, 290, 186, 234, 64, true, () =>
         {
             if (GameplayPauseMenu.BlocksGameplayInput) return;
             if (inventory.GetSlot(index) == snapshot && snapshot.count == amount) inventory.RemoveFromSlot(index, amount);
             CancelDiscard(); Refresh();
         });
-    }
-    static Button DialogButton(Transform parent, string name, string text, Vector2 min, Vector2 max, Color color)
-    {
-        var r = GameplayHUDStyle.Rect(name, parent, min, max);
-        var fill = GameplayHUDStyle.Surface(r, color, 10f); fill.raycastTarget = true;
-        var b = r.gameObject.AddComponent<Button>(); b.targetGraphic = fill; GameplayHUDStyle.ButtonStates(b);
-        r.gameObject.AddComponent<MainMenuButtonAudio>();
-        var label = GameplayHUDStyle.Text("Label", r, text, 18, Vector2.zero, Vector2.one); label.alignment = TextAlignmentOptions.Center; label.color = Cream;
-        return b;
     }
     void CancelDiscard() { if (dialog != null) { dialog.SetActive(false); Destroy(dialog); } dialog = null; }
     public void BeginSlotDrag(int index, PointerEventData eventData)
@@ -483,26 +328,10 @@ public sealed class InventoryUI : MonoBehaviour
     }
     public void EndSlotDrag()
     {
-        draggedSlotIndex = -1; if (dragGhost != null) Destroy(dragGhost); dragGhost = null;
-        if (panel != null) RefreshTooltip();
+        int was = draggedSlotIndex; draggedSlotIndex = -1; if (dragGhost != null) Destroy(dragGhost); dragGhost = null;
+        if (panel != null) { PaintSlot(ViewFor(was)); RefreshTooltip(); }
     }
 
-    // Top-left based placement inside a parent (x right, y down), in reference pixels.
-    static RectTransform Place(string name, Transform parent, float x, float y, float width, float height)
-    {
-        var r = GameplayHUDStyle.Rect(name, parent, new Vector2(0, 1), new Vector2(0, 1));
-        Fit(r, x, y, width, height); return r;
-    }
-    static void Fit(RectTransform r, float x, float y, float width, float height)
-    {
-        r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(0, 1);
-        r.sizeDelta = new Vector2(width, height); r.anchoredPosition = new Vector2(x, -y);
-    }
-    static Image Artwork(Transform parent, string name, Sprite sprite, Vector2 min, Vector2 max)
-    {
-        var r = GameplayHUDStyle.Rect(name, parent, min, max); var img = r.gameObject.AddComponent<Image>();
-        img.sprite = sprite; img.enabled = sprite != null; img.preserveAspect = true; img.raycastTarget = false; return img;
-    }
     static string Format(long value) => value.ToString("N0", Indonesian);
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetInputFrame() => closedFrame = -1;
@@ -510,7 +339,7 @@ public sealed class InventoryUI : MonoBehaviour
     static void EnsureInventoryUIExists()
     { if (FindFirstObjectByType<InventoryUI>() == null) { var inv = FindFirstObjectByType<Inventory>(); if (inv != null) inv.gameObject.AddComponent<InventoryUI>(); } }
     sealed class SlotView
-    { public int Index; public GameObject Root, Selection; public MainMenuRoundedImage Fill; public Image Icon; public TMP_Text Name, Count, Key; }
+    { public int Index; public GameObject Root; public MenuStage.Tile Tile; }
 }
 
 /// <summary>Reports pointer hover on a bag slot so the tooltip follows the cursor.</summary>

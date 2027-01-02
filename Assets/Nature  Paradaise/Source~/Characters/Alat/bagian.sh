@@ -1,0 +1,2 @@
+# bagian.sh who "names" : four Blenders, each takes every fourth name
+cd C:/Users/USER/AppData/Local/Temp/claude/s/420092395159/scratchpad/karakter; w=$1; set -- $2; for k in 0 1 2 3; do L=""; i=0; for n in "$@"; do [ $((i%4)) = $k ] && L="$L $n"; i=$((i+1)); done; [ -n "$L" ] && "/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P bagian.py -- "$(pwd -W)" $w $L 2>&1 | grep -E "^BG|Error|File \"C:.Users" & done; wait

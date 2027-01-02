@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Timun Mutasi
   icon: {fileID: 21300000, guid: d8012196064343f7b6eb456bf80e4786, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: d8012196064343f7b6eb456bf80e4786, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Timun Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 280c45bb770f4d66876190a700f17947, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 3d3b2aafe8cf432d8a3392ec719c90ff, type: 3}
+  worldPrefab: {fileID: 3796027819332125719, guid: 67dda2d8e0e504748a26b8d3a6def635, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 280c45bb770f4d66876190a700f17947, type: 2}
+  baitKind: 0

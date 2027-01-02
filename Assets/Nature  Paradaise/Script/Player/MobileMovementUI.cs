@@ -59,8 +59,8 @@ public static class MobileMovementUI
             Button place = CreateButton("PlaceItemButton", canvasObject.transform, "PLACE", new Vector2(-110f, -210f));
             place.onClick.AddListener(() => heldItem.RequestPlace(false));
 
-            Button drop = CreateButton("DropItemButton", canvasObject.transform, "DROP", new Vector2(-280f, -210f));
-            drop.onClick.AddListener(() => heldItem.RequestDrop(false));
+            Button drop = CreateButton("DropItemButton", canvasObject.transform, "SIMPAN", new Vector2(-280f, -210f));
+            drop.onClick.AddListener(() => heldItem.RequestStore());
         }
     }
 
@@ -95,7 +95,7 @@ public static class MobileMovementUI
         textRect.offsetMin = textRect.offsetMax = Vector2.zero;
         TextMeshProUGUI text = textObject.GetComponent<TextMeshProUGUI>();
         text.text = label;
-        text.font = TMP_Settings.defaultFontAsset;
+        text.font = GameLook.Font;
         text.fontSize = 22f;
         text.fontStyle = FontStyles.Bold;
         text.alignment = TextAlignmentOptions.Center;

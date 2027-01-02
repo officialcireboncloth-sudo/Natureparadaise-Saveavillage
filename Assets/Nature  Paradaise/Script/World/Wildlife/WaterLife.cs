@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 /// and reeds along river and lake banks. Placement is decided by a fixed hash per 6 m cell, so the same bank always
 /// has the same reeds when the player comes back.
 /// </summary>
-public sealed class WaterLife : MonoBehaviour
+public sealed partial class WaterLife : MonoBehaviour
 {
     const float Cell = 6f, ShowRadius = 34f, HideRadius = 42f;
     const int CellsPerFrame = 20;
@@ -25,6 +25,8 @@ public sealed class WaterLife : MonoBehaviour
         public float heading, nextDecision, moveUntil, moveSpeed, sideways, hopStart = -1f, hopLength, hiddenUntil, sinkStart = -1f, seed;
         public Vector3 hopFrom, hopTo;
         public bool swimming;
+        public int cellX, cellZ;
+        public float toHeading, pace;
     }
 
     sealed class Decor
@@ -51,7 +53,8 @@ public sealed class WaterLife : MonoBehaviour
     Mesh crabMesh, frogMesh;
     Mesh[] padMeshes, reedMeshes;
     Material[] crabMaterials, frogMaterials, padMaterials, reedMaterials;
-    Transform player;
+    Transform player, near;
+    int crowd = 1, cellX, cellZ;
     Vector3 lastScanCentre = new(float.MaxValue, 0f, 0f);
     float nextScan;
 
@@ -71,6 +74,7 @@ public sealed class WaterLife : MonoBehaviour
     void ClearAll()
     {
         foreach (var pair in patches) Release(pair.Value);
+        ForgetOwners();
         patches.Clear();
         toVisit.Clear();
         queued.Clear();
@@ -86,15 +90,18 @@ public sealed class WaterLife : MonoBehaviour
             if (player == null) return;
         }
         bool inside = SceneTransitionManager.Instance != null && SceneTransitionManager.Instance.IsInsideInterior;
-        if (inside) { if (patches.Count > 0) ClearAll(); return; }
+        if (shownWorld != WildShare.World) { shownWorld = WildShare.World; ClearAll(); }
+        var people = WildShare.Gather(player, inside);
+        crowd = people.Count;
+        if (crowd == 0) { if (patches.Count > 0 || owners.Count > 0) ClearAll(); return; }
 
-        Vector3 centre = player.position;
-        if (Time.time >= nextScan && Flat(centre - lastScanCentre) > 4f)
+        Vector3 centre = people[0].position;
+        if (Time.time >= nextScan && (crowd > 1 || Flat(centre - lastScanCentre) > 4f))
         {
             nextScan = Time.time + .5f;
             lastScanCentre = centre;
-            QueueCells(centre);
-            DropFarPatches(centre);
+            foreach (Transform one in people) QueueCells(one.position);
+            DropFarPatches();
         }
         for (int i = 0; i < CellsPerFrame && toVisit.Count > 0; i++)
         {
@@ -103,15 +110,17 @@ public sealed class WaterLife : MonoBehaviour
             queued.Remove(key);
             if (patches.ContainsKey(key)) continue;
             Vector3 cellCentre = new((x + .5f) * Cell, 0f, (z + .5f) * Cell);
-            if (Flat(cellCentre - player.position) > ShowRadius + Cell) continue;
+            if (WildShare.NearestDistance(cellCentre) > ShowRadius + Cell) continue;
             patches[key] = Populate(x, z);
         }
 
         float now = Time.time, dt = Time.deltaTime;
+        if (WildShare.Following) ShowOwners(now, dt);
         foreach (var pair in patches)
         {
             foreach (Creature creature in pair.Value.creatures)
             {
+                near = WildShare.Nearest(creature.position, null);
                 if (creature.kind == Kind.Crab) UpdateCrab(creature, now, dt);
                 else UpdateFrog(creature, now, dt);
             }
@@ -142,13 +151,13 @@ public sealed class WaterLife : MonoBehaviour
         }
     }
 
-    void DropFarPatches(Vector3 centre)
+    void DropFarPatches()
     {
         farKeys.Clear();
         foreach (var pair in patches)
         {
             int x = (int)(pair.Key >> 32), z = (int)(uint)pair.Key;
-            if (Flat(new Vector3((x + .5f) * Cell, 0f, (z + .5f) * Cell) - centre) > HideRadius) farKeys.Add(pair.Key);
+            if (WildShare.NearestDistance(new Vector3((x + .5f) * Cell, 0f, (z + .5f) * Cell)) > HideRadius) farKeys.Add(pair.Key);
         }
         foreach (long key in farKeys)
         {
@@ -160,6 +169,7 @@ public sealed class WaterLife : MonoBehaviour
     Patch Populate(int cx, int cz)
     {
         var patch = new Patch();
+        cellX = cx; cellZ = cz;
         uint h = Hash(cx, cz);
         Vector3 p = new((cx + Unit(h, 0)) * Cell, 0f, (cz + Unit(h, 8)) * Cell);
         float ground = FishingWaterSurface.GroundHeight(p);
@@ -172,9 +182,9 @@ public sealed class WaterLife : MonoBehaviour
             bool flowing = FishingWaterSurface.TrySampleCurrent(p, out Vector3 current, out _);
             bool calm = !flowing || current.magnitude < 1.1f;
             float padChance = type == FishingWaterType.River ? .28f : .5f;
-            if (calm && depth > .15f && depth < 1.8f && Unit(h, 16) < padChance && counts[Kind.Pads] < MaxPads)
+            if (calm && depth > .15f && depth < 1.8f && Unit(h, 16) < padChance && counts[Kind.Pads] < MaxPads * crowd)
                 AddDecor(patch, Kind.Pads, new Vector3(p.x, surface + .012f, p.z), h);
-            if (type == FishingWaterType.River && calm && depth > .2f && depth < 1.4f && Unit(h, 24) < .14f && counts[Kind.Frog] < MaxFrogs)
+            if (type == FishingWaterType.River && calm && depth > .2f && depth < 1.4f && Unit(h, 24) < .14f && counts[Kind.Frog] < MaxFrogs * crowd)
                 AddCreature(patch, Kind.Frog, new Vector3(p.x, surface, p.z), h, swimming: true);
             return patch;
         }
@@ -194,16 +204,16 @@ public sealed class WaterLife : MonoBehaviour
         }
         if (fresh && ground - freshY < .8f)
         {
-            if (Unit(h, 12) < .62f && counts[Kind.Reeds] < MaxReeds)
+            if (Unit(h, 12) < .62f && counts[Kind.Reeds] < MaxReeds * crowd)
             {
                 Vector3 at = p + toWater * Mathf.Lerp(.4f, 1.6f, Unit(h, 20));
                 float g = FishingWaterSurface.GroundHeight(at);
                 if (!float.IsNegativeInfinity(g)) AddDecor(patch, Kind.Reeds, new Vector3(at.x, Mathf.Max(g, freshY - .25f) - .03f, at.z), h);
             }
-            if (Unit(h * 2654435761u, 16) < .16f && counts[Kind.Frog] < MaxFrogs)
+            if (Unit(h * 2654435761u, 16) < .16f && counts[Kind.Frog] < MaxFrogs * crowd)
                 AddCreature(patch, Kind.Frog, new Vector3(p.x, ground, p.z), h ^ 0x9E3779B9u, swimming: false);
         }
-        if (sea && ground - seaY > -.05f && ground - seaY < 1.4f && Unit(h, 2) < .38f && counts[Kind.Crab] < MaxCrabs)
+        if (sea && ground - seaY > -.05f && ground - seaY < 1.4f && Unit(h, 2) < .38f && counts[Kind.Crab] < MaxCrabs * crowd)
             AddCreature(patch, Kind.Crab, new Vector3(p.x, ground, p.z), h, swimming: false);
         return patch;
     }
@@ -221,10 +231,11 @@ public sealed class WaterLife : MonoBehaviour
 
     void AddCreature(Patch patch, Kind kind, Vector3 at, uint h, bool swimming)
     {
+        if (WildShare.Following) return; // the owner's are shown instead
         GameObject go = Take(kind, 0);
         var creature = new Creature
         {
-            kind = kind, root = go.transform, home = at, position = at, swimming = swimming,
+            kind = kind, root = go.transform, home = at, position = at, swimming = swimming, cellX = cellX, cellZ = cellZ,
             heading = Unit(h, 6) * 360f, seed = Unit(h, 10) * 10f,
             nextDecision = Time.time + Random.Range(.5f, 3f)
         };
@@ -252,7 +263,7 @@ public sealed class WaterLife : MonoBehaviour
             crab.position = crab.home;
             crab.root.gameObject.SetActive(true);
         }
-        Vector3 toPlayer = player.position - crab.position;
+        Vector3 toPlayer = near.position - crab.position;
         toPlayer.y = 0f;
         float playerDistance = toPlayer.magnitude;
         if (crab.sinkStart >= 0f)
@@ -318,27 +329,11 @@ public sealed class WaterLife : MonoBehaviour
             frog.position = frog.home;
             frog.root.gameObject.SetActive(true);
         }
-        Vector3 toPlayer = player.position - frog.position;
+        Vector3 toPlayer = near.position - frog.position;
         toPlayer.y = 0f;
         float playerDistance = toPlayer.magnitude;
 
-        if (frog.hopStart >= 0f)
-        {
-            float t = Mathf.Clamp01((now - frog.hopStart) / frog.hopLength);
-            Vector3 at = Vector3.Lerp(frog.hopFrom, frog.hopTo, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .28f);
-            frog.root.SetPositionAndRotation(at, Quaternion.Euler(-25f * Mathf.Sin(t * Mathf.PI), frog.heading, 0f));
-            if (t >= 1f)
-            {
-                frog.hopStart = -1f;
-                frog.position = frog.hopTo;
-                if (frog.swimming)
-                {
-                    WaterRipples.Emit(frog.hopTo, .55f);
-                    FarmActionEffects.Burst(FarmEffect.FishCast, frog.hopTo, sound: playerDistance < 12f);
-                }
-            }
-            return;
-        }
+        if (Hop(frog, now)) return;
 
         if (frog.swimming)
         {
@@ -425,6 +420,26 @@ public sealed class WaterLife : MonoBehaviour
         frog.root.position = frog.position;
         frog.root.rotation = Quaternion.Euler(0f, frog.heading, 0f);
         frog.root.localScale = new Vector3(frog.root.localScale.x, frog.root.localScale.x * breath, frog.root.localScale.x);
+    }
+
+    /// <summary>The leap itself; false when it sits.</summary>
+    bool Hop(Creature frog, float now)
+    {
+        if (frog.hopStart < 0f) return false;
+        float t = Mathf.Clamp01((now - frog.hopStart) / frog.hopLength);
+        Vector3 at = Vector3.Lerp(frog.hopFrom, frog.hopTo, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .28f);
+        frog.root.SetPositionAndRotation(at, Quaternion.Euler(-25f * Mathf.Sin(t * Mathf.PI), frog.heading, 0f));
+        if (t >= 1f)
+        {
+            frog.hopStart = -1f;
+            frog.position = frog.hopTo;
+            if (frog.swimming)
+            {
+                WaterRipples.Emit(frog.hopTo, .55f);
+                FarmActionEffects.Burst(FarmEffect.FishCast, frog.hopTo, sound: player != null && Flat(player.position - frog.hopTo) < 12f);
+            }
+        }
+        return true;
     }
 
     static void BeginHop(Creature frog, Vector3 target, float now)

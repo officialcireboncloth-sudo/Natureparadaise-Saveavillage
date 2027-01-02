@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 public sealed partial class FieldArea
@@ -6,6 +7,8 @@ public sealed partial class FieldArea
     [Header("Whole Field Soil / Scanner")]
     [Tooltip("ID unik untuk scanner: 1 = Field 1, 2 = Field 2. Setelah duplicate, ubah ID ini. 0 mempertahankan soil tile legacy (mis. greenhouse). Jangan ubah ID setelah membuat save.")]
     [SerializeField, Min(0)] int fieldNumber;
+    [Tooltip("Batch tanah: field dengan nomor batch yang sama berbagi satu kesuburan dan satu pupuk. 0 = batch sendiri.")]
+    [SerializeField, Min(0)] int soilBatch;
     [Tooltip("Aturan bersama; kondisi dan penurunan kesuburan bisa di-tuning tanpa mengubah ukuran grid.")]
     [SerializeField] FieldSoilRulesSO fieldSoilRules;
     FieldSoilState fieldSoil;
@@ -22,7 +25,9 @@ public sealed partial class FieldArea
 
     public int FieldNumber => fieldNumber;
     public bool UsesFieldSoil => fieldNumber > 0;
-    public string SoilDisplayName => UsesFieldSoil ? "Field " + fieldNumber : name;
+    public int BatchNumber => soilBatch > 0 ? soilBatch : fieldNumber;
+    public string SoilDisplayName => UsesFieldSoil ? "Batch " + BatchNumber : name;
+    bool SameBatch(FieldArea other) => other != null && other.UsesFieldSoil && other.BatchNumber == BatchNumber;
     public bool IsSoilLocked => UsesFieldSoil && fieldSoil != null && fieldSoil.IsRestoring;
     public event Action<FieldArea> SoilChanged;
     public FieldSoilSnapshot SoilSnapshot
@@ -85,47 +90,61 @@ public sealed partial class FieldArea
         reason = null;
         if (!UsesFieldSoil) reason = "Atur Field Number terlebih dahulu";
         else if (!ValidateSoilIdentities(out reason)) return false;
-        else if (IsSoilLocked) reason = "Field sedang dalam penyuburan";
-        else if (fieldSoil.fertility >= 80) reason = "Kesuburan tanah sudah maksimal";
-        else if (tiles == null) reason = "Field belum siap";
+        else if (IsSoilLocked) reason = "Batch ini sedang dipulihkan";
+        else if (fieldSoil.fertility >= FieldSoilState.MaximumFertility) reason = "Tanahnya masih subur penuh";
+        else if (tiles == null) reason = "Ladang belum siap";
         else
-        {
-            foreach (var tile in tiles)
-                if (tile.HasCrop || tile.state == TileState.Building)
-                { reason = "Kosongkan tanaman dan bangunan sebelum penyuburan"; break; }
-            if (reason == null)
-                for (int z = 0; z < rows && reason == null; z++)
-                    for (int x = 0; x < columns; x++)
-                        if (FarmPlacement.Occupied(this, x, z))
-                        { reason = "Pindahkan pohon atau perlengkapan tanam sebelum penyuburan"; break; }
-        }
+            // Trees, sprinklers and buildings may stay; only what was sown has to be off the soil.
+            foreach (var field in ActiveAreasInternal)
+                if (SameBatch(field) && field.HasCrops) { reason = "Panen dulu tanaman di batch ini"; break; }
         return reason == null;
     }
 
-    /// <summary>Shared scanner transaction: one Terra consumed only after every validation passes.</summary>
+    bool HasCrops
+    {
+        get
+        {
+            if (tiles != null) foreach (int index in activeTileIndices) if (tiles[index].HasCrop) return true;
+            return false;
+        }
+    }
+
+    /// <summary>One bag for the whole batch, large or small; it is taken only after every check has passed.</summary>
     public bool TryBeginSoilRestoration(Inventory inventory, ItemSO restorer, out string reason)
     {
         reason = null;
-        if (soilTransactionInProgress) { reason = "Penyuburan sedang diproses"; return false; }
+        if (soilTransactionInProgress) { reason = "Pemulihan sedang diproses"; return false; }
+        if (!CoopSession.MayFarm(true)) { reason = "Tamu tidak bisa memulihkan tanah"; return false; }
         if (inventory == null || restorer == null || !restorer.IsSoilRestorer)
-        { reason = "Pilih penyubur Terra dari tas"; return false; }
+        { reason = "Pilih pupuk tanah dulu"; return false; }
         if (!CanBeginSoilRestoration(out reason)) return false;
-        if (inventory.GetCount(restorer) < 1) { reason = "Penyubur tidak ada di tas"; return false; }
+        if (inventory.GetCount(restorer) < 1) { reason = "Pupuk ini tidak ada di tas"; return false; }
         soilTransactionInProgress = true;
         try
         {
-            if (!inventory.Remove(restorer, 1)) { reason = "Penyubur tidak ada di tas"; return false; }
+            if (!inventory.Remove(restorer, 1)) { reason = "Pupuk ini tidak ada di tas"; return false; }
             int today = TimeManager.Instance != null ? TimeManager.Instance.day : fieldSoil.lastProcessedDay;
-            if (!fieldSoil.BeginRestoration(restorer.soilRestorationDays, restorer.Id, today))
+            if (!fieldSoil.BeginRestoration(restorer.soilRestorationDays, restorer.Id, today, restorer.soilRestorePercent))
             {
                 inventory.Add(restorer, 1);
-                reason = "Penyuburan belum dapat dimulai";
+                reason = "Pemulihan belum bisa dimulai";
                 return false;
             }
-            SoilChanged?.Invoke(this);
+            ShareSoil();
             return true;
         }
         finally { soilTransactionInProgress = false; }
+    }
+
+    /// <summary>Gives the soil of this field to all others of its batch.</summary>
+    void ShareSoil()
+    {
+        foreach (var field in ActiveAreasInternal.ToArray())
+        {
+            if (!SameBatch(field)) continue;
+            if (field != this) field.fieldSoil = fieldSoil.Copy();
+            field.SoilChanged?.Invoke(field);
+        }
     }
 
     public void AdvanceFieldSoilToDay(int day)
@@ -133,11 +152,18 @@ public sealed partial class FieldArea
         if (!UsesFieldSoil) return;
         InitializeFieldSoil();
         FertilityForCare(day-1,0,0);
-        bool occupied = false;
-        if (tiles != null)
-            foreach (int index in activeTileIndices)
-                if (tiles[index].HasCrop) { occupied = true; break; }
-        if (fieldSoil.AdvanceToDay(day, occupied, fieldSoilRules != null ? fieldSoilRules.lossPerOccupiedDay : 1))
+        if (day <= fieldSoil.lastProcessedDay) return;
+        bool used = HasCrops;
+        foreach (var field in ActiveAreasInternal)
+        {
+            if (field == this || !SameBatch(field) || field.fieldSoil == null) continue;
+            // Another field of the batch has settled this day already.
+            if (field.fieldSoil.lastProcessedDay >= day) { fieldSoil = field.fieldSoil.Copy(); SoilChanged?.Invoke(this); return; }
+            used |= field.HasCrops;
+            if (field.fieldSoil.fertility < fieldSoil.fertility) fieldSoil = field.fieldSoil.Copy();
+        }
+        int percent = fieldSoilRules != null ? fieldSoilRules.lossPerSeasonPercent : 25;
+        if (fieldSoil.AdvanceToDay(day, used, FieldSoilRulesSO.DailyLoss(day - 1, percent)))
             SoilChanged?.Invoke(this);
     }
 
@@ -168,8 +194,8 @@ public sealed partial class FieldArea
     {
         if (!PropertySite.DebugShortcutsEnabled || !UsesFieldSoil || IsSoilLocked) return false;
         InitializeFieldSoil();
-        fieldSoil.fertility = Mathf.Clamp(value, 0, 80);
-        SoilChanged?.Invoke(this);
+        fieldSoil.fertility = Mathf.Clamp(value, 0, 80); fieldSoil.wear = 0;
+        ShareSoil();
         return true;
     }
 }

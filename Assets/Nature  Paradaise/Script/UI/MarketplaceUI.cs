@@ -617,7 +617,7 @@ public sealed class MarketplaceUI : MonoBehaviour
         popupLayer.gameObject.SetActive(true);
         popupQty = 1;
         var shade = ConnectStyle.Stretch("Shade", popupLayer);
-        ConnectStyle.Fill(shade, new Color(.06f, .08f, .05f, .78f), 26).raycastTarget = true;
+        ConnectStyle.Fill(shade, new Color(.078f, .069f, .064f, .78f), 26).raycastTarget = true;
         const float pw = 580, ph = 430;
         var card = ConnectStyle.Px("Detail", popupLayer, (W - pw) * .5f, (H - ph) * .5f + 10, pw, ph);
         var shadow = ConnectStyle.Stretch("Shadow", card);
@@ -961,12 +961,12 @@ public sealed class MarketplaceUI : MonoBehaviour
 
         // Header
         var tile = ConnectStyle.Px("Store Tile", w, 19, 14, 72, 72);
-        ConnectStyle.Box(tile, ConnectStyle.Sage, new Color(.80f, .87f, .71f, 1f), 18);
+        ConnectStyle.Box(tile, ConnectStyle.Sage, new Color(.915f, .806f, .757f, 1f), 18);
         ConnectStyle.Icon(tile, "head_pasar", MainMenuIcon.Kind.Store, ConnectStyle.GreenDeep, 15, 15, 42);
         var title = ConnectStyle.Label("Title", w, "Pasar Online", 40, 108, 8, 520, 52, ConnectStyle.Ink, true);
         title.enableAutoSizing = false;
         ConnectStyle.Icon(w, "daun_kecil", MainMenuIcon.Kind.Leaf, ConnectStyle.Green, 110, 61, 20);
-        ConnectStyle.Label("Subtitle", w, "Nature Connect", 21, 136, 54, 400, 32, new Color(.25f, .27f, .21f, 1f), true);
+        ConnectStyle.Label("Subtitle", w, "Nature Connect", 21, 136, 54, 400, 32, new Color(.283f, .250f, .234f, 1f), true);
         balanceText = ConnectStyle.PricePill(w, W - 300, 24, 220, 54, "", 26, ConnectStyle.Sage);
         var close = ConnectStyle.Button("Close", w, W - 66, 28, 46, 46, null, ConnectStyle.Tone.Ghost, "ic_tutup", MainMenuIcon.Kind.Close, iconSize: 32, radius: 23);
         close.button.onClick.AddListener(Close);
@@ -1040,7 +1040,7 @@ public sealed class MarketplaceUI : MonoBehaviour
 
         // Toast
         toast = ConnectStyle.Px("Toast", w, 0, H - 70, 400, 46);
-        ConnectStyle.Fill(toast, new Color(.20f, .27f, .17f, .94f), 23);
+        ConnectStyle.Fill(toast, new Color(.262f, .231f, .217f, .94f), 23);
         toastText = ConnectStyle.Label("Text", toast, "", 18, 24, 0, 10, 46, Color.white, true);
         var tr = toastText.rectTransform;
         tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one; tr.pivot = new Vector2(.5f, .5f);

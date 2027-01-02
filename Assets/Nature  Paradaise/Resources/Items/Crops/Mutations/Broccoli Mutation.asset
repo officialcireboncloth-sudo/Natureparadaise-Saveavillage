@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Brokoli Mutasi
   icon: {fileID: 21300000, guid: aac2e522686c46ccb4687d6681ad2fd0, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: aac2e522686c46ccb4687d6681ad2fd0, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Brokoli Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 7fa9ac8cbd9b4aceb76aeba029259708, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,8 +43,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: da3ac34c83e34fbc809e26e7fe8217f8, type: 3}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 8390792620567577567, guid: c15d20f48e173554783a25ed489b8579, type: 3}
+  worldScale: {x: 0.40078223, y: 0.40078223, z: 0.40078223}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 1
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 7fa9ac8cbd9b4aceb76aeba029259708, type: 2}
+  baitKind: 0

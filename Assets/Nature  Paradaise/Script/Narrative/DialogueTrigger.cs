@@ -8,7 +8,7 @@ public sealed class DialogueTrigger : MonoBehaviour
     [SerializeField] string speakerTargetId = "npc.new";
     [SerializeField] KeyCode interactKey = KeyCode.E;
     [SerializeField] float promptHeight = 1.7f;
-    [SerializeField] string promptText = "E: Bicara";
+    [SerializeField] string promptText = "E: bicara";
     [SerializeField] DialogueConversationSO defaultConversation;
     [Tooltip("Urutan atas memiliki prioritas lebih tinggi.")]
     [SerializeField] List<ConditionalConversation> conditionalConversations = new();
@@ -20,7 +20,7 @@ public sealed class DialogueTrigger : MonoBehaviour
         {
             MinaCharacter.Ensure(gameObject);
             promptHeight = PlayerDimensions.Height + .2f;
-            promptText = "E: Bicara dengan Mina";
+            promptText = "E: bicara dengan Mina";
         }
         if (playerInventory == null) playerInventory = FindFirstObjectByType<Inventory>();
     }

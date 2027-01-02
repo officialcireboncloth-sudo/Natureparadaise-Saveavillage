@@ -25,10 +25,10 @@ public sealed class MiningHUD : MonoBehaviour
         gold=GameplayHUDStyle.Text("Gold",right,"",23,new Vector2(.15f,.5f),Vector2.one);
         stamina=GameplayHUDStyle.Text("Stamina",right,"",20,new Vector2(.64f,0),new Vector2(1,.4f));
         var bar=GameplayHUDStyle.Rect("StaminaBar",right,new Vector2(0,.12f),new Vector2(.6f,.28f));
-        var bg=GameplayHUDStyle.Surface(bar,new Color(.03f,.05f,.06f,.9f),7);
+        var bg=GameplayHUDStyle.Surface(bar,new Color(.050f, .044f, .041f,.9f),7);
         fill=GameplayHUDStyle.Rect("Fill",bar,Vector2.zero,Vector2.one);
         var fg=GameplayHUDStyle.Surface(fill,new Color(.44f,.89f,.85f,1),7);
-        var theme=Resources.Load<MiningHUDTheme>("UI/MiningHUDTheme");
+        var theme=GameLook.Theme(Resources.Load<MiningHUDTheme>("UI/MiningHUDTheme"));
         Slot(left,"MineIcon",theme!=null?theme.mineIcon:null,new Vector2(0,.48f),new Vector2(.075f,.96f));
         Slot(right,"CoinIcon",theme!=null?theme.coinIcon:null,new Vector2(0,.52f),new Vector2(.12f,.97f));
         if(theme!=null) { ApplyArtwork(bar,theme.staminaBackground,bg); ApplyArtwork(fill,theme.staminaFill,fg); }

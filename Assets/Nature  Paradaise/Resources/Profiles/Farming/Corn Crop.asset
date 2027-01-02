@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bf30472b7f17324b983093b0cdfad72, type: 3}
+  m_Name: Corn Crop
+  m_EditorClassIdentifier: 
+  cropId: crop.corn
+  seedItem: {fileID: 11400000, guid: 3162cdce0dba4675a8cac3e4f0328df5, type: 2}
+  produceItem: {fileID: 11400000, guid: 83b486034a114661a61c2370a2d6691c, type: 2}
+  mutationProduceItem: {fileID: 11400000, guid: 47060e059514403dbf354e3c6070b89b, type: 2}
+  allowedSeasons: -1
+  outOfSeasonBehavior: 0
+  idealMoistureMin: 35
+  idealMoistureMax: 80
+  minimumFertility: 35
+  dailyFertilityUse: 3
+  soilDepletionOnHarvest: 4
+  baseYield: 1
+  windVulnerability: 1
+  dryDaysBeforeWither: 3
+  dryDaysBeforeDeath: 5
+  wateredDaysToRecover: 2
+  healthLossWhenDry: 10
+  daysUntilFirstHarvest: 5
+  regrowsAfterHarvest: 0
+  regrowDays: 3
+  regrowStage: -1
+  mutationChance: 0.1
+  fiveStarDoubleYieldChance: 0.2
+  qualityWeights:
+  - 50
+  - 30
+  - 14
+  - 5
+  - 1
+  minimumBoosterForStars: 0000000001000000020000000300000003000000
+  harvestGraceDays: 0
+  maximumBoosterPercent: 50
+  soilWeight: 0.35
+  moistureWeight: 0.25
+  fertilityWeight: 0.25
+  healthWeight: 0.15
+  faceGameplayCamera: 1
+  modelFrontYaw: 180
+  visualStages:
+  - stageName: Seed
+    startsOnDay: 0
+    modelPrefab: {fileID: 5235795323731293251, guid: 33271b640528e4b4da1cc26bd16936e7, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}
+  - stageName: Sprout
+    startsOnDay: 1
+    modelPrefab: {fileID: 6978891198139501989, guid: 2fafca52e9d3b3f458802d4f23525ada, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}
+  - stageName: Young
+    startsOnDay: 2
+    modelPrefab: {fileID: 7918385041569917347, guid: 66a0ef117b74cc640b59ff265458cf8a, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}
+  - stageName: Flowering
+    startsOnDay: 3
+    modelPrefab: {fileID: 2472809621044910198, guid: 28a176fddd76f0d48869c47feaa434ea, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}
+  - stageName: Harvest Ready
+    startsOnDay: 4
+    modelPrefab: {fileID: 1239621505403511038, guid: 480702bef39562b43af2f0ad97af0330, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}

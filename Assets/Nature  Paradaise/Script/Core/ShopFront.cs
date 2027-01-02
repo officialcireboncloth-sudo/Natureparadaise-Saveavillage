@@ -57,11 +57,12 @@ public sealed class ShopFront:MonoBehaviour
   {
    var button=CommerceUIStyle.Button("LinkedShop",ShopPresentation.ContentRoot(this),linkedShopLabel,.54f,.77f,.14f,.052f);
    button.onClick.AddListener(linkedShop.Open);
+   if(Application.isPlaying)ShopPresentation.PlaceLinked(button);
   }
   for(int i=0;i<tabs.Count;i++){int n=i;tabs[i].onClick.AddListener(()=>SelectTab(n));}
   for(int i=0;i<cards.Count;i++){int n=i;cards[i].onClick.AddListener(()=>SelectProduct((SelectedIndex/cards.Count)*cards.Count+n));}
   buyButton?.onClick.AddListener(()=>Purchase());minusButton?.onClick.AddListener(()=>SetQuantity(Quantity-1));plusButton?.onClick.AddListener(()=>SetQuantity(Quantity+1));
-  previousButton?.onClick.AddListener(()=>Move(-1));nextButton?.onClick.AddListener(()=>Move(1));closeButton?.onClick.AddListener(Close);
+  previousButton?.onClick.AddListener(()=>Page(-1));nextButton?.onClick.AddListener(()=>Page(1));closeButton?.onClick.AddListener(Close);
  }
  void Resolve(){if(player==null)player=FindFirstObjectByType<PlayerController>();inventory=player!=null?player.GetComponent<Inventory>():null;clock=TimeManager.Instance;if(manager!=null)manager.playerInv=inventory;}
  void Update()
@@ -81,7 +82,7 @@ public sealed class ShopFront:MonoBehaviour
    if(Time.unscaledTime>=nextCatalogRefresh){nextCatalogRefresh=Time.unscaledTime+.25f;RefreshCatalog();}else RefreshDetails();return;
   }
   if(IsAnyOpen||UpgradeShopFront.Active!=null||!interactionEnabled)return;Resolve();if(player==null||!PlayerInteractionTarget.ContainsPickup(player.transform,transform,interactionRadius))return;
-  WorldInteractionPrompt.Request(this,transform,"E: "+catalog.displayName,Vector3.Distance(player.transform.position,transform.position),1.5f);
+  WorldInteractionPrompt.Request(this,transform,"E: belanja di "+catalog.displayName,Vector3.Distance(player.transform.position,transform.position),1.5f);
   if(PlayerInteractionTarget.PressPrompt(this, KeyCode.E))Open();
  }
  [ContextMenu("Open Shop For Testing")]
@@ -110,6 +111,7 @@ public sealed class ShopFront:MonoBehaviour
  /// <summary>Largest amount for one purchase: the shop's own cap, or what is left of the admin's daily limit.</summary>
  int MaxFor(ShopFrontProduct p)=>Mathf.Max(1,p.item!=null&&!p.selling?Mathf.Min(p.MaximumAmount,OnlineCatalog.RemainingToday(p.item),p.item.CarryLimit):p.MaximumAmount);
  void Move(int step){if(products.Count==0)return;SelectedIndex=(SelectedIndex+step+products.Count)%products.Count;Quantity=products[SelectedIndex].DefaultAmount;RefreshCatalog();}
+ void Page(int step){if(cards.Count>0)SelectProduct(Mathf.Clamp((SelectedIndex/cards.Count+step)*cards.Count,0,Mathf.Max(0,products.Count-1)));}
  public void SetQuantity(int value){Quantity=Mathf.Clamp(value,1,products.Count>0?MaxFor(products[SelectedIndex]):99);RefreshDetails();}
  public void RefreshCatalog()
  {
@@ -118,27 +120,30 @@ public sealed class ShopFront:MonoBehaviour
   if(tab.sellInventory&&inventory!=null){foreach(var item in inventory.slots.Where(s=>s?.item!=null&&s.count>0&&s.item.CanSellAtMarket).Select(s=>s.item).Distinct())products.Add(new ShopFrontProduct(item,true));}
   else {foreach(var item in tab.items.Where(ToolProgression.IsForSale).Where(OnlineCatalog.IsForSale).Distinct())products.Add(new ShopFrontProduct(item,false,catalog.BuyPrice(item),catalog.Settings(item)));foreach(var offer in tab.animals.Where(a=>a!=null))products.Add(new ShopFrontProduct(offer));}
   SelectedIndex=Mathf.Clamp(SelectedIndex,0,Mathf.Max(0,products.Count-1));if(products.Count>0)Quantity=Mathf.Clamp(Quantity,1,MaxFor(products[SelectedIndex]));title.text=catalog.displayName;
-  Paint(background,tab.background!=null?tab.background:catalog.theme!=null?catalog.theme.background:null,new Color(.09f,.14f,.12f,.98f),false);Paint(shopIcon,catalog.theme?.shopIcon,Color.clear);Paint(merchantPortrait,catalog.theme?.merchantPortrait,Color.clear);Paint(goldIcon,catalog.theme?.goldIcon,Color.clear);
-  var panelColor=catalog.theme!=null?catalog.theme.panelColor:new Color(.20f,.25f,.21f,.72f);
-  Paint(headerSurface,catalog.theme?.headerPanel,panelColor,false);Paint(detailSurface,catalog.theme?.detailPanel,panelColor,false);Paint(transactionSurface,catalog.theme?.transactionPanel,panelColor,false);Paint(buyButton.GetComponent<Image>(),catalog.theme?.buyButton,Accent,false);
-  for(int i=0;i<tabs.Count;i++){tabs[i].gameObject.SetActive(i<catalog.tabs.Count);if(i>=catalog.tabs.Count)continue;tabs[i].GetComponentInChildren<TMP_Text>().text=catalog.tabs[i].title;Paint(tabs[i].GetComponent<Image>(),catalog.theme?.categoryTab,i==SelectedTab?Accent:new Color(.23f,.30f,.26f,.90f),false);}
+  Paint(background,tab.background!=null?tab.background:Theme!=null?Theme.background:null,new Color(.06f,.05f,.05f,.55f),false);Paint(shopIcon,Theme?.shopIcon,Color.clear);Paint(merchantPortrait,Theme?.merchantPortrait,Color.clear);Paint(goldIcon,Theme?.goldIcon,Color.clear);
+  var panelColor=Theme!=null?Theme.panelColor:GameLook.Glass;
+  Paint(headerSurface,Theme?.headerPanel,panelColor,false);Paint(detailSurface,Theme?.detailPanel,panelColor,false);Paint(transactionSurface,Theme?.transactionPanel,panelColor,false);Paint(buyButton.GetComponent<Image>(),Theme?.buyButton,Color.white,false);Paint(minusButton.GetComponent<Image>(),null,Color.white,false);Paint(plusButton.GetComponent<Image>(),null,Color.white,false);Paint(previousButton.GetComponent<Image>(),null,ShopPresentation.Quiet,false);Paint(nextButton.GetComponent<Image>(),null,ShopPresentation.Quiet,false);
+  for(int i=0;i<tabs.Count;i++){tabs[i].gameObject.SetActive(i<catalog.tabs.Count);if(i>=catalog.tabs.Count)continue;tabs[i].GetComponentInChildren<TMP_Text>().text=catalog.tabs[i].title;Paint(tabs[i].GetComponent<Image>(),Theme?.categoryTab,i==SelectedTab?GameLook.Bright:ShopPresentation.Quiet,false);tabs[i].GetComponentInChildren<TMP_Text>().color=i==SelectedTab?GameLook.Brown:GameLook.Cream;}
   int page=cards.Count==0?0:SelectedIndex/cards.Count;
   for(int i=0;i<cards.Count;i++)
   {
    int index=page*cards.Count+i;bool valid=index<products.Count;cards[i].gameObject.SetActive(valid);cards[i].interactable=valid;
-   var marker=cards[i].transform.Find("SelectionMarker");if(marker!=null)marker.gameObject.SetActive(valid&&index==SelectedIndex);
-   Paint(cards[i].GetComponent<Image>(),index==SelectedIndex?catalog.theme?.selectedProductCard:catalog.theme?.productCard,index==SelectedIndex?Accent:new Color(.23f,.30f,.26f,.88f),false);
-   cardLabels[i].text=valid?$"{products[index].Name}\n{products[index].Price:N0} G":"";
-   Paint(cardImages[i],valid?products[index].Icon??catalog.theme?.productPlaceholder??ShopPresentation.Thumbnail(products[index]):null,Color.clear);
+   var marker=cards[i].transform.Find("SelectionMarker");if(marker!=null)marker.gameObject.SetActive(!Application.isPlaying&&valid&&index==SelectedIndex);
+   Paint(cards[i].GetComponent<Image>(),index==SelectedIndex?Theme?.selectedProductCard:Theme?.productCard,index==SelectedIndex?GameLook.Bright:ShopPresentation.Quiet,false);
+   // The name is on the card; only goods without a picture need it here too.
+   var art=valid?products[index].Icon:null;if(art==null)art=Theme?.productPlaceholder;if(art==null&&valid)art=ShopPresentation.Thumbnail(products[index]);
+   cardLabels[i].text=!valid?"":art!=null&&Application.isPlaying?$"{products[index].Price:N0} G":$"{products[index].Name}\n{products[index].Price:N0} G";cardLabels[i].color=index==SelectedIndex?GameLook.Brown:GameLook.Cream;cards[i].transform.localScale=Vector3.one*(index==SelectedIndex?1.06f:1f);
+   Paint(cardImages[i],art,Color.clear);
   }
   RefreshDetails();
  }
- Color Accent=>catalog?.theme!=null?catalog.theme.accentColor:new Color(.34f,.65f,.42f,1);
+ ShopTheme Theme=>catalog!=null?GameLook.Theme(catalog.theme):null;
+ Color Accent=>Theme!=null?Theme.accentColor:GameLook.Action;
  void Paint(Image image,Sprite sprite,Color fallback,bool aspect=true)
  {
   if(image==null)return;
   bool backdrop=image==background;
-  image.sprite=sprite!=null?sprite:!aspect&&!backdrop?ShopPresentation.PanelSprite:null;
+  image.sprite=sprite!=null?sprite:!aspect&&!backdrop?ShopPresentation.RoundSprite:null;
   image.type=!aspect&&!backdrop&&image.sprite!=null&&image.sprite.border!=Vector4.zero?Image.Type.Sliced:Image.Type.Simple;
   image.pixelsPerUnitMultiplier=2f;
   image.color=sprite!=null?Color.white:fallback;
@@ -165,20 +170,20 @@ public sealed class ShopFront:MonoBehaviour
  {
   if(productName==null)return;int money=ScoreManager.Instance!=null?ScoreManager.Instance.points:0;gold.text=$"{money:N0} G";quantityText.text=Quantity.ToString();
   bool valid=products.Count>0;buyButton.interactable=valid&&CanPurchase;
-  var availability=ShopPresentation.ContentRoot(this).Find("Availability")?.GetComponent<TMP_Text>();
-  if(availability!=null)availability.text=!valid?"Belum ada barang di kategori ini.":CanPurchase?"Siap diproses. Pilih jumlah lalu konfirmasi.":"Belum dapat diproses. Periksa saldo, kapasitas, dan syarat level.";
-  previousButton.interactable=nextButton.interactable=products.Count>1;
+  var availability=ShopPresentation.Availability(this);
+  if(availability!=null)availability.text=!valid?"Belum ada barang di kategori ini.":CanPurchase?"":"Belum bisa. Cek uang, tempat, atau level.";
+  previousButton.gameObject.SetActive(products.Count>cards.Count);nextButton.gameObject.SetActive(products.Count>cards.Count);previousButton.interactable=SelectedIndex>=cards.Count;nextButton.interactable=cards.Count>0&&SelectedIndex/cards.Count<(products.Count-1)/cards.Count;
   minusButton.interactable=Quantity>1;plusButton.interactable=valid&&Quantity<(valid?MaxFor(products[SelectedIndex]):99);
   if(!valid){productName.text="Belum ada produk";description.text="Kategori ini belum memiliki barang tersedia.";Paint(heroImage,null,Color.clear);unitPrice.text=totalPrice.text=balance.text=capacity.text="";return;}
-  var p=products[SelectedIndex];Paint(heroImage,p.Icon??catalog.theme?.productPlaceholder??ShopPresentation.Thumbnail(p),Color.clear);productName.text=p.Name;
-  description.text=p.animal!=null?$"Usia: {(p.animal.offerKind==AnimalShopOfferKind.Egg?"Telur / inkubasi":"Anakan")}\nDewasa dalam: {GrowthDays(p.animal)} hari pertumbuhan\nHasil dewasa: {p.animal.productItem?.itemName??AnimalCareCatalog.Load()?.Product(p.animal.animalType)?.itemName??"Produk ternak"}\nPertumbuhan membutuhkan pakan, kondisi sehat, dan kandang.":!string.IsNullOrWhiteSpace(p.item.inventoryDescription)?p.item.inventoryDescription:$"{p.item.itemName}\nDi inventory: {inventory?.GetCount(p.item)??0}";
+  var p=products[SelectedIndex];var hero=p.Icon;if(hero==null)hero=Theme?.productPlaceholder;if(hero==null)hero=ShopPresentation.Thumbnail(p);Paint(heroImage,hero,Color.clear);productName.text=p.Name;
+  description.text=p.animal!=null?$"Usia: {(p.animal.offerKind==AnimalShopOfferKind.Egg?"Telur / inkubasi":"Anakan")}\nDewasa dalam: {GrowthDays(p.animal)} hari pertumbuhan\nHasil dewasa: {p.animal.productItem?.itemName??AnimalCareCatalog.Load()?.Product(p.animal.animalType)?.itemName??"Produk ternak"}\nPertumbuhan membutuhkan pakan, kondisi sehat, dan kandang.":!string.IsNullOrWhiteSpace(p.item.inventoryDescription)?p.item.inventoryDescription:"";
   if(p.item!=null&&p.item.IsSprinkler)description.text=ToolProgression.DescribeSprinkler(p.item.sprinklerLevel)+". P: pasang di petak.";
   if(p.animal==null&&!p.selling&&p.Quality>0)description.text+=$"\nKualitas: {p.Quality} / 5";
   if(p.RequiredLevel>1)description.text+=$"\nSyarat Village Lv.{p.RequiredLevel}";
   if(!p.selling&&OnlineCatalog.DailyLimit(p.item) is int limit&&limit>0)description.text+=$"\nBatas beli hari ini: sisa {OnlineCatalog.RemainingToday(p.item)} dari {limit}";
   long total=(long)p.Price*Quantity;unitPrice.text=$"{p.Price:N0} G × {Quantity}";totalPrice.text=$"Total  {total:N0} G";balance.text=!p.selling&&money<total?$"Saldo kurang: {total-money:N0} G":$"Sisa uang: {(p.selling?money+total:money-total):N0} G";
   if(p.animal!=null){var homes=AnimalHome.Active.Where(h=>h!=null&&h.Accepts(p.animal.animalType)).ToList();int free=homes.Sum(h=>h.AvailableSlots);int max=homes.Sum(h=>h.Capacity);capacity.text=max==0?"Belum ada kandang yang sesuai.":$"Kapasitas kandang: {max-free} / {max} → {max-free+Quantity} / {max}";}
-  else capacity.text=p.selling?$"Dimiliki: {inventory?.GetCount(p.item)??0}":$"Di inventory: {inventory?.GetCount(p.item)??0}";
+  else capacity.text=p.selling?$"Dimiliki: {inventory?.GetCount(p.item)??0}":$"Di tas: {inventory?.GetCount(p.item)??0}";
   buyButton.GetComponentInChildren<TMP_Text>().text=p.selling?"Jual":"Beli";
  }
  public bool Purchase()

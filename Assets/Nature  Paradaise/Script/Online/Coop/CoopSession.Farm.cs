@@ -98,6 +98,8 @@ public sealed partial class CoopSession
             case "talk": AnimalGrowthSystem.Find(wish.id)?.Interact(); return;
             case "gift": ReceiveGift(guest, wish); return;
             case "hit": HitBy(guest, wish); return;
+            case "fish": FishSchools.TakenByGuest(wish.x, wish.z); return;
+            case "shell": ShellTakenByGuest(wish); return;
         }
     }
 

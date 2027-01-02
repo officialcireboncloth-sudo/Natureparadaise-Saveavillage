@@ -108,9 +108,15 @@ public sealed class PlacedWorldItem : MonoBehaviour
         visual.transform.SetParent(parent, false);
         visual.transform.localPosition = item.IsSprinkler ? Vector3.zero : Vector3.up * 0.35f;
         visual.transform.localScale = item.worldScale == Vector3.zero ? Vector3.one * 0.4f : item.worldScale;
+        if (Application.isPlaying) HarvestShow.FaceIfGrown(item, visual.transform);
         if (item.treeDefinition != null) visual.transform.localPosition = Vector3.up * visual.transform.localScale.y * 0.5f;
         foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
         foreach (Rigidbody body in visual.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
+        if (item.IsSprinkler || item.treeDefinition != null) return;
+        // Lying on the ground, not floating above it.
+        bool any = false; float low = 0f;
+        foreach (Renderer part in visual.GetComponentsInChildren<Renderer>()) { if (!part.enabled || part is ParticleSystemRenderer) continue; low = any ? Mathf.Min(low, part.bounds.min.y) : part.bounds.min.y; any = true; }
+        if (any) visual.transform.position += Vector3.up * (parent.position.y - low);
     }
 
     /// <summary>Mengambil snapshot posisi dan stack item untuk save.</summary>
@@ -124,7 +130,7 @@ public sealed class PlacedWorldItem : MonoBehaviour
         qualityStars = qualityStars,
         fishSizeCm = fishSizeCm,
         fishWeightKg = fishWeightKg,
-        position = transform.position,
+        position = GetComponentInChildren<SwimmingCatch>() is { Swims: true } fish ? fish.Home : transform.position,
         eulerAngles = transform.eulerAngles,
         physicsDrop = physicsDrop,
         tree = GetComponent<WorldTree>()?.Capture()
@@ -136,6 +142,45 @@ public sealed class PlacedWorldItem : MonoBehaviour
         for (int i = 0; i < Registry.Count; i++)
             if (Registry[i] != null && Registry[i].item != null) result.Add(Registry[i].Capture());
         return result;
+    }
+
+    /// <summary>On a visit: the owner put this down, or moved it. Returns the pickup that belongs to it, if any.</summary>
+    public static WorldItemPickup Echo(PlacedItemSaveData saved)
+    {
+        if (saved == null) return null;
+        foreach (PlacedWorldItem one in Registry)
+        {
+            if (one == null || one.persistentId != saved.id) continue;
+            if (one.amount == saved.amount) { if (one.GetComponentInChildren<SwimmingCatch>() is { Swims: true }) return null; one.transform.SetPositionAndRotation(saved.position, Quaternion.Euler(saved.eulerAngles)); return null; }
+            break;
+        }
+        EchoGone(saved.id);
+        PlacedWorldItem made = Recreate(saved);
+        // It lies where it lies in the owner's game.
+        if (made != null && made.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
+        return made != null ? made.GetComponentInChildren<WorldItemPickup>() : null;
+    }
+
+    public static void EchoGone(string id)
+    {
+        for (int i = Registry.Count - 1; i >= 0; i--)
+        {
+            PlacedWorldItem one = Registry[i];
+            if (one == null || one.persistentId != id) continue;
+            one.gameObject.SetActive(false);
+            Destroy(one.gameObject);
+            return;
+        }
+    }
+
+    static PlacedWorldItem Recreate(PlacedItemSaveData saved)
+    {
+        PlacedWorldItem restored = Spawn(ItemCatalog.Resolve(saved.itemId, saved.assetName, saved.itemName), saved.amount, saved.position,
+            Quaternion.Euler(saved.eulerAngles), saved.physicsDrop, saved.qualityStars, saved.fishSizeCm, saved.fishWeightKg);
+        if (restored == null) return null;
+        restored.persistentId = saved.id;
+        restored.GetComponent<WorldTree>()?.Restore(saved.tree);
+        return restored;
     }
 
     /// <summary>Membuat kembali seluruh placed item dari save data.</summary>
@@ -154,16 +199,7 @@ public sealed class PlacedWorldItem : MonoBehaviour
         for (int i = 0; i < data.Count; i++)
         {
             PlacedItemSaveData saved = data[i];
-            if(saved==null)continue;
-            ItemSO resolved = ItemCatalog.Resolve(saved.itemId, saved.assetName, saved.itemName);
-            PlacedWorldItem restored = Spawn(resolved,saved.amount,saved.position,
-                Quaternion.Euler(saved.eulerAngles),saved.physicsDrop,saved.qualityStars,
-                saved.fishSizeCm,saved.fishWeightKg);
-            if (restored != null)
-            {
-                restored.persistentId = saved.id;
-                restored.GetComponent<WorldTree>()?.Restore(saved.tree);
-            }
+            if (saved != null) Recreate(saved);
         }
     }
 

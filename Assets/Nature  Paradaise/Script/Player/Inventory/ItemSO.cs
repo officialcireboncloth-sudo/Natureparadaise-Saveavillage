@@ -144,6 +144,8 @@ public class ItemSO : ScriptableObject
     [Header("Terra / Whole Field Restoration")]
     [Tooltip("Hari game untuk memulihkan satu Field ke 80 melalui scanner. 0 = bukan penyubur Terra.")]
     [Min(0)] public int soilRestorationDays;
+    [Tooltip("Pupuk tanah: berapa persen kesuburan yang kembali paling banyak. 0 = sampai penuh.")]
+    [Range(0, 100)] public int soilRestorePercent;
     public bool IsSoilRestorer => soilRestorationDays > 0;
 
     [Header("Crop Quality Booster")]

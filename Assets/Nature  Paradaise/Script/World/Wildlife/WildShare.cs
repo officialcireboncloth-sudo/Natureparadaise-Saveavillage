@@ -35,6 +35,7 @@ public static class WildShare
     /// <summary>The person nearest to a place; stays with the one it was unless another is clearly nearer.</summary>
     public static Transform Nearest(Vector3 at, Transform before)
     {
+        if (people.Count == 0) return null;
         if (people.Count == 1) return people[0];
         Transform best = before;
         float least = float.MaxValue;
@@ -75,9 +76,9 @@ public static class WildShare
     const float Told = 95f;
 
     /// <summary>Only what a guest could see is worth telling.</summary>
-    public static bool Tells(Vector3 at)
+    public static bool Tells(Vector3 at, float range = Told)
     {
-        foreach (CoopAvatar guest in guests) if (Distance(guest.Feet.position, at) < Told) return true;
+        foreach (CoopAvatar guest in guests) if (Distance(guest.Feet.position, at) < range) return true;
         return false;
     }
 

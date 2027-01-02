@@ -21,6 +21,7 @@ MonoBehaviour:
   sellPrice: 22
   sellPricesByStars: 
   mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 9
   feedKind: 0
   isAnimalProduct: 0
@@ -41,8 +42,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 0}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 2898182940412706608, guid: fd37ee59a7e6d344d9dce8ee4b11095e, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 0

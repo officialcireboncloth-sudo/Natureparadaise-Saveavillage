@@ -84,7 +84,7 @@ public sealed class FertilizerProcessor : MonoBehaviour
         if (IsOpen) return;
         if (inventory == null) inventory = FindFirstObjectByType<PlayerController>()?.GetComponent<Inventory>();
         if (!CanInteract(inventory)) return;
-        WorldInteractionPrompt.Request(this, transform, "E: Pembuat Pupuk",
+        WorldInteractionPrompt.Request(this, transform, "E: membuat pupuk",
             PlayerInteractionTarget.SurfaceDistance(inventory.transform, transform), 1.4f, () => Open(inventory));
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E)) Open(inventory);
     }

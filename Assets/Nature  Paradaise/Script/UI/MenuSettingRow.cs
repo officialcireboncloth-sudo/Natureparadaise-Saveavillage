@@ -57,12 +57,13 @@ public sealed class MenuSettingRow : MonoBehaviour
         if (slider != null && !IsAudio)
             slider.onValueChanged.AddListener(v =>
             {
-                PlayerPrefs.SetFloat(Prefix + key, v);
+                if (key == Nature) GameAudio.SetAmbient(v); else PlayerPrefs.SetFloat(Prefix + key, v);
                 ShowSlider();
             });
         Show(true);
     }
 
+    const string Nature = "sound.ambience";
     bool IsAudio => key.StartsWith("audio.");
 
     /// <summary>Reads the current value again (the screen opens, or the defaults were restored).</summary>
@@ -92,7 +93,7 @@ public sealed class MenuSettingRow : MonoBehaviour
             default:
                 if (kind == Kind.Toggle) on = PlayerPrefs.GetInt(Prefix + key, defaultValue > .5f ? 1 : 0) == 1;
                 else if (kind == Kind.Choice) choice = Mathf.Clamp(PlayerPrefs.GetInt(Prefix + key, (int)defaultValue), 0, Mathf.Max(0, Length - 1));
-                else if (kind == Kind.Slider && slider != null && !IsAudio) slider.SetValueWithoutNotify(PlayerPrefs.GetFloat(Prefix + key, defaultValue));
+                else if (kind == Kind.Slider && slider != null && !IsAudio) slider.SetValueWithoutNotify(key == Nature ? GameAudio.AmbientVolume : PlayerPrefs.GetFloat(Prefix + key, defaultValue));
                 break;
         }
         Show(true);

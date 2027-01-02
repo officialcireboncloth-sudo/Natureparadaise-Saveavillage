@@ -352,7 +352,7 @@ public sealed class FishingOverlayUI : MonoBehaviour
 
     void Build()
     {
-        if (imageSlots == null) imageSlots = Resources.Load<FishingUITheme>("UI/FishingUITheme");
+        if (imageSlots == null) imageSlots = GameLook.Theme(Resources.Load<FishingUITheme>("UI/FishingUITheme"));
         trackArtwork = imageSlots?.track ?? Resources.Load<Sprite>("UI/GameplaySkin/Track");
         zoneArtwork = imageSlots?.zoneFill ?? Resources.Load<Sprite>("UI/GameplaySkin/Fill_Sage");
         progressArtwork = imageSlots?.progressFill ?? Resources.Load<Sprite>("UI/GameplaySkin/Fill_Sage");

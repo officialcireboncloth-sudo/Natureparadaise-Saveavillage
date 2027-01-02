@@ -68,7 +68,7 @@ public sealed class HouseStorageChest:MonoBehaviour
         Resolve();if(inventory==null)return;
         if(open)return;
         if(!PlayerInteractionTarget.ContainsPickup(inventory.transform,transform,2.2f))return;
-        WorldInteractionPrompt.Request(this,transform,$"E: Storage Rumah | {HouseStorageService.Entries.Count}/{HouseStorageService.Capacity} slot",PlayerInteractionTarget.SurfaceDistance(inventory.transform,transform),1.4f);
+        WorldInteractionPrompt.Request(this,transform,$"E: buka peti simpanan — Terisi {HouseStorageService.Entries.Count} dari {HouseStorageService.Capacity}",PlayerInteractionTarget.SurfaceDistance(inventory.transform,transform),1.4f);
         if(!PlayerInteractionTarget.PressPrompt(this,KeyCode.E))return;
         HouseStorageService.SortForHouseLevel();StorageChestUI.Show(this);
     }
@@ -83,7 +83,7 @@ public sealed class HouseStorageChest:MonoBehaviour
         if(!HouseStorageService.CanStore(stack)){feedback="Storage penuh atau item tidak dapat disimpan.";return false;}
         if(!inventory.RemoveFromSlot(slot,stack.count))return false;
         if(!HouseStorageService.Store(stack)){inventory.Add(stack.item,stack.count,stack.qualityStars,stack.fishSizeCm,stack.fishWeightKg);return false;}
-        feedback="Item disimpan.";return true;
+        feedback="Barang disimpan.";return true;
     }
     public bool TryTake(int index) => TryTake(index,int.MaxValue);
     public bool TryTake(int index,int amount)

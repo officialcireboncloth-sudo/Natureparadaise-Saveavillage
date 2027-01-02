@@ -226,6 +226,7 @@ public sealed class TerrainShellSpawner : MonoBehaviour
         {
             SynchronizeDay();
             collectedCells.Add(cell);
+            CoopSession.ShellTaken(terrainId, cell);
         });
         pickups.Add(cell, pickup);
     }
@@ -290,6 +291,19 @@ public sealed class TerrainShellSpawner : MonoBehaviour
             });
         }
         return result;
+    }
+
+    /// <summary>On a visit: someone else picked these up.</summary>
+    public static void Echo(TerrainShellSaveData taken)
+    {
+        if (taken?.collectedCells == null || taken.day != Today) return;
+        foreach (TerrainShellSpawner spawner in Active)
+        {
+            if (spawner.terrainId != taken.terrainId) continue;
+            spawner.SynchronizeDay();
+            foreach (Vector2Int cell in taken.collectedCells)
+                if (spawner.collectedCells.Add(cell) && spawner.pickups.TryGetValue(cell, out WorldItemPickup shell)) { RemovePickup(shell); spawner.pickups.Remove(cell); }
+        }
     }
 
     public static void RestoreAll(List<TerrainShellSaveData> saved)

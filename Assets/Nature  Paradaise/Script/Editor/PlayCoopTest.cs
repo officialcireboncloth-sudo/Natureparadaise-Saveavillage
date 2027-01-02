@@ -116,6 +116,7 @@ internal static partial class PlayCoopTest
         for (var e = Until(() => !SaveManager.Instance.IsLoading && !SceneTransitionManager.Instance.IsTransitioning, 20f, "dunia siap"); e.MoveNext();) yield return e.Current;
         if (SceneTransitionManager.Instance.IsInsideInterior) { SceneTransitionManager.Instance.FastTravelToWorld(new Vector3(20f, 80f, 860f), Quaternion.identity); yield return 5f; }
 
+        if (how.Length > 6 && how[6] == "langsung") { for (var e = RunLive(how, player); e.MoveNext();) yield return e.Current; yield break; }
         if (how.Length > 6 && how[6] == "liar") { for (var e = RunWild(how, player); e.MoveNext();) yield return e.Current; yield break; }
 
         // ----- At home -----
@@ -203,6 +204,11 @@ internal static partial class PlayCoopTest
         Check("menyiram", spot.TryWater(x, z));
         FreeTile(out free, out fx, out fz, t => t.state == TileState.Empty);
         Check("tidak bisa mencangkul", !free.TryHoe(fx, fz));
+        int minute = clock.minute;
+        for (var e = Until(() => clock.minute != minute, 9f, "jam tetap jalan saat pemilik offline"); e.MoveNext();) yield return e.Current;
+        clock.hour = 23; clock.minute = 50;
+        for (var e = Until(() => clock.hour == 0, 9f, "lewat tengah malam"); e.MoveNext();) yield return e.Current;
+        Check("tanggal maju untuk tamu", clock.day == 21);
         var animal = AnimalGrowthSystem.Find("uji-sapi");
         animal.Pet();
         Check("mengelus hewan", animal.PetToday);

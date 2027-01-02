@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Batu Pulau C Lukis
+  m_Shader: {fileID: 4800000, guid: adf5c9ea30b553c44b63d16b64f1187f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Grain:
+        m_Texture: {fileID: 2800000, guid: af27d632f75721640aa8499b2c88b4b5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Paint:
+        m_Texture: {fileID: 2800000, guid: acd179c3a4bf50949ab9d876a79fa404, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bump: 0.8
+    - _MossAmount: 0.72
+    - _Strokes: 1
+    m_Colors:
+    - _Dark: {r: 0.5, g: 0.475, b: 0.44, a: 1}
+    - _Edge: {r: 0.92, g: 0.89, b: 0.83, a: 1}
+    - _Lichen: {r: 0.78, g: 0.72, b: 0.47, a: 1}
+    - _Light: {r: 0.84, g: 0.81, b: 0.745, a: 1}
+    - _Moss: {r: 0.36, g: 0.45, b: 0.18, a: 1}
+    - _MossLight: {r: 0.55, g: 0.62, b: 0.27, a: 1}
+    - _Soil: {r: 0.4, g: 0.335, b: 0.25, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

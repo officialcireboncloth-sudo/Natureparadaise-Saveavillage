@@ -328,7 +328,7 @@ public sealed class ConnectSocialUI : MonoBehaviour
         int level = g != null ? Mathf.Max(1, g.villageLevel) : 1;
         var pill = ConnectStyle.Px("Level", p, 190, 158, 160, 42);
         ConnectStyle.Box(pill, ConnectStyle.Green, ConnectStyle.GreenDeep, 21);
-        ConnectStyle.Icon(pill, "daun_kecil", MainMenuIcon.Kind.Leaf, new Color(.84f, .95f, .74f), 18, 11, 20);
+        ConnectStyle.Icon(pill, "daun_kecil", MainMenuIcon.Kind.Leaf, new Color(.983f, .867f, .813f), 18, 11, 20);
         ConnectStyle.Label("Value", pill, $"Level {level}", 22, 46, 0, 108, 42, Color.white, true);
         ConnectStyle.Icon(p, "ic_rumah", MainMenuIcon.Kind.Home, ConnectStyle.Green, 190, 218, 24);
         string home = g != null && g.houseLevel > 0 ? $"Rumah Lv.{g.houseLevel}" : "Rumah pertama";
@@ -937,7 +937,7 @@ public sealed class ConnectSocialUI : MonoBehaviour
         ClearTransient();
         var size = panel.sizeDelta;
         var shade = ConnectStyle.Px("Modal", panel, 0, 0, size.x, size.y);
-        ConnectStyle.Fill(shade, new Color(.06f, .08f, .05f, .78f), 26).raycastTarget = true;
+        ConnectStyle.Fill(shade, new Color(.078f, .069f, .064f, .78f), 26).raycastTarget = true;
         transientLayers.Add(shade.gameObject);
         var card = ConnectStyle.Px("Card", shade, (size.x - w) * .5f, (size.y - h) * .5f, w, h);
         ConnectStyle.Box(card, ConnectStyle.Card, ConnectStyle.Line, 22, 2).raycastTarget = true;
@@ -999,7 +999,7 @@ public sealed class ConnectSocialUI : MonoBehaviour
         var old = panel.Find("Toast");
         if (old != null) Destroy(old.gameObject);
         var toast = ConnectStyle.Px("Toast", panel, 24, size.y + 10, size.x - 48, 46);
-        ConnectStyle.Fill(toast, new Color(.20f, .27f, .17f, .94f), 23);
+        ConnectStyle.Fill(toast, new Color(.262f, .231f, .217f, .94f), 23);
         ConnectStyle.Label("Text", toast, message, 17, 16, 0, size.x - 80, 46, Color.white, true, false, TextAlignmentOptions.Center);
         Destroy(toast.gameObject, 3.5f);
     }

@@ -3,18 +3,26 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ad726a9495424bacbe3aa01000000001, type: 3}
   m_Name: OilPalm
+  m_EditorClassIdentifier: 
   treeType: Kelapa Sawit
   matureDays: 60
   wildTree: 0
+  regrowAfterFelling: 0
   woodItem: {fileID: 11400000, guid: c1a0b7e2d4f94a6b8e1d2a3b4c5d6e05, type: 2}
   fruitItem: {fileID: 11400000, guid: c1cc8402e3ed4f079e623a59458fd040, type: 2}
   useFruitCare: 1
   mutationFruitItem: {fileID: 11400000, guid: 31fab2b6079b4afcb2567915fa5d967c, type: 2}
-  fruitMutationChance: 0.01
-  fruitAmountsByStars: 05000000070000000a0000000f00000014000000
-  fruitSeasons: 2
+  fruitMutationChance: 0.1
+  fruitAmountsByStars: 04000000080000000c0000001000000014000000
+  fruitSeasons: 15
   floweringDays: 2
   fruitGrowthDays: 3
   fruitAmount: 5

@@ -74,7 +74,7 @@ public sealed class GameMusic : MonoBehaviour
         {
             bool on = !leaving && i == now && sources[i].isPlaying;
             gain[i] = Mathf.MoveTowards(gain[i], on ? 1f : 0f, dt / (leaving ? Fade * .5f : sources[1 - i].isPlaying ? Overlap : Fade));
-            sources[i].volume = Mathf.Sin(gain[i] * Mathf.PI * .5f) * Level * GameAudio.AmbientVolume;
+            sources[i].volume = Mathf.Sin(gain[i] * Mathf.PI * .5f) * Level * GameAudio.MusicVolume;
             if (gain[i] <= 0f && !on && sources[i].isPlaying) sources[i].Stop();
         }
     }

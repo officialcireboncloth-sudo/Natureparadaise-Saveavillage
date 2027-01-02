@@ -6,14 +6,14 @@ using UnityEngine.UI;
 public sealed partial class StorageChestUI
 {
     int fridgeFilter;
-    TMP_Text fridgeCapacity;
+    TMP_Text fridgeKind;
     readonly List<int> fridgeBagIndices=new(), fridgeStoredIndices=new();
-    readonly List<Button> fridgeTabs=new();
+    readonly List<MenuStage.Round> fridgeTabs=new();
     public void SetFridgeFilter(int category)
     {
         if(Fridge==null||dragGhost!=null)return;
         fridgeFilter=Mathf.Clamp(category,0,4);quantity=1;
-        RefreshFridgeIndices();bagScroll.verticalNormalizedPosition=1;chestScroll.verticalNormalizedPosition=1;dirty=true;
+        RefreshFridgeIndices();bagContent.anchoredPosition=chestContent.anchoredPosition=Vector2.zero;dirty=true;
     }
     bool MatchesFridge(ItemSO item)
     {
@@ -35,10 +35,8 @@ public sealed partial class StorageChestUI
         for(int i=0;i<StorageCapacity;i++)if(MatchesFridge(Stored(i)?.item))fridgeStoredIndices.Add(i);
         if(!fridgeBagIndices.Contains(bagIndex))bagIndex=fridgeBagIndices.Count>0?fridgeBagIndices[0]:-1;
         if(!fridgeStoredIndices.Contains(chestIndex))chestIndex=fridgeStoredIndices.Count>0?fridgeStoredIndices[0]:-1;
-        for(int i=0;i<fridgeTabs.Count;i++){
-            var surface=(MainMenuRoundedImage)fridgeTabs[i].targetGraphic;
-            surface.borderColor=i==fridgeFilter?new Color(.5f,1,.96f):Color.clear;surface.borderWidth=i==fridgeFilter?1.5f:0;
-        }
+        for(int i=0;i<fridgeTabs.Count;i++)fridgeTabs[i].Paint(i==fridgeFilter);
+        fridgeKind.text=FridgeKinds[fridgeFilter].name;
     }
     void NavigateSlots(int delta)
     {
@@ -49,36 +47,13 @@ public sealed partial class StorageChestUI
         Select(storageSelected,indices[Mathf.Clamp(position+delta,0,indices.Count-1)]);
     }
     public void SortFridge(){if(Fridge==null)return;EndDrag();RefrigeratorService.Sort();dirty=true;GameplayInput.ConsumeCurrentFrame();}
-    void BuildFridge(RectTransform safe)
+    static readonly (string name,string file,MainMenuIcon.Kind icon)[] FridgeKinds=
     {
-        var panel=Rect("Refrigerator Panel",safe,.415f,.035f,.99f,.985f);Surface(panel,new(.11f,.19f,.24f,.93f),theme?.panel);
-        Art("Leaf Image Slot",panel,theme?.leafIcon,.035f,.923f,.08f,.982f);
-        Text(panel,"KULKAS",42,.10f,.93f,.67f,.995f);
-        Text(panel,"Bahan di dalam kulkas otomatis tersedia saat memasak.",21,.10f,.898f,.96f,.94f);
-        var capacity=Rect("Capacity Badge",panel,.77f,.941f,.975f,.989f);Surface(capacity,Gray);
-        Art("Snowflake Image Slot",capacity,theme?.snowflakeIcon,.03f,.08f,.23f,.92f);
-        fridgeCapacity=Text(capacity,"",21,.24f,.05f,.98f,.95f);
-        string[] names={"Semua","Sayuran","Protein","Produk Hewan","Masakan"};
-        for(int i=0;i<names.Length;i++){int filterIndex=i;float x=.10f+i*.171f;fridgeTabs.Add(ButtonAt(panel,names[i],x,.84f,x+.163f,.888f,()=>SetFridgeFilter(filterIndex)));}
-        var bag=Rect("Player Bag",panel,.02f,.285f,.44f,.82f);Surface(bag,new(.15f,.24f,.29f,.6f));
-        var contents=Rect("Fridge Contents",panel,.545f,.285f,.98f,.82f);Surface(contents,new(.15f,.24f,.29f,.6f));
-        Art("Bag Image Slot",bag,theme?.bagIcon,.025f,.9f,.12f,.98f);Text(bag,"TAS PEMAIN",24,.15f,.90f,.73f,.98f);bagCount=Text(bag,"",20,.75f,.9f,.98f,.98f);
-        Art("Fridge Image Slot",contents,theme?.chestIcon,.025f,.9f,.12f,.98f);Text(contents,"ISI KULKAS",24,.15f,.90f,.73f,.98f);chestCount=Text(contents,"",20,.75f,.9f,.98f,.98f);
-        bagScroll=Grid(bag,out bagViewport,out bagContent);chestScroll=Grid(contents,out chestViewport,out chestContent);
-        storeButton=ButtonAt(panel,"E\nSimpan",.451f,.53f,.532f,.65f,()=>Transfer(false),theme?.storeIcon);
-        takeButton=ButtonAt(panel,"R\nAmbil",.451f,.39f,.532f,.51f,()=>Transfer(true),theme?.takeIcon);
-        var info=Rect("Item Details",panel,.02f,.055f,.98f,.263f);Surface(info,new(.22f,.29f,.33f,.7f));
-        illustration=Art("Item Illustration Slot",info,null,.025f,.25f,.18f,.94f);
-        detail=Text(info,"Pilih item",20,.205f,.34f,.75f,.98f);
-        Text(info,"Jumlah",19,.79f,.78f,.98f,.99f);
-        ButtonAt(info,"−",.79f,.51f,.835f,.75f,()=>ChangeQuantity(-1));amount=Text(info,"1",25,.84f,.51f,.93f,.75f);amount.alignment=TextAlignmentOptions.Midline;
-        ButtonAt(info,"+",.935f,.51f,.98f,.75f,()=>ChangeQuantity(1));
-        ButtonAt(info,"Q  Simpan Semua Makanan",.205f,.08f,.52f,.30f,StoreAll,theme?.storeAllIcon);
-        ButtonAt(info,"F  Ambil Semua",.535f,.08f,.77f,.30f,TakeAll,theme?.takeAllIcon);
-        ButtonAt(info,"T  Rapikan",.785f,.08f,.98f,.30f,SortFridge,theme?.sortIcon);
-        feedback=Text(panel,"",16,.03f,.031f,.98f,.053f);
-        Text(panel,"W A S D  Pilih    Tab  Ganti Panel    E  Simpan    R  Ambil    Shift  Stack    Esc  Tutup",16,.03f,.004f,.98f,.030f);
-        bag.gameObject.AddComponent<StorageSlotDragHandler>().Initialize(this,false,-1);
-        contents.gameObject.AddComponent<StorageSlotDragHandler>().Initialize(this,true,-1);
+        ("Semua","kat_semua",MainMenuIcon.Kind.Grid),("Sayuran","kat_panen",MainMenuIcon.Kind.Leaf),("Ikan","kat_ikan",MainMenuIcon.Kind.Fish),("Produk hewan","kat_ternak",MainMenuIcon.Kind.Horse),("Masakan",null,MainMenuIcon.Kind.Fire),
+    };
+    void BuildFridgeTabs(RectTransform sheet)
+    {
+        for(int i=0;i<FridgeKinds.Length;i++){int kind=i;fridgeTabs.Add(MenuStage.MakeRound(sheet,FridgeKinds[i].name,FridgeKinds[i].file,FridgeKinds[i].icon,BagX+32+i*80,76,64,()=>SetFridgeFilter(kind)));}
+        fridgeKind=MenuStage.Words(sheet,"",25,BagX+32+FridgeKinds.Length*80-20,56,300,40,GameLook.Orange);
     }
 }

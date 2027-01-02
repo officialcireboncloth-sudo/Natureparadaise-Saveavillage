@@ -165,6 +165,7 @@ public sealed partial class CoopSession : MonoBehaviour
         if (json == null) return; // loading or travelling: asked again next frame
         givingWorld = true;
         var to = wantWorld.ToArray();
+        CompareAll(peers.Count > to.Length);
         wantWorld.Clear();
         var through = link;
         try
@@ -349,7 +350,7 @@ public sealed partial class CoopSession : MonoBehaviour
         HostName = hostId = null;
         TimeManager.Instance?.SetFollowing(false);
         foreach (var peer in peers.Values) if (peer.body != null) Destroy(peer.body.gameObject);
-        peers.Clear(); early.Clear(); touched.Clear(); wantWorld.Clear(); herd.Clear(); herdSent.Clear(); hostsThings.Clear(); ForgetGround();
+        peers.Clear(); early.Clear(); touched.Clear(); wantWorld.Clear(); herd.Clear(); herdSent.Clear(); hostsThings.Clear(); ForgetGround(); ForgetLive();
         knocks.Clear(); help.Clear();
         worldReady = worldTaken = HostAway = false; lastMove = null; retries = 0;
         nextConnect = Time.unscaledTime + 1f;
@@ -383,7 +384,7 @@ public sealed partial class CoopSession : MonoBehaviour
             foreach (string id in peers.Keys) wantWorld.Add(id);
         }
         if (wantWorld.Count > 0) GiveWorld();
-        if (peers.Count == 0) { touched.Clear(); return; }
+        if (peers.Count == 0) { touched.Clear(); if (guestsKnow) ForgetLive(); return; }
         var clock = TimeManager.Instance;
         if (clock != null && clockSent != clock.day * 1440 + clock.hour * 60 + clock.minute)
         {
@@ -393,6 +394,7 @@ public sealed partial class CoopSession : MonoBehaviour
         if (touched.Count > 0 && now >= nextFlush) { nextFlush = now + .12f; FlushTiles(); }
         if (now >= nextHerd) { nextHerd = now + .3f; SendHerd(); }
         SendWild(now);
+        SendLive(now);
     }
 
     void GuestUpdate(float now)
@@ -444,7 +446,7 @@ public sealed partial class CoopSession : MonoBehaviour
                 if (kind == "world") { worldReady = true; return; }
                 // Until the farm stands, changes wait; they are states, not steps, so repeating one the farm already has is harmless.
                 // Where the wild animals are is told anew five times a second.
-                if (worldReady || takingWorld || !IsGuest || Working) { if (kind != "wild") early.Add(text); }
+                if (worldReady || takingWorld || !IsGuest || Working) { if (kind is not ("wild" or "water")) early.Add(text); }
                 else FromHost(kind, payload);
             }
         }
@@ -504,7 +506,7 @@ public sealed partial class CoopSession : MonoBehaviour
 
     void FromHost(string kind, string payload)
     {
-        if (FromHostGround(kind, payload)) return;
+        if (FromHostGround(kind, payload) || FromHostLive(kind, payload)) return;
         switch (kind)
         {
             case "clock":

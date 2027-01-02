@@ -406,6 +406,31 @@ public class Inventory : MonoBehaviour
         return true;
     }
 
+    /// <summary>Moves a hotbar stack into the bag: first onto the same things, then to an empty place. Returns how many moved; the rest stays.</summary>
+    public int StoreInBag(int hotbarIndex)
+    {
+        NormalizeSlots();
+        if (hotbarIndex < 0 || hotbarIndex >= HotbarSlotCount || !IsValid(slots[hotbarIndex])) return 0;
+        ItemStack held = slots[hotbarIndex];
+        int before = held.count, limit = held.item.StackLimit;
+        for (int i = HotbarSlotCount; i < slots.Count && held.count > 0; i++)
+        {
+            ItemStack slot = slots[i];
+            if (!IsCompatible(slot, held.item, held.qualityStars, held.fishSizeCm, held.fishWeightKg) || slot.count >= limit) continue;
+            int part = Mathf.Min(limit - slot.count, held.count);
+            slot.count += part; held.count -= part;
+        }
+        int moved = before - held.count;
+        if (held.count == 0) slots[hotbarIndex] = null;
+        else for (int i = HotbarSlotCount; i < slots.Count; i++)
+        {
+            if (IsValid(slots[i])) continue;
+            slots[i] = held; slots[hotbarIndex] = null; moved = before; break;
+        }
+        if (moved > 0) OnInventoryChanged?.Invoke();
+        return moved;
+    }
+
     void GrantStartingHotbarIfEmpty()
     {
         if (UsedSlots > 0 || startingHotbarItems == null) return;
@@ -506,6 +531,6 @@ public class ItemStack
     [Min(0f)] public float fishWeightKg;
     public string DisplayName => item == null ? string.Empty : item.itemName +
         (qualityStars > 0 ? (item.category == ItemCategory.AnimalProduct || item.isAnimalProduct)
-            ? $" [{AnimalCareCatalog.QualityName(qualityStars)}]" : $" [{qualityStars}★]" : string.Empty) +
+            ? $" [{AnimalCareCatalog.QualityName(qualityStars)}]" : $" (kualitas {qualityStars})" : string.Empty) +
         (item.category == ItemCategory.Fish && fishSizeCm > 0f ? $" [{fishSizeCm:0.#} cm | {fishWeightKg:0.00} kg]" : string.Empty);
 }

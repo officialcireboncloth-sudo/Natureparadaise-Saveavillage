@@ -967,10 +967,11 @@ public sealed class WorldMapUI : MonoBehaviour
 
         // Clean overlay: just the map name and a compass top-left, zoom buttons bottom-right and a quiet
         // caption at the bottom. M / Esc closes the map; clicking a pin again removes it.
-        Color cream = new(0.99f, 0.95f, 0.84f, 1f);
+        Color cream = Color.white;
         Color32 inkOutline = new(20, 40, 52, 200);
-        areaText = AddText(CreateRect("Title", fullPanel.transform), "Peta Dunia", 38, TextAlignmentOptions.Left);
-        SetTopLeft(areaText.rectTransform, new Vector2(48f, -26f), new Vector2(700f, 56f));
+        areaText = AddText(CreateRect("Title", fullPanel.transform), "Peta Dunia", 42, TextAlignmentOptions.Left);
+        GameplayHUDStyle.Icon(ConnectStyle.Px("Map Icon", fullPanel.transform, 48, 34, 46, 46), MainMenuIcon.Kind.Globe, GameLook.Orange, Vector2.zero, Vector2.one);
+        SetTopLeft(areaText.rectTransform, new Vector2(112f, -28f), new Vector2(700f, 56f));
         if (TitleFont() != null) areaText.font = TitleFont();
         else areaText.fontStyle = FontStyles.Bold;
         areaText.color = cream;
@@ -1001,7 +1002,7 @@ public sealed class WorldMapUI : MonoBehaviour
         north.outlineWidth = 0.2f;
         north.outlineColor = inkOutline;
 
-        detailText = AddText(CreateRect("Caption", fullPanel.transform), "Klik peta untuk memasang pin tujuan", 17, TextAlignmentOptions.Center);
+        detailText = AddText(CreateRect("Caption", fullPanel.transform), "Klik peta untuk memasang pin tujuan", 20, TextAlignmentOptions.Center);
         RectTransform caption = detailText.rectTransform;
         caption.anchorMin = caption.anchorMax = new Vector2(0.5f, 0f);
         caption.pivot = new Vector2(0.5f, 0f);
@@ -1011,8 +1012,9 @@ public sealed class WorldMapUI : MonoBehaviour
         detailText.outlineWidth = 0.2f;
         detailText.outlineColor = inkOutline;
 
-        RoundButton(fullPanel.transform, "ZoomIn", "+", new Vector2(-58f, 124f), () => input.Zoom(0.25f));
-        RoundButton(fullPanel.transform, "ZoomOut", "\u2212", new Vector2(-58f, 64f), () => input.Zoom(-0.2f));
+        RoundButton(fullPanel.transform, "ZoomIn", "+", new Vector2(-70f, 196f), () => input.Zoom(0.25f));
+        RoundButton(fullPanel.transform, "ZoomOut", "\u2212", new Vector2(-70f, 126f), () => input.Zoom(-0.2f));
+        if (!Application.isMobilePlatform) MenuStage.Hints(fullPanel.transform, ("Klik", "Pasang pin", null), ("Esc", "Tutup", () => SetOpen(false)));
         if (Application.isMobilePlatform)
         {
             // Touch screens have no M / Esc key, so they get a small close button.
@@ -1026,12 +1028,12 @@ public sealed class WorldMapUI : MonoBehaviour
         RectTransform travelRect = fastTravelConfirmation.GetComponent<RectTransform>();
         travelRect.anchorMin = travelRect.anchorMax = new Vector2(0.5f, 0.5f);
         travelRect.sizeDelta = new Vector2(520f, 180f);
-        AddImage(travelRect, new Color(0.025f, 0.06f, 0.05f, 0.98f));
-        fastTravelConfirmationText = AddText(CreateRect("Question", travelRect), "Fast travel?", 24, TextAlignmentOptions.Center);
+        ConnectStyle.Fill(travelRect, GameLook.Solid, 26f).raycastTarget = true;
+        fastTravelConfirmationText = AddText(CreateRect("Question", travelRect), "Pergi ke sana?", 24, TextAlignmentOptions.Center);
         SetTopLeft(fastTravelConfirmationText.rectTransform, new Vector2(20f, -22f), new Vector2(480f, 58f));
-        Button confirmTravel = CreateButton("ConfirmTravel", travelRect, "TRAVEL", new Vector2(72f, 24f), new Vector2(170f, 52f), false);
+        Button confirmTravel = CreateButton("ConfirmTravel", travelRect, "Pergi", new Vector2(72f, 24f), new Vector2(170f, 52f), false);
         confirmTravel.onClick.AddListener(ConfirmFastTravel);
-        Button cancelTravel = CreateButton("CancelTravel", travelRect, "CANCEL", new Vector2(-72f, 24f), new Vector2(170f, 52f));
+        Button cancelTravel = CreateButton("CancelTravel", travelRect, "Batal", new Vector2(-72f, 24f), new Vector2(170f, 52f));
         cancelTravel.onClick.AddListener(() => SelectFastTravel(null));
         fastTravelConfirmation.SetActive(false);
 
@@ -1298,12 +1300,7 @@ public sealed class WorldMapUI : MonoBehaviour
     // Bree Serif (SIL Open Font License) for the map title; falls back to the default font when missing.
     static TMP_FontAsset TitleFont()
     {
-        if (titleFont == null)
-        {
-            Font font = Resources.Load<Font>("UI/Fonts/BreeSerif-Regular");
-            if (font != null) titleFont = TMP_FontAsset.CreateFontAsset(font);
-        }
-        return titleFont;
+        return GameLook.Font;
     }
 
     static string Glyph(MapMarkerCategory category, string label) => category switch
@@ -1477,6 +1474,7 @@ public sealed class WorldMapUI : MonoBehaviour
     static TMP_Text AddText(RectTransform rect, string value, int size, TextAlignmentOptions alignment)
     {
         TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.font = GameLook.Font;
         text.text = value;
         text.fontSize = size;
         text.color = Color.white;
@@ -1494,17 +1492,17 @@ public sealed class WorldMapUI : MonoBehaviour
         root.anchorMin = root.anchorMax = new Vector2(1f, 0f);
         root.pivot = new Vector2(0.5f, 0.5f);
         root.anchoredPosition = position;
-        root.sizeDelta = new Vector2(52f, 52f);
-        MapCircleGraphic rim = AddCircle(root, new Color(0.56f, 0.4f, 0.74f, 1f));
+        root.sizeDelta = new Vector2(58f, 58f);
+        MapCircleGraphic rim = AddCircle(root, GameLook.Bright);
         RectTransform face = CreateRect("Face", root);
         Stretch(face);
         face.offsetMin = new Vector2(3f, 3f); face.offsetMax = new Vector2(-3f, -3f);
-        AddCircle(face, new Color(0.99f, 0.96f, 0.89f, 1f)).raycastTarget = false;
+        AddCircle(face, GameLook.Bright).raycastTarget = false;
         TMP_Text text = AddText(CreateRect("Text", root), label, 30, TextAlignmentOptions.Center);
         Stretch(text.rectTransform);
         text.rectTransform.offsetMin = new Vector2(0f, 3f);
         text.fontStyle = FontStyles.Bold;
-        text.color = new Color(0.4f, 0.26f, 0.55f, 1f);
+        text.color = GameLook.Brown;
         Button button = root.gameObject.AddComponent<Button>();
         button.targetGraphic = rim;
         button.onClick.AddListener(action);

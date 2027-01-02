@@ -144,7 +144,7 @@ public sealed class Aquarium : MonoBehaviour
         }
         if (!CanInteract(inventory.transform)) return;
         float distance = PlayerInteractionTarget.SurfaceDistance(inventory.transform, transform);
-        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: Aquarium — {FishCount}/{Capacity} fish", distance, promptHeight);
+        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: lihat akuarium — {FishCount} dari {Capacity} ikan", distance, promptHeight);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey)) OpenPanel();
     }
 
@@ -293,7 +293,7 @@ public sealed class Aquarium : MonoBehaviour
     string BuildStableId() => $"aquarium.{gameObject.scene.name}.{TransformPath(transform)}".ToLowerInvariant().Replace(' ', '_');
     static string TransformPath(Transform value) { string path = value.name; while (value.parent != null) { value = value.parent; path = value.name + "/" + path; } return path; }
     static string FishLabel(ItemSO item, int quality, float size) => $"{item.itemName} | {QualityLabel(quality)} | {FishMeasurement.GetSizeTier(item, size)} | {FishMeasurement.EstimateWeightKg(item, size):0.00} kg";
-    static string QualityLabel(int quality) => quality <= 0 ? "Normal" : $"{Mathf.Clamp(quality, 1, 5)}★";
+    static string QualityLabel(int quality) => quality <= 0 ? "Normal" : $"Kualitas {Mathf.Clamp(quality, 1, 5)}";
     static float SizeScale(ItemSO item, float size) => FishMeasurement.GetSizeTier(item, size) switch
     { FishSizeTier.Small => 0.7f, FishSizeTier.Medium => 1f, FishSizeTier.Large => 1.3f, _ => 1.6f };
     static string Next(string current, params string[] values) { int index = Array.IndexOf(values, current); return values[(index + 1 + values.Length) % values.Length]; }

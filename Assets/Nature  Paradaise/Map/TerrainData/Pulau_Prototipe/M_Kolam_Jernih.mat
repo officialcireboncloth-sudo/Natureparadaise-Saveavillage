@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Kolam_Jernih
+  m_Shader: {fileID: 4800000, guid: 10ab57eed58c526c9c0fc0c60e698d05, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CausticMap:
+        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SkyReflectionMap:
+        m_Texture: {fileID: 2800000, guid: 97a68940442b4b569d150706bac4b25f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaveNormal:
+        m_Texture: {fileID: 2800000, guid: a1ee3b4d7a6d4e358dadaeace950af21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WavePattern:
+        m_Texture: {fileID: 2800000, guid: ce534183f98d4c44a780a5130af9d4d3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CausticDepth: 2.6
+    - _CausticSize: 1.3
+    - _CausticSpeed: 0.8
+    - _CausticStrength: 0.12
+    - _ClearDepth: 7.5
+    - _DeepAt: 4.5
+    - _DriftSpeed: 0.7
+    - _FogAmount: 0.3
+    - _Glint: 0.25
+    - _Reflection: 0.28
+    - _RimStrength: 0.3
+    - _RimWidth: 0.65
+    - _RingStrength: 1
+    - _RippleStrength: 0.34
+    - _SeaInfluence: 0
+    - _ShoreAlpha: 0.03
+    - _Sparkle: 0.2
+    - _WaveSize: 9
+    m_Colors:
+    - _Absorption: {r: 0.32, g: 0.06, b: 0.05, a: 0}
+    - _CausticColor: {r: 0.92, g: 1, b: 0.96999997, a: 1}
+    - _DeepColor: {r: 0.16, g: 0.55, b: 0.66, a: 1}
+    - _RimColor: {r: 0.93, g: 1, b: 0.98, a: 1}
+    - _RippleColor: {r: 0.66, g: 0.92, b: 0.95, a: 1}
+    - _RiverBankColor: {r: 0.34, g: 0.78, b: 0.7, a: 1}
+    - _RiverDeepColor: {r: 0.14, g: 0.5, b: 0.56, a: 1}
+    - _SeaColor: {r: 0.3, g: 0.67, b: 0.66, a: 1}
+    - _ShallowColor: {r: 0.42, g: 0.86, b: 0.82, a: 1}
+    - _SkyColor: {r: 0.7, g: 0.88, b: 0.97999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

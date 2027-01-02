@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Bawang Bombay Mutasi
   icon: {fileID: 21300000, guid: 967e2049d7554326b597fa3a00bbbb77, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 967e2049d7554326b597fa3a00bbbb77, type: 3}
-  inventoryDescription: Hasil panen Bawang Bombay. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Bawang Bombay Mutasi: warnanya lain dari yang biasa. Hadiah
+    langka dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: f8de966474f241bc8a399779f0e52ca0, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: a3e47c70b8bc4aab87e17008613a592f, type: 3}
+  worldPrefab: {fileID: 7240913779351976734, guid: 993de9dd910de3e45867f8fbe62f001e, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: f8de966474f241bc8a399779f0e52ca0, type: 2}
+  baitKind: 0

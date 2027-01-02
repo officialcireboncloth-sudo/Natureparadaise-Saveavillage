@@ -194,7 +194,7 @@ Shader "Nature Paradise/Soil State"
                 // wet texture, colour and gloss together rather than fading only colour.
                 float wetEdge = min(max(_WetEdgeWidth, edge), min(size.x, size.y) * .4);
                 half wetCoverage = 1 - smoothstep(-wetEdge, -edge * .25, distance + noise * wetEdge * .16);
-                wetness *= wetCoverage;
+                wetness *= _TileBlend > .5h ? wetCoverage : 1;
 
                 half3 soilColor = _BaseColor.rgb * lerp(half3(1, 1, 1), _WetColorMultiplier.rgb, wetness);
                 // Local metres keep texture size independent of field dimensions and

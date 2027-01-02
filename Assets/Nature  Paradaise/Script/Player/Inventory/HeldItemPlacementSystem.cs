@@ -2,8 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Menampilkan item hotbar terpilih di tangan dan menyediakan dua aksi terpisah:
-/// Drop (fisika) serta Place (stabil dengan preview permukaan).
+/// Menampilkan item hotbar terpilih di tangan dan menyediakan dua aksi:
+/// meletakkannya di dunia (dengan preview permukaan) atau menyimpannya kembali ke tas.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Inventory))]
@@ -11,9 +11,9 @@ using UnityEngine;
 public sealed class HeldItemPlacementSystem : MonoBehaviour
 {
     [Header("Input PC")]
-    [SerializeField] KeyCode dropKey = KeyCode.G;
+    [SerializeField] KeyCode storeKey = KeyCode.G;
     [SerializeField] KeyCode placeKey = KeyCode.P;
-    [Tooltip("Tahan tombol ini bersama Drop/Place untuk mengeluarkan seluruh stack.")]
+    [Tooltip("Tahan tombol ini bersama Place untuk meletakkan seluruh stack.")]
     [SerializeField] KeyCode wholeStackModifier = KeyCode.LeftShift;
 
     [Header("Placement")]
@@ -26,14 +26,6 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
     [SerializeField] bool requireSurfaceMarker;
     [Tooltip("Ruang tambahan di sekitar model ketika memeriksa tabrakan placement.")]
     [SerializeField, Min(0f)] float clearancePadding = 0.025f;
-
-    [Header("Drop Physics")]
-    [Tooltip("Jarak awal item dari pusat player ketika dijatuhkan.")]
-    [SerializeField, Min(0.25f)] float dropForwardOffset = 1.05f;
-    [Tooltip("Ketinggian awal item agar dapat jatuh secara natural.")]
-    [SerializeField, Min(0f)] float dropHeight = 0.85f;
-    [Tooltip("Dorongan horizontal ringan ketika item dilepas.")]
-    [SerializeField, Min(0f)] float dropForwardVelocity = 0.8f;
 
     [Header("Animation Impact Timing")]
     [SerializeField, Min(0f)] float placeImpactDelay = 0.65f;
@@ -113,7 +105,12 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
     {
         EnsureHandAnchor();
         HeldItemVisuals.NormalizeAnchor(handAnchor);
+        // The arms hold the thing; while it is put down the animation has them again.
+        carryPose ??= new CarriedItemPose(transform);
+        carryPose.Apply(handAnchor, heldVisual != null && heldVisual.activeSelf && !actionBusy && !IsHeldPitchfork(GetSelectedStack()) && (movement == null || !movement.IsRiding));
     }
+
+    CarriedItemPose carryPose;
 
     void Update()
     {
@@ -131,12 +128,12 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
             if (rangePreview != null) rangePreview.SetActive(false);
             return;
         }
-        bool canDrop = CanDrop(selected);
+        bool canStore = HasHeldWorldAction(selected);
         bool canPlace = CanPlace(selected);
         bool plantingTree = selected?.item?.treeDefinition != null;
         if (previewVisual != null) previewVisual.SetActive(canPlace && (!plantingTree || hasTreePlacementTarget));
         if (rangePreview != null) rangePreview.SetActive(canPlace);
-        if (!canDrop && !canPlace) return;
+        if (!canStore) return;
 
         if (canPlace && Time.unscaledTime >= nextPreviewRefresh)
         {
@@ -146,10 +143,10 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
 
         // WorldInteractionPrompt membutuhkan request setiap frame. Validasi raycast tetap
         // memakai interval terpisah agar prompt stabil tanpa menambah beban physics.
-        RequestActionPrompt(selected.item, canDrop, canPlace);
+        RequestActionPrompt(selected, canPlace);
 
-        if (canDrop && PressHeldAction(dropKey, plantingTree))
-            DropSelected(GameplayInput.GetKey(wholeStackModifier));
+        if (PressHeldAction(storeKey, plantingTree))
+            StoreSelected();
         else if (canPlace && (PressHeldAction(placeKey, plantingTree) ||
                               plantingTree && PlayerInteractionTarget.PressAction(this, KeyCode.F)))
             PlaceSelected(GameplayInput.GetKey(wholeStackModifier));
@@ -165,24 +162,23 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
         return treeSeedling ? WorldInteractionPrompt.AllowsAction(this) : WorldInteractionPrompt.IsDisplayedFor(this);
     }
 
-    /// <summary>Dipakai UI mobile untuk menjatuhkan satu item atau seluruh stack.</summary>
-    public void RequestDrop(bool wholeStack = false) { if (CanRequestHeldAction()) DropSelected(wholeStack); }
+    /// <summary>Dipakai UI mobile untuk menyimpan item yang dipegang ke tas.</summary>
+    public void RequestStore() { if (CanRequestHeldAction()) StoreSelected(); }
 
     /// <summary>Dipakai UI mobile untuk meletakkan satu item atau seluruh stack.</summary>
     public void RequestPlace(bool wholeStack = false) { if (CanRequestHeldAction()) PlaceSelected(wholeStack); }
 
     bool CanStartHeldAction => isActiveAndEnabled && !actionBusy && (movement == null || !movement.IsMovementLocked);
 
-    void DropSelected(bool wholeStack)
+    void StoreSelected()
     {
         ItemStack stack = GetSelectedStack();
-        if (!CanStartHeldAction || !CanDrop(stack) || UsesFeedingTrough(stack)) return;
-        int amount = wholeStack ? stack.count : 1;
-        ItemSO item = stack.item;
-        Vector3 facing = GetFacing();
-        Vector3 position = transform.position + facing * dropForwardOffset + Vector3.up * dropHeight;
-        StartCoroutine(PlaceOrDropRoutine(false,item,amount,stack.qualityStars,
-            stack.fishSizeCm,stack.fishWeightKg,position,Quaternion.identity,facing));
+        if (!CanStartHeldAction || !HasHeldWorldAction(stack) || UsesFeedingTrough(stack)) return;
+        string itemName = stack.item.itemName; int before = stack.count;
+        int moved = inventory.StoreInBag(hotbarUI.SelectedIndex);
+        SaveLoadFeedback.Instance?.ShowMessage(moved == 0 ? "Tas penuh."
+            : moved < before ? $"{itemName} x{moved} masuk tas, sisanya tidak muat." : $"{itemName} x{moved} masuk tas.");
+        GameplayInput.ConsumeCurrentFrame();
     }
 
     void PlaceSelected(bool wholeStack)
@@ -194,26 +190,26 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
         if (!placementValid)
         {
             SaveLoadFeedback.Instance?.ShowMessage(plantingTree
-                ? hasTreePlacementTarget ? "Petak ini terisi, terkunci, atau terhalang." : "Hadap ke petak kebun untuk menanam bibit pohon."
+                ? hasTreePlacementTarget ? TreeTooNear ? "Terlalu dekat, beri jarak 1 petak dari pohon lain." : "Pohon butuh 3 x 3 petak kosong." : "Hadap ke petak kebun untuk menanam bibit pohon."
                 : "Permukaan tidak valid untuk menaruh item");
             return;
         }
 
         int amount = wholeStack && !stack.item.IsFarmPlacement ? stack.count : 1;
         ItemSO item = stack.item;
-        StartCoroutine(PlaceOrDropRoutine(true,item,amount,stack.qualityStars,
-            stack.fishSizeCm,stack.fishWeightKg,placementPoint,placementRotation,Vector3.zero));
+        StartCoroutine(PlaceRoutine(item,amount,stack.qualityStars,
+            stack.fishSizeCm,stack.fishWeightKg,placementPoint,placementRotation));
     }
 
     bool UsesFeedingTrough(ItemStack stack) => stack?.item!=null &&
         (BarnInteriorSceneController.Instance!=null &&
         BarnInteriorSceneController.Instance.IsFeedingInRange(transform,stack.item) || FishPond.UsesFeedingContext(transform,stack.item));
 
-    IEnumerator PlaceOrDropRoutine(bool controlledPlace,ItemSO item,int amount,int qualityStars,
-        float fishSizeCm,float fishWeightKg,Vector3 position,Quaternion rotation,Vector3 dropDirection)
+    IEnumerator PlaceRoutine(ItemSO item,int amount,int qualityStars,
+        float fishSizeCm,float fishWeightKg,Vector3 position,Quaternion rotation)
     {
         actionBusy=true;
-        bool plantingTree = controlledPlace && item.treeDefinition != null;
+        bool plantingTree = item.treeDefinition != null;
         if (plantingTree) movement?.FaceTowardsInteraction(position);
         movement?.AcquireMovementLock(this);
         movement?.SetHoldingItemAnimation(false);
@@ -234,27 +230,22 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
         }
 
         PlacedWorldItem worldItem=PlacedWorldItem.Spawn(item,amount,position,rotation,
-            !controlledPlace,qualityStars,fishSizeCm,fishWeightKg);
+            false,qualityStars,fishSizeCm,fishWeightKg);
         if(worldItem==null)
         {
             inventory.Add(item,amount,qualityStars,fishSizeCm,fishWeightKg);
-            SaveLoadFeedback.Instance?.ShowMessage(controlledPlace?"Place item gagal":"Drop item gagal");
+            SaveLoadFeedback.Instance?.ShowMessage("Barang gagal diletakkan.");
             float failedRemaining=Mathf.Max(0f,placeActionDuration-placeImpactDelay);
             if(failedRemaining>0f) yield return new WaitForSeconds(failedRemaining);
             FinishPlaceAction();
             yield break;
         }
 
-        if(!controlledPlace)
-        {
-            Rigidbody body=worldItem.GetComponent<Rigidbody>();
-            if(body!=null) body.linearVelocity=dropDirection*dropForwardVelocity;
-        }
-        else if(item.IsSprinkler && FieldArea.TryGetAt(position,out FieldArea field,out _,out _))
+        if(item.IsSprinkler && FieldArea.TryGetAt(position,out FieldArea field,out _,out _))
             FarmPlacement.WaterField(field);
 
         SaveLoadFeedback.Instance?.ShowMessage(plantingTree ? $"{item.itemName} berhasil ditanam."
-            : $"{(controlledPlace?"Place":"Drop")} {item.itemName} x{amount}");
+            : $"{item.itemName} x{amount} diletakkan.");
         float remaining=Mathf.Max(0f,placeActionDuration-placeImpactDelay);
         if(remaining>0f) yield return new WaitForSeconds(remaining);
         FinishPlaceAction();
@@ -323,6 +314,8 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
         previewMaterial.color = placementValid ? validPreviewColor : invalidPreviewColor;
     }
 
+    bool TreeTooNear => FieldArea.TryGetAt(placementPoint, out var field, out int x, out int z) && FarmPlacement.TreeTooNear(field, x, z);
+
     bool CanStillPlantTree(Vector3 position) => farming != null &&
         FieldArea.TryGetAt(position, out var field, out int x, out int z) && farming.CanPlantTreeAt(field, x, z);
 
@@ -375,37 +368,33 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
         }
     }
 
-    void RequestActionPrompt(ItemSO item, bool canDrop, bool canPlace)
+    void RequestActionPrompt(ItemStack stack, bool canPlace)
     {
+        ItemSO item = stack.item;
         if (item == null)
             return;
 
         if (item.treeDefinition != null && canPlace)
         {
             Transform treeAnchor = hasTreePlacementTarget ? previewVisual.transform : heldVisual?.transform;
-            string action = placementValid ? $"{placeKey} / F: tanam bibit pohon"
-                : hasTreePlacementTarget ? "Petak tidak bisa ditanami" : "Hadap ke petak kebun";
-            if (canDrop) action += $"  |  {dropKey}: jatuhkan";
+            string action = placementValid ? $"{placeKey} / F: tanam bibit"
+                : hasTreePlacementTarget ? TreeTooNear ? "Beri jarak 1 petak dari pohon lain" : "Butuh 3 x 3 petak kosong" : "Hadap ke petak kebun";
+            action += $"  |  {storeKey}: simpan ke tas";
             float distance = hasTreePlacementTarget ? Vector3.Distance(transform.position, placementPoint) : 50f;
             WorldInteractionPrompt.Request(this, treeAnchor, $"{item.itemName}\n{action}", distance, 0.65f,
                 placementValid ? () => RequestPlace() : null);
             return;
         }
 
-        string actions;
-        if (canDrop && canPlace)
-            actions = $"{placeKey}: Place  |  {dropKey}: Drop";
-        else if (canPlace)
-            actions = $"{placeKey}: Place";
-        else
-            actions = $"{dropKey}: Drop";
+        string actions = canPlace ? $"{placeKey}: letakkan | {storeKey}: simpan ke tas" : $"{storeKey}: simpan ke tas";
+        if (canPlace && stack.count > 1 && !item.IsFarmPlacement) actions += " | Tahan Shift: letakkan semuanya";
 
         Transform anchor = canPlace && previewVisual != null ? previewVisual.transform : heldVisual?.transform;
         if (anchor != null)
         {
             // Hint held-item berprioritas rendah. Prompt kasur, TV, pickup, atau tanaman
             // yang sedang didekati boleh menggantikannya tanpa saling berkedip.
-            WorldInteractionPrompt.Request(this, anchor, $"{item.itemName}  -  {actions}  |  Shift: semua", 50f, 0.65f);
+            WorldInteractionPrompt.Request(this, anchor, $"{item.itemName}\n{actions}", 50f, 0.65f);
         }
     }
 
@@ -446,7 +435,9 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
         }
         if (item.canPlaceInWorld)
             EnsurePreview(item);
+        if (!isHeldPitchfork) CarriedItemPose.Across(heldVisual);
         HeldItemVisuals.Fit(heldVisual,item);
+        if (!isHeldPitchfork) { carryPose ??= new CarriedItemPose(transform); carryPose.Take(heldVisual); }
     }
 
     public void SetAnimalCarrySuppressed(bool suppressed)
@@ -599,9 +590,6 @@ public sealed class HeldItemPlacementSystem : MonoBehaviour
     bool IsHeldPitchfork(ItemStack stack) =>
         stack?.item != null && stack.count > 0 && stack.item.equippedTool == PlayerToolType.Pitchfork &&
         stack.item.worldPrefab != null && GetComponent<PlayerHeldTools>()?.Catalog?.Find(PlayerToolType.Pitchfork)==null;
-
-    static bool CanDrop(ItemStack stack) =>
-        HasHeldWorldAction(stack) && stack.item.canDropToWorld;
 
     static bool CanPlace(ItemStack stack) =>
         HasHeldWorldAction(stack) && (stack.item.canPlaceInWorld || stack.item.canDropToWorld);

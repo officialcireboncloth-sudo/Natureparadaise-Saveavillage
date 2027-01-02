@@ -144,7 +144,7 @@ public sealed class ShippingBin : MonoBehaviour
         if (!PlayerInteractionTarget.Contains(playerInventory.transform, transform)) return;
         float distance = Vector3.Distance(playerInventory.transform.position, transform.position);
         WorldInteractionPrompt.Request(this, transform,
-            PendingItemCount>0?$"{interactKey}: Peti Panen  •  {PendingItemCount} barang  •  {PendingEstimatedValue:N0} G":$"{interactKey}: Peti Panen",
+            PendingItemCount>0?$"{interactKey}: menjual hasil panen — {PendingItemCount} barang, {PendingEstimatedValue:N0} G":$"{interactKey}: menjual hasil panen",
             distance, promptHeight, OpenFromPrompt);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey)) OpenPanel();
     }

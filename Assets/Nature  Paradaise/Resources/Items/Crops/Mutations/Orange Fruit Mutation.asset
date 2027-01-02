@@ -3,22 +3,63 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Orange Fruit Mutation
+  m_EditorClassIdentifier: 
   itemId: item.orange_fruit_mutation
-  itemName: Orange Mutasi
-  buyPrice: 0
-  sellPrice: 40
-  category: 2
-  maxStack: 16
-  equippedTool: 0
-  foodPreparation: 1
-  canDropToWorld: 1
-  worldScale: {x: 1, y: 1, z: 1}
-  refrigeratorCategory: 2
-  isMutatedCrop: 1
-  mutationSourceItem: {fileID: 11400000, guid: ad726a9495424bacbe3aa0100000006f, type: 2}
-  inventoryDescription: Mutasi langka dari panen pohon bintang 5. Harga jual 3x buah normal bintang yang sama.
+  itemName: Jeruk Mutasi
   icon: {fileID: 21300000, guid: 9ba1805bdb1e5cae8f76becb722fa036, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 9ba1805bdb1e5cae8f76becb722fa036, type: 3}
-  worldPrefab: {fileID: 100, guid: 72b7d0eaacb64b54a0ee07ce7ec51c1d, type: 3}
+  inventoryDescription: 'Jeruk Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
+  buyPrice: 0
+  sellPrice: 40
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: ad726a9495424bacbe3aa0100000006f, type: 2}
+  countsAs: {fileID: 0}
+  category: 2
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
+  maxStack: 16
+  equippedTool: 0
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
+  fertilizerLevel: 0
+  requiredVillageLevel: 1
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 1
+  cropBoosterPercent: 0
+  canDropToWorld: 1
+  canPlaceInWorld: 0
+  worldPrefab: {fileID: 3390166170780149227, guid: 05078726036f47d48a7aa66e035e471f, type: 3}
+  worldScale: {x: 0.33581248, y: 0.33581248, z: 0.33581248}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
+  isEdible: 0
+  foodPreparation: 1
+  healthRestore: 0
+  staminaRestore: 0
+  hungerRestore: 0
+  refrigeratorCategory: 2
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

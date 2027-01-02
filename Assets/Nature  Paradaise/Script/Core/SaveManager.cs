@@ -73,6 +73,7 @@ public class SaveManager : MonoBehaviour
         public float playerX;
         public float playerY;
         public float playerZ;
+        public CharacterLook look;
         public bool hasPlayerLocation;
         public PlayerLocationSaveData savedPlayerLocation;
         public bool hasStarterPitchfork;
@@ -359,6 +360,7 @@ public class SaveManager : MonoBehaviour
     /// <summary>What belongs to the player and travels along on a visit.</summary>
     static void CopyPersonal(SaveData from, SaveData to)
     {
+        to.look = from.look;
         to.hasStarterPitchfork = from.hasStarterPitchfork;
         to.hasStarterMilker = from.hasStarterMilker;
         to.hasHuntingKit = from.hasHuntingKit;
@@ -492,6 +494,7 @@ public class SaveManager : MonoBehaviour
         SaveData data =
             new SaveData();
         data.helpedUpTo = CoopSession.HelpedUpTo;
+        data.look = PlayerLook.Current;
 
         // -------------------------
         // GOLD
@@ -862,6 +865,7 @@ public class SaveManager : MonoBehaviour
         // Draw the black cover before replacing buildings, animals, inventory or the player pose.
         yield return null;
         SaveSlots.Select(slot);
+        PlayerLook.Set(data.look);
 
         // -------------------------
         // LOAD GOLD

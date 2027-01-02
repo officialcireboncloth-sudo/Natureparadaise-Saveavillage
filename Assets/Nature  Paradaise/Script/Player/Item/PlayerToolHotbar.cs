@@ -45,15 +45,53 @@ public sealed class PlayerToolHotbar : MonoBehaviour
     [SerializeField] bool allowDebugToolShortcuts;
     [Header("Use Tool")]
     [SerializeField] KeyCode useToolKey = KeyCode.F;
-    [SerializeField] bool allowLeftMouse;
+    [SerializeField, HideInInspector] bool allowLeftMouse;
+    [Tooltip("Klik kiri memakai tool yang dipegang, ke arah kursor. Tahan untuk mengulang.")]
+    [SerializeField] bool leftMouseUsesTool = true;
+    [SerializeField, Min(.1f)] float holdToRepeatSeconds = .3f;
+    bool mouseHeldOnWorld;
+    float mouseHeldSince;
+    // A click made while a tool is still swinging is used as soon as the swing is over.
+    const float ClickKeptSeconds = .5f;
+    float clickedAt = -10f;
+    int clickUsedFrame = -1;
 
     bool mobileUsePending;
 
     public PlayerToolType SelectedTool => selectedTool;
     public event Action<PlayerToolType> SelectionChanged;
 
+    /// <summary>Tools that are swung with the left mouse button. Rod, bow and the like read the mouse themselves.</summary>
+    static bool IsMouseTool(PlayerToolType tool) => tool is PlayerToolType.Hoe or PlayerToolType.Seed or PlayerToolType.WateringCan or
+        PlayerToolType.Fertilizer or PlayerToolType.CropBooster or PlayerToolType.Sickle or PlayerToolType.Hammer or PlayerToolType.Axe;
+
+    static bool MenuBlocksMouse => FertilizerProcessor.BlocksWorldPointer || MarketStand.BlocksWorldPointer ||
+        ShippingBin.BlocksWorldPointer || ToolStorageChest.BlocksWorldPointer || Refrigerator.BlocksWorldPointer || HouseStorageChest.BlocksWorldPointer ||
+        EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+    /// <summary>A click beside the menus, or the button held down since such a click.</summary>
+    bool MouseWantsTool()
+    {
+        if (!leftMouseUsesTool && !allowLeftMouse || Application.isMobilePlatform || Input.touchCount > 0) return false;
+        if (GameplayInput.GetKeyDown(KeyCode.Mouse0))
+        {
+            NoteClick(); clickedAt = -10f; clickUsedFrame = Time.frameCount;
+            return mouseHeldOnWorld;
+        }
+        if (Time.unscaledTime - clickedAt < ClickKeptSeconds && !MenuBlocksMouse) { clickedAt = -10f; return true; }
+        if (!GameplayInput.GetKey(KeyCode.Mouse0)) { mouseHeldOnWorld = false; return false; }
+        return mouseHeldOnWorld && Time.unscaledTime - mouseHeldSince >= holdToRepeatSeconds && !MenuBlocksMouse;
+    }
+
+    void NoteClick()
+    {
+        mouseHeldOnWorld = !MenuBlocksMouse; mouseHeldSince = Time.unscaledTime;
+        clickedAt = mouseHeldOnWorld ? Time.unscaledTime : -10f;
+    }
+
     void Update()
     {
+        if (clickUsedFrame != Time.frameCount && IsMouseTool(selectedTool) && !Application.isMobilePlatform && Input.touchCount == 0 && GameplayInput.GetKeyDown(KeyCode.Mouse0)) NoteClick();
         if (!allowDebugToolShortcuts) return;
         if (GameplayInput.GetKeyDown(hoeKey)) ToggleTool(PlayerToolType.Hoe);
         else if (GameplayInput.GetKeyDown(seedKey)) ToggleTool(PlayerToolType.Seed);
@@ -77,12 +115,13 @@ public sealed class PlayerToolHotbar : MonoBehaviour
             return false;
         }
 
-        bool mousePressed = allowLeftMouse && GameplayInput.GetKeyDown(KeyCode.Mouse0);
-        if (FertilizerProcessor.BlocksWorldPointer || MarketStand.BlocksWorldPointer ||
-            ShippingBin.BlocksWorldPointer || ToolStorageChest.BlocksWorldPointer || Refrigerator.BlocksWorldPointer || HouseStorageChest.BlocksWorldPointer)
-            mousePressed = false;
-        if (mousePressed && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-            mousePressed = false;
+        bool mousePressed = IsMouseTool(tool) && MouseWantsTool();
+        // Turn to the cursor first: what is chosen next lies before the player.
+        if ((mousePressed || mobileUsePending && ToolPointer.DebugPoint.HasValue) && ToolPointer.TryGround(transform, out Vector3 aim))
+        {
+            Vector3 way = aim - transform.position; way.y = 0f;
+            if (way.sqrMagnitude > .04f) GetComponent<PlayerController>()?.FaceTowardsInteraction(aim);
+        }
 
         bool keyboardPressed=PlayerInteractionTarget.PressAction(promptOwner, useToolKey);
         bool requested = keyboardPressed || mousePressed || mobileUsePending;
@@ -97,7 +136,7 @@ public sealed class PlayerToolHotbar : MonoBehaviour
         if (selectedTool == tool)
             return;
         selectedTool = tool;
-        mobileUsePending = false;
+        mobileUsePending = false; clickedAt = -10f;
         SelectionChanged?.Invoke(tool);
     }
 
@@ -123,7 +162,7 @@ public sealed class PlayerToolHotbar : MonoBehaviour
     /// <summary>Stops pending tool contacts and releases only action-owned locks when putting tools away.</summary>
     public void CancelCurrentAction()
     {
-        mobileUsePending = false;
+        mobileUsePending = false; clickedAt = -10f;
         GetComponent<PlayerToolApproach>()?.Cancel();
         GetComponent<FarmingTool>()?.CancelAction();
         GetComponent<SeedTool>()?.CancelAction();

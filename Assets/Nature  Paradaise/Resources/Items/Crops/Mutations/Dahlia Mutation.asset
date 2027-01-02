@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Dahlia Mutasi
   icon: {fileID: 21300000, guid: e5ca765bde2442d39127f7946ee5c889, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: e5ca765bde2442d39127f7946ee5c889, type: 3}
-  inventoryDescription: Hasil panen Dahlia. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Dahlia Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: fb5f9bdceca74c71933e979d9c167c55, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: c0dc50bf7d0d4381a5440c9b897e5863, type: 3}
+  worldPrefab: {fileID: 4798612910824263873, guid: 09898d240339a5d49b6bedc2029a6f80, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: fb5f9bdceca74c71933e979d9c167c55, type: 2}
+  baitKind: 0

@@ -65,7 +65,7 @@ public abstract class DataDrivenModal : MonoBehaviour
         var root=new GameObject(name,typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));root.transform.SetParent(transform,false);uiRoot=root;
         root.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;root.GetComponent<Canvas>().sortingOrder=450;
         var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
-        var scrim=Panel("Backdrop",root.transform,new(0,0),new(1,1),new(.035f,.06f,.07f,.46f),0);scrim.GetComponent<Image>().raycastTarget=true;
+        var scrim=Panel("Backdrop",root.transform,new(0,0),new(1,1),new(.059f, .052f, .049f,.46f),0);scrim.GetComponent<Image>().raycastTarget=true;
         var safe=GameplayHUDStyle.Rect("Safe Area",root.transform,Vector2.zero,Vector2.one);safe.gameObject.AddComponent<SafeAreaFitter>();return safe;
     }
     protected static RectTransform Panel(string name,Transform parent,Vector2 min,Vector2 max,Color? color=null,float radius=12)
@@ -76,7 +76,7 @@ public abstract class DataDrivenModal : MonoBehaviour
     {
         var r=Panel(name,parent,min,max,GameplayHUDStyle.Card);var image=r.GetComponent<Image>();image.raycastTarget=true;
         var b=r.gameObject.AddComponent<Button>();b.targetGraphic=image;b.navigation=new Navigation{mode=Navigation.Mode.None};
-        var colors=b.colors;colors.normalColor=Color.white;colors.highlightedColor=new(1.18f,1.18f,1.1f);colors.pressedColor=new(.85f,.95f,.82f);colors.selectedColor=Color.white;colors.disabledColor=new(1,1,1,.82f);colors.fadeDuration=.12f;b.colors=colors;
+        var colors=b.colors;colors.normalColor=Color.white;colors.highlightedColor=new(1.18f,1.18f,1.1f);colors.pressedColor=new(.29f, .22f, .17f);colors.selectedColor=Color.white;colors.disabledColor=new(1,1,1,.82f);colors.fadeDuration=.12f;b.colors=colors;
         var label=Text("Label",r,value,22,new(.06f,.10f),new(.94f,.90f));label.alignment=TextAlignmentOptions.Center;
         b.onClick.AddListener(()=>action());return b;
     }

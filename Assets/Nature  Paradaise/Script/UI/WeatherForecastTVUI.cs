@@ -56,8 +56,8 @@ public sealed class WeatherForecastTVUI : MonoBehaviour
     void OnDisable()=>Dispose();void OnDestroy()=>Dispose();
     void Build()
     {
-        theme=Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme");
-        var canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=460;
+        theme=GameLook.Theme(Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme"));
+        var canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=460; HudCover.Put(gameObject);
         var scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new(1920,1080);scaler.matchWidthOrHeight=.5f;
         gameObject.AddComponent<GraphicRaycaster>();if(EventSystem.current==null)new GameObject("EventSystem_TV",typeof(EventSystem),typeof(StandaloneInputModule));
         var shade=Rect("Dim World",transform,0,0,1,1).gameObject.AddComponent<Image>();shade.color=new(0,0,0,.22f);
@@ -68,7 +68,7 @@ public sealed class WeatherForecastTVUI : MonoBehaviour
         Text(panel,Owner != null && Owner.IsRadio ? "RADIO" : "TELEVISI",43,.035f,.913f,.58f,.97f).fontStyle=FontStyles.Bold;
         broadcast=Text(panel,"",21,.66f,.92f,.9f,.965f);
         Art("Leaf Image Slot",panel,theme?.leafIcon,.92f,.92f,.965f,.975f);
-        var line=Rect("Header Divider",panel,.035f,.901f,.965f,.903f).gameObject.AddComponent<Image>();line.color=new(.65f,.79f,.85f,.5f);line.raycastTarget=false;
+        var line=Rect("Header Divider",panel,.035f,.901f,.965f,.903f).gameObject.AddComponent<Image>();line.color=new(.830f, .732f, .687f,.5f);line.raycastTarget=false;
         var weatherTab=Button(panel,"Ramalan Cuaca",.027f,.806f,.495f,.884f,()=>SelectTab(0),theme?.forecastIcon);
         var villageTab=Button(panel,"Berita Desa",.515f,.806f,.975f,.884f,()=>SelectTab(1),theme?.newsIcon);
         tabMarkers[0]=Rect("Selection Indicator",weatherTab.transform,.08f,.025f,.92f,.055f).gameObject;
@@ -80,7 +80,7 @@ public sealed class WeatherForecastTVUI : MonoBehaviour
         date=Text(weather,"",21,.025f,.79f,.96f,.885f);
         currentIcon=Art("Current Weather Image Slot",weather,null,.07f,.56f,.22f,.78f);
         currentName=Text(weather,"",43,.25f,.63f,.64f,.80f);
-        Text(weather,"Suhu: belum tersedia",19,.25f,.55f,.64f,.64f).color=new(.72f,.81f,.86f);
+        Text(weather,"Suhu: belum tersedia",19,.25f,.55f,.64f,.64f).color=new(.867f, .765f, .718f);
         Art("Rain Image Slot",weather,theme?.rainIcon,.68f,.68f,.735f,.76f);
         Text(weather,"Peluang hujan: —",19,.745f,.68f,.97f,.76f);
         Art("Wind Image Slot",weather,theme?.windIcon,.68f,.56f,.735f,.64f);
@@ -102,7 +102,7 @@ public sealed class WeatherForecastTVUI : MonoBehaviour
         expandedHeadline=Text(newsPage.transform,"",30,.24f,.67f,.96f,.85f);
         expandedBody=Text(newsPage.transform,"",25,.055f,.3f,.945f,.60f);
         Text(newsPage.transform,"Informasi desa mengikuti kondisi hari ini.",20,.055f,.12f,.945f,.25f);
-        Text(panel,"Ramalan cuaca diperbarui setiap hari.",17,.035f,.085f,.79f,.122f).color=new(.73f,.83f,.89f);
+        Text(panel,"Ramalan cuaca diperbarui setiap hari.",17,.035f,.085f,.79f,.122f).color=new(.887f, .782f, .734f);
         Text(panel,"A / D  Pilih Menu      Enter  Buka      Esc / E  Tutup",20,.035f,.025f,.81f,.078f);
         Button(panel,"Tutup",.83f,.025f,.975f,.075f,()=>Owner.CloseTV());
         Art("Logo Image Slot",panel,theme?.logo,.79f,.084f,.97f,.129f);
@@ -143,8 +143,8 @@ public sealed class WeatherForecastTVUI : MonoBehaviour
     {
         var rect=Rect(label,parent,x1,y1,x2,y2);var image=GameplayHUDStyle.Surface(rect,Color.white,12);image.raycastTarget=true;
         var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;var colors=button.colors;
-        colors.normalColor=new(.23f,.32f,.38f,.85f);colors.selectedColor=colors.normalColor;colors.highlightedColor=new(.29f,.53f,.36f,.95f);
-        colors.pressedColor=new(.21f,.39f,.27f);colors.fadeDuration=0;button.colors=colors;GameplayHUDStyle.ButtonStates(button);button.navigation=new Navigation{mode=Navigation.Mode.None};
+        colors.normalColor=new(.330f, .291f, .273f,.85f);colors.selectedColor=colors.normalColor;colors.highlightedColor=new(.37f, .29f, .23f,.95f);
+        colors.pressedColor=new(.29f, .22f, .17f);colors.fadeDuration=0;button.colors=colors;GameplayHUDStyle.ButtonStates(button);button.navigation=new Navigation{mode=Navigation.Mode.None};
         rect.gameObject.AddComponent<MainMenuButtonAudio>();button.onClick.AddListener(action);
         var text=Text(rect,label,25,sprite!=null?.26f:.03f,.08f,.97f,.92f);text.alignment=TextAlignmentOptions.Midline;
         Art("Tab Image Slot",rect,sprite,.07f,.15f,.23f,.85f);return button;

@@ -45,7 +45,7 @@ public sealed class ShippingBinPresentation : MonoBehaviour
             lidPivot.localRotation=Quaternion.Slerp(start,target,Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/duration)));
             yield return null;
         }
-        lidPivot.localRotation=target;animation=null;GetComponent<LODGroup>()?.RecalculateBounds();
+        lidPivot.localRotation=target;animation=null;if(TryGetComponent<LODGroup>(out var lod))lod.RecalculateBounds();
     }
     void OnDisable(){if(animation!=null)StopCoroutine(animation);animation=null;wanted=false;if(lidPivot!=null)lidPivot.localRotation=closedRotation;}
 }

@@ -61,7 +61,7 @@ public sealed class AnimalBellUI : MonoBehaviour
         var weather=WeatherSystem.Instance;
         bool rain=weather!=null&&WeatherSystem.IsRainWeather(weather.CurrentWeather);
         bool snow=weather!=null&&(weather.CurrentWeather==WeatherType.Snow||weather.CurrentWeather==WeatherType.Blizzard);
-        warning.color=rain||snow?new(1,.72f,.3f):new(.78f,.87f,.93f);
+        warning.color=rain||snow?new(1,.72f,.3f):new(.935f, .824f, .773f);
         warning.text=weather==null?"Data cuaca belum tersedia.":rain||snow?$"{WeatherSystem.GetDisplayName(weather.CurrentWeather)}\nMasukkan hewan agar terlindung.":$"{WeatherSystem.GetDisplayName(weather.CurrentWeather)}\nHewan sehat dapat keluar pukul 06:00–18:00.";
         weatherImage.sprite=rain?theme?.rainIcon:snow?theme?.snowIcon:theme?.fairWeatherIcon;weatherImage.enabled=weatherImage.sprite!=null;
         if(!allowed&&InsideCount+MovingCount>0)feedback.text=$"Belum dapat keluar: {reason}.";
@@ -85,7 +85,7 @@ public sealed class AnimalBellUI : MonoBehaviour
     void OnDisable()=>Dispose();void OnDestroy()=>Dispose();
     void Build()
     {
-        theme=Resources.Load<AnimalBellTheme>("UI/AnimalBellTheme");var canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=455;
+        theme=GameLook.Theme(Resources.Load<AnimalBellTheme>("UI/AnimalBellTheme"));var canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=455; HudCover.Put(gameObject);
         var scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new(1920,1080);scaler.matchWidthOrHeight=.5f;
         gameObject.AddComponent<GraphicRaycaster>();if(EventSystem.current==null)new GameObject("EventSystem_Bell",typeof(EventSystem),typeof(StandaloneInputModule));
         var safe=Rect(transform,"Safe Area",0,0,1,1);safe.gameObject.AddComponent<SafeAreaFitter>();var panel=Rect(safe,"Bell Panel",.54f,.30f,.78f,.75f);
@@ -106,7 +106,7 @@ public sealed class AnimalBellUI : MonoBehaviour
     static Button Button(Transform parent,string value,float x,float y,float xx,float yy,UnityEngine.Events.UnityAction action)
     {
         var rect=Rect(parent,value,x,y,xx,yy);var graphic=GameplayHUDStyle.Surface(rect,Color.white,8);graphic.raycastTarget=true;var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=graphic;var colors=button.colors;
-        colors.normalColor=new(.22f,.29f,.34f,.94f);colors.selectedColor=colors.normalColor;colors.highlightedColor=new(.32f,.53f,.37f);colors.pressedColor=new(.23f,.40f,.28f);colors.disabledColor=new(.16f,.20f,.24f,.6f);colors.fadeDuration=0;button.colors=colors;GameplayHUDStyle.ButtonStates(button);button.navigation=new Navigation{mode=Navigation.Mode.None};rect.gameObject.AddComponent<MainMenuButtonAudio>();
+        colors.normalColor=new(.302f, .266f, .250f,.94f);colors.selectedColor=colors.normalColor;colors.highlightedColor=new(.37f, .29f, .23f);colors.pressedColor=new(.29f, .22f, .17f);colors.disabledColor=new(.212f, .187f, .175f,.6f);colors.fadeDuration=0;button.colors=colors;GameplayHUDStyle.ButtonStates(button);button.navigation=new Navigation{mode=Navigation.Mode.None};rect.gameObject.AddComponent<MainMenuButtonAudio>();
         Text(rect,value,20,.04f,.05f,.96f,.95f).alignment=TextAlignmentOptions.Center;button.onClick.AddListener(()=>{if(Instance!=null&&!Instance.disposed&&!GameplayPauseMenu.IsOpen)action();});return button;
     }
 }

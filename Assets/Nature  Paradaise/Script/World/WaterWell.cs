@@ -23,7 +23,7 @@ public sealed class WaterWell : MonoBehaviour
 
         WateringCanSystem can = playerInventory.GetComponent<WateringCanSystem>();
         string status = can != null ? $"{can.CurrentWater}/{can.MaximumWater}" : "100/100";
-        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: Isi Watering Can ({status})",
+        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: mengisi penyiram — Air {status}",
             Vector3.Distance(playerInventory.transform.position, transform.position), promptHeight);
         if (!PlayerInteractionTarget.PressPrompt(this, interactKey)) return;
 

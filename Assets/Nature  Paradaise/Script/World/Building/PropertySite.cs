@@ -354,7 +354,7 @@ public sealed class PropertySite : MonoBehaviour
             WorldInteractionPrompt.Request(
                 this,
                 buildingAnchor,
-                $"Demolish {activeDefinition?.displayName}?  {confirmKey}: Ya  {cancelKey}: Batal",
+                $"Bongkar {activeDefinition?.displayName}?\n{confirmKey}: bongkar | {cancelKey}: batal",
                 distance,
                 promptHeight
             );
@@ -389,7 +389,7 @@ public sealed class PropertySite : MonoBehaviour
             WorldInteractionPrompt.Request(
                 this,
                 buildingAnchor,
-                $"{interactKey}: Pindahkan {buildingName} ke sini  {cancelKey}: Batal",
+                $"{interactKey}: pindahkan {buildingName} ke sini | {cancelKey}: batal",
                 distance,
                 promptHeight
             );
@@ -405,10 +405,10 @@ public sealed class PropertySite : MonoBehaviour
         if (catalog != null && catalog.ContainsAnimalHousing)
             return;
 
-        string firstName = FirstCatalogDefinition != null ? FirstCatalogDefinition.displayName : "Catalog kosong";
+        string firstName = FirstCatalogDefinition != null ? FirstCatalogDefinition.displayName : "belum ada bangunan";
         string actionLabel = allowFreePlacement
-            ? $"{interactKey}: Buka Construction Menu ({firstName})"
-            : $"{interactKey}: Build di sini ({firstName})";
+            ? $"{interactKey}: pilih bangunan"
+            : $"{interactKey}: bangun {firstName} di sini";
         WorldInteractionPrompt.Request(
             this,
             buildingAnchor,
@@ -431,12 +431,12 @@ public sealed class PropertySite : MonoBehaviour
     void HandleConstructionInteraction(float distance)
     {
         int remaining = Mathf.Max(0, completionDay - CurrentDay);
-        string debugFinish = DebugShortcutsEnabled ? $"  Shift+{debugConfirmKey}: DEBUG lewati proses" : string.Empty;
+        string debugFinish = DebugShortcutsEnabled ? $"\nShift+{debugConfirmKey}: lewati proses (uji coba)" : string.Empty;
         WorldInteractionPrompt.Request(
             this,
             buildingAnchor,
             constructionProject != null ? $"{constructionProject.Status} · {constructionProject.Progress:P0}{debugFinish}" :
-                $"{activeDefinition?.displayName ?? "Construction"}: {remaining} hari lagi{debugFinish}",
+                $"{activeDefinition?.displayName ?? "Bangunan"}\n{remaining} hari lagi{debugFinish}",
             distance,
             promptHeight
         );
@@ -450,22 +450,22 @@ public sealed class PropertySite : MonoBehaviour
     void HandleCompletedInteraction(float distance)
     {
         string upgrade = activeDefinition != null && activeDefinition.HasUpgradeAfter(currentLevel)
-            ? $"{upgradeKey}: Upgrade  "
+            ? $"{upgradeKey}: tingkatkan | "
             : string.Empty;
         string relocate = activeDefinition != null && activeDefinition.canRelocate
-            ? $"{relocateKey}: Pindah  "
+            ? $"{relocateKey}: pindahkan | "
             : string.Empty;
         string demolish = activeDefinition != null && activeDefinition.canDemolish
-            ? $"{demolishKey}: Demolish"
+            ? $"{demolishKey}: bongkar"
             : string.Empty;
         string debugUpgrade = DebugShortcutsEnabled && activeDefinition != null && activeDefinition.HasUpgradeAfter(currentLevel)
-            ? $"  {debugConfirmKey}: DEBUG Upgrade Gratis (pakai tukang)"
+            ? $" | {debugConfirmKey}: tingkatkan gratis (uji coba)"
             : string.Empty;
 
         WorldInteractionPrompt.Request(
             this,
             buildingAnchor,
-            $"{activeDefinition?.displayName ?? "Building"} Lv.{currentLevel}  {upgrade}{relocate}{demolish}{debugUpgrade}",
+            $"{activeDefinition?.displayName ?? "Bangunan"} Lv.{currentLevel}\n{upgrade}{relocate}{demolish}{debugUpgrade}",
             distance,
             promptHeight
         );
@@ -495,31 +495,31 @@ public sealed class PropertySite : MonoBehaviour
             : null;
         bool canAfford = previewIsRelocation || previewDebugFree || CanAfford(level, out _);
         string validity = !previewLocationValid
-            ? "TEMPAT TIDAK VALID"
-            : canAfford ? "VALID" : "RESOURCE KURANG";
+            ? "tempat tidak cocok"
+            : canAfford ? "siap dibangun" : "bahan kurang";
         string requirements = previewIsRelocation
-            ? "<color=#58D982>Tanpa biaya relocate</color>"
+            ? "<color=#58D982>Pindah tanpa biaya</color>"
             : previewDebugFree
-                ? "<color=#58D982>DEBUG: biaya 0 · tetap dikerjakan tukang</color>"
+                ? "<color=#58D982>Uji coba: tanpa biaya</color>"
                 : BuildRequirementLabel(level);
         string navigation = previewAllowsCatalogNavigation
-            ? $"{previousBuildingKey}/{nextBuildingKey}: Pilih  "
+            ? $"{previousBuildingKey}/{nextBuildingKey}: ganti pilihan | "
             : string.Empty;
 
         Transform promptAnchor = previewObject != null ? previewObject.transform : buildingAnchor;
         int previewYaw = Mathf.RoundToInt(Mathf.Repeat(previewPlacementRotation.eulerAngles.y, 360f));
         string placementControls = previewUsesFreePlacement
-            ? previewDefinition.faceCameraOnPlacement ? "Gerakkan player: Pindah preview · Pintu menghadap kamera\n" : $"Gerakkan player: Pindah preview  {rotatePreviewKey}: Putar  Arah: {previewYaw} derajat\n"
+            ? previewDefinition.faceCameraOnPlacement ? "Berjalan untuk memindahkannya\n" : $"Berjalan untuk memindahkannya\n{rotatePreviewKey}: putar | "
             : string.Empty;
         string debugControls = DebugShortcutsEnabled && !previewDebugFree && !previewIsRelocation
-            ? $"  {debugConfirmKey}: Aktifkan DEBUG Gratis"
+            ? $" | {debugConfirmKey}: gratis (uji coba)"
             : string.Empty;
         WorldInteractionPrompt.Request(
             this,
             promptAnchor,
-            $"{previewDefinition?.displayName ?? "Building"} Lv.{previewLevel} [{validity}]\n" +
+            $"{previewDefinition?.displayName ?? "Bangunan"} Lv.{previewLevel}, {validity}\n" +
             (!previewLocationValid && !string.IsNullOrEmpty(previewLocationReason) ? $"{previewLocationReason}\n" : string.Empty) + $"{requirements}\n" +
-            $"{placementControls}{navigation}{confirmKey}: Konfirmasi{debugControls}  {cancelKey}: Batal",
+            $"{placementControls}{navigation}{confirmKey}: bangun{debugControls} | {cancelKey}: batal",
             distance,
             promptHeight
         );
@@ -1618,6 +1618,17 @@ public sealed class PropertySite : MonoBehaviour
     {
         if (data == null)
             return;
+
+        // A building put up freely that this save does not know, e.g. a friend's after a visit, is not on this farm.
+        foreach (PropertySite site in Registry.ToArray())
+            if (site != null && site.globalBuildInstance && !site.IsEmpty && !data.Exists(saved => saved != null && site.MatchesSavedSite(saved.siteId)))
+                site.Restore(new PropertySiteSaveData { siteId = site.siteId, buildingId = string.Empty, unlocked = site.unlocked });
+        RestoreThese(data);
+    }
+
+    /// <summary>Only the sites in the list change; on a visit that is what the owner just built, moved or took down.</summary>
+    public static void RestoreThese(List<PropertySiteSaveData> data)
+    {
 
         BuildingCatalogSO sharedCatalog = Resources.Load<BuildingCatalogSO>("Buildings/Field Building Catalog");
         for (int dataIndex = 0; dataIndex < data.Count; dataIndex++)

@@ -373,8 +373,8 @@ public sealed class Refrigerator : MonoBehaviour
         if (!PlayerInteractionTarget.ContainsPickup(playerInventory.transform, transform, interactionRadius)) return;
         float distance = PlayerInteractionTarget.SurfaceDistance(playerInventory.transform, transform);
         string prompt = RefrigeratorService.IsUnlocked
-            ? $"{interactKey}: Refrigerator | {RefrigeratorService.UsedSlots}/{RefrigeratorService.MaxSlots} slot"
-            : "Refrigerator terkunci — Upgrade House ke Lv.2";
+            ? $"{interactKey}: buka kulkas — Terisi {RefrigeratorService.UsedSlots} dari {RefrigeratorService.MaxSlots}"
+            : "Kulkas terkunci\nButuh Rumah Lv.2";
         WorldInteractionPrompt.Request(this, transform, prompt, distance, promptHeight);
         if (!PlayerInteractionTarget.PressPrompt(this, interactKey)) return;
         if (!RefrigeratorService.IsUnlocked)
@@ -468,7 +468,7 @@ public sealed class Refrigerator : MonoBehaviour
         ItemStack source = playerInventory != null ? playerInventory.GetSlot(inventorySlot) : null;
         if (source == null || source.item == null || source.count <= 0 || !source.item.CanStoreInRefrigerator)
         {
-            feedback = "Item ini tidak dapat disimpan di Refrigerator.";
+            feedback = "Item ini tidak dapat disimpan di kulkas.";
             return false;
         }
         int moved = Mathf.Min(amount, source.count);

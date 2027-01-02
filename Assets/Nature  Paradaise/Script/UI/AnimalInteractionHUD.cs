@@ -31,8 +31,8 @@ public sealed class AnimalInteractionHUD : MonoBehaviour
     void Awake()
     {
         inventory=GetComponent<Inventory>();
-        if(theme==null) theme=Resources.Load<AnimalInteractionTheme>("UI/AnimalInteractionTheme");
-        weatherArtwork=Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme");
+        if(theme==null) theme=GameLook.Theme(Resources.Load<AnimalInteractionTheme>("UI/AnimalInteractionTheme"));
+        weatherArtwork=GameLook.Theme(Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme"));
     }
     void Start() => BuildUI();
     void Update()
@@ -132,7 +132,7 @@ public sealed class AnimalInteractionHUD : MonoBehaviour
         actionIcon=Art(progress,"CareToolImageSlot",null,new Vector2(.025f,.20f),new Vector2(.16f,.86f));
         actionLabel=Text(progress,"Action","",22,new Vector2(.20f,.59f),new Vector2(.97f,.96f));
         var track=GameplayHUDStyle.Rect("ProgressTrack",progress,new Vector2(.20f,.30f),new Vector2(.96f,.46f));
-        track.gameObject.AddComponent<Image>().color=new Color(.08f,.12f,.14f,.9f);
+        track.gameObject.AddComponent<Image>().color=new Color(.121f, .107f, .100f,.9f);
         progressFill=GameplayHUDStyle.Rect("ProgressFill",track,Vector2.zero,new Vector2(0,1));progressFill.gameObject.AddComponent<Image>();
         remainingText=Text(progress,"Seconds","",18,new Vector2(.20f,.035f),new Vector2(.48f,.29f));
         Text(progress,"CancelHint","E / Esc: Batalkan",17,new Vector2(.49f,.035f),new Vector2(.96f,.29f)).alignment=TextAlignmentOptions.MidlineRight;
@@ -279,7 +279,7 @@ public sealed class AnimalInteractionHUD : MonoBehaviour
     {
         var root=GameplayHUDStyle.Rect("RenameInput",detailContents,Vector2.zero,Vector2.one);
         root.gameObject.AddComponent<LayoutElement>().preferredHeight=46;
-        var image=root.gameObject.AddComponent<Image>();image.color=new Color(.23f,.30f,.32f,.85f);
+        var image=root.gameObject.AddComponent<Image>();image.color=new Color(.309f, .273f, .256f,.85f);
         var input=root.gameObject.AddComponent<TMP_InputField>();input.targetGraphic=image;input.characterLimit=24;
         var area=GameplayHUDStyle.Rect("TextArea",root,new Vector2(.04f,.04f),new Vector2(.96f,.96f));area.gameObject.AddComponent<RectMask2D>();input.textViewport=area;
         var text=Text(area,"Text","",20,Vector2.zero,Vector2.one);text.enableAutoSizing=false;input.textComponent=text;
@@ -296,8 +296,8 @@ public sealed class AnimalInteractionHUD : MonoBehaviour
     {
         var image=GameplayHUDStyle.Surface(root,Color.white,8);image.raycastTarget=true;
         var button=root.gameObject.AddComponent<Button>();button.targetGraphic=image;
-        var colors=button.colors;colors.normalColor=new Color(.32f,.40f,.42f,.8f);colors.highlightedColor=new Color(.36f,.62f,.38f,.85f);
-        colors.pressedColor=new Color(.27f,.48f,.29f,.95f);colors.selectedColor=colors.normalColor;colors.disabledColor=new Color(.23f,.28f,.29f,.6f);button.colors=colors;
+        var colors=button.colors;colors.normalColor=new Color(.416f, .367f, .344f,.8f);colors.highlightedColor=new Color(.37f, .29f, .23f,.85f);
+        colors.pressedColor=new Color(.29f, .22f, .17f,.95f);colors.selectedColor=colors.normalColor;colors.disabledColor=new Color(.293f, .258f, .242f,.6f);button.colors=colors;
         root.gameObject.AddComponent<MainMenuButtonAudio>();
         Text(root,"Label",label,18,new Vector2(.03f,0),new Vector2(.97f,1)).alignment=TextAlignmentOptions.Center;
         button.onClick.AddListener(action);return button;
@@ -314,7 +314,7 @@ public sealed class AnimalInteractionHUD : MonoBehaviour
     void Surface(RectTransform r)
     {
         if(theme?.panel!=null){var image=r.gameObject.AddComponent<Image>();image.sprite=theme.panel;image.type=Image.Type.Sliced;image.raycastTarget=false;}
-        else GameplayHUDStyle.Surface(r,new Color(.14f,.19f,.21f,.88f),16);
+        else GameplayHUDStyle.Surface(r,new Color(.195f, .172f, .161f,.88f),16);
     }
     static TMP_Text Text(Transform parent,string name,string value,float size,Vector2 min,Vector2 max)=>GameplayHUDStyle.Text(name,parent,value,size,min,max);
     static Image Art(Transform parent,string name,Sprite sprite,Vector2 min,Vector2 max)
@@ -322,7 +322,7 @@ public sealed class AnimalInteractionHUD : MonoBehaviour
     void Row(RectTransform card,int row,string label,Sprite icon,out TMP_Text value)
     {
         float top=.64f-row*.15f, bottom=top-.15f;
-        var line=GameplayHUDStyle.Rect("Divider",card,new Vector2(.04f,top),new Vector2(.96f,top+.003f));var image=line.gameObject.AddComponent<Image>();image.color=new Color(.8f,.85f,.85f,.22f);image.raycastTarget=false;
+        var line=GameplayHUDStyle.Rect("Divider",card,new Vector2(.04f,top),new Vector2(.96f,top+.003f));var image=line.gameObject.AddComponent<Image>();image.color=new Color(.918f, .810f, .760f,.22f);image.raycastTarget=false;
         Art(card,"RowImageSlot_"+row,icon,new Vector2(.05f,bottom+.04f),new Vector2(.105f,top-.035f));
         Text(card,"RowLabel_"+row,label,19,new Vector2(.14f,bottom),new Vector2(.52f,top));
         value=Text(card,"RowValue_"+row,"",19,new Vector2(.53f,bottom),new Vector2(.96f,top));

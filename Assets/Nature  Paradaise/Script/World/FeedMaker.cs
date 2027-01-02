@@ -366,7 +366,7 @@ public sealed class FeedMaker : MonoBehaviour
         if(externalInteraction) return;
         if(inventory==null || !PlayerInteractionTarget.Contains(inventory.transform,transform)) return;
         string state=Output>0 ? $"Siap: Hewan {output} | Unggas {poultryFeedOutput} | Ikan {fishFeedOutput}" : jobs.Count>0 ? "Processing" : "Idle";
-        WorldInteractionPrompt.Request(this,transform,$"E: Buka Feed Maker Lv.{Level} — {state}\nF: Ambil 1 pakan",Vector3.Distance(inventory.transform.position,transform.position),1.5f);
+        WorldInteractionPrompt.Request(this,transform,$"Mesin Pakan Lv.{Level}\nF: ambil pakan | E: atur mesin\n{state}",Vector3.Distance(inventory.transform.position,transform.position),1.5f);
         if(PlayerInteractionTarget.PressPrompt(this, KeyCode.F))
         {
             FeedKind kind=dedicatedOutput?DedicatedFeedKind:fishFeedMode&&fishFeedOutput>0?FeedKind.Fish:

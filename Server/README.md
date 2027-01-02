@@ -207,6 +207,14 @@ Semua error memakai format problem details dengan field `code` (untuk logika cli
 
 Titipan disimpan di tabel `FarmHelp` (migrasi `FarmHelp`) dan dijalankan oleh game pemilik saat ia kembali; server tidak pernah mengubah save siapa pun. Pesan langsung berbentuk `penerima|jenis|isi`; server mengganti penerima dengan pengirim yang sebenarnya. Kebun yang sedang tersambung hanya ada di memori, jadi jalankan satu proses server saja.
 
+Selama pemilik online, tamu melihat dunia pemilik secara langsung: jam, tanaman, ternak, hewan liar, ikan, pohon, batu, rumput, barang yang diletakkan, dan bangunan. Saat pemilik offline, tamu berjalan di salinan save terakhir. Jamnya tetap jalan untuk tamu, tetapi save pemilik tidak berubah.
+
+### Tes di server sendiri (tanpa VPS)
+
+- **Dua pemain di satu komputer:** buka `Server/tools/start-local-server.cmd`, main di Editor dengan akun pertama, lalu buka Development Build Windows dengan akun kedua.
+- **HP di Wi-Fi yang sama:** buka `Server/tools/start-test-server-wifi.cmd`. Jendelanya menampilkan alamat, misalnya `http://192.168.1.10:5080`. Ketik alamat itu di kolom server pada layar masuk game. Kolom ini hanya ada di Editor dan Development Build.
+- Kalau Windows bertanya soal firewall, izinkan hanya untuk jaringan **Private**. Server ini tidak memakai HTTPS, jadi pakai akun uji dan jangan membukanya ke internet.
+
 ## Aturan keamanan
 
 - Password di-hash dengan PBKDF2 (ASP.NET Identity). Refresh token hanya disimpan dalam bentuk hash SHA-256.

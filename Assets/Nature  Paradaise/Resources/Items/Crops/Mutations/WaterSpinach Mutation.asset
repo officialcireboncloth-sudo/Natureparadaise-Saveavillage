@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Kangkung Mutasi
   icon: {fileID: 21300000, guid: 8af7db7e96364ef2b0064b88ab95cb90, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 8af7db7e96364ef2b0064b88ab95cb90, type: 3}
-  inventoryDescription: Hasil panen Kangkung. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Kangkung Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 487c8fa4a28d44ba885298f1dfd087a0, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: fc241392ea4246028490d1fe6b117e22, type: 3}
+  worldPrefab: {fileID: 5198876500777190121, guid: 7f5e66ce7dff0b34a8db3a2e5688cf55, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 487c8fa4a28d44ba885298f1dfd087a0, type: 2}
+  baitKind: 0

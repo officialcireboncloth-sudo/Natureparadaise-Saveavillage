@@ -69,7 +69,7 @@ public sealed class PlayerAnimalBell : MonoBehaviour
 
         nextUseTime = Time.unscaledTime + cooldown;
         selectedHome?.BellStation?.PlayRing();
-        GameAudio.PlayOneShot(audioSource, bellClip != null ? bellClip : GetFallbackBell(), GameAudioBus.Main);
+        GameAudio.PlayOneShot(audioSource, bellClip != null ? bellClip : HuntSounds.Recorded("Pemain/Lonceng") is { } recorded ? recorded : GetFallbackBell(), GameAudioBus.Main);
         int changed = 0;
         int targetCount = 0;
         int alreadyInState = 0;
@@ -246,7 +246,7 @@ public sealed class AnimalBellStation : MonoBehaviour
         float distance=HorizontalDistance(player.transform.position,visual.Approach.position);
         if(openMenuAction==null)openMenuAction=OpenMenu;
         WorldInteractionPrompt.Request(this,visual.PromptAnchor,
-            Application.isMobilePlatform?"Ketuk: Lonceng Kandang":"E: Lonceng Kandang",distance,.35f,openMenuAction);
+            "E: bunyikan lonceng kandang",distance,.35f,openMenuAction);
         if (!PlayerInteractionTarget.PressPrompt(this, KeyCode.E)) return;
         OpenMenu();
     }

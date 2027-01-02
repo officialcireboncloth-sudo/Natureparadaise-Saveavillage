@@ -6,6 +6,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Terra Natural
   itemId: item.terra_natural
+  inventoryIllustration: {fileID: 21300000, guid: 27096ca7ad3d586cea2c519d2cdff1ed, type: 3}
+  icon: {fileID: 21300000, guid: 27096ca7ad3d586cea2c519d2cdff1ed, type: 3}
   itemName: Terra Natural
   inventoryDescription: "Pulihkan kesuburan satu field ke 80 dalam 30 hari game melalui Pemindai Tanah. Field harus kosong dan terkunci selama proses."
   buyPrice: 0

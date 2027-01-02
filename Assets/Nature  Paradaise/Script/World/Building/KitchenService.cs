@@ -69,7 +69,7 @@ public static class KitchenService
         if ((AvailableEquipment & recipe.requiredEquipment) != recipe.requiredEquipment)
         { reason = $"Perlu {FormatEquipment(recipe.requiredEquipment)}."; return false; }
         if (batches <= 0 || recipe.resultAmount <= 0 || (long)recipe.resultAmount * batches > int.MaxValue) { reason = "Jumlah masak tidak valid."; return false; }
-        if (GetMaxBatch(inventory, recipe) < batches) { reason = "Bahan tidak cukup di Inventory + Refrigerator."; return false; }
+        if (GetMaxBatch(inventory, recipe) < batches) { reason = "Bahan di tas dan kulkas belum cukup."; return false; }
         int quality = CalculateOutputQuality(inventory, recipe, batches);
         if (!CanFitOutputAfterConsumption(inventory, recipe, batches, quality))
         { reason = "Inventory penuh untuk hasil masakan."; return false; }
@@ -95,7 +95,7 @@ public static class KitchenService
         QuestEventHub.Publish(QuestObjectiveType.Cook, recipe.Id, output, recipe.resultItem);
         int minutes = batches <= 1 ? recipe.baseCookingMinutes : recipe.baseCookingMinutes + (batches - 1) * 5;
         TimeManager.Instance?.AdvanceMinutes(minutes);
-        feedback = $"{recipe.DisplayName} x{output} selesai ({quality}★, +{minutes} menit).";
+        feedback = $"{recipe.DisplayName} x{output} selesai (kualitas {quality}, {minutes} menit).";
         Changed?.Invoke(); return true;
     }
 

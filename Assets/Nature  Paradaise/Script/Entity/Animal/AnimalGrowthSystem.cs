@@ -1290,6 +1290,20 @@ public sealed class AnimalGrowthSystem : MonoBehaviour
         return result;
     }
 
+    /// <summary>On a visit: the owner bought or hatched this one.</summary>
+    public static void EchoArrival(AnimalSaveData data)
+    {
+        if (data != null && Find(data.animalId) == null) ShopManager.AnimalService?.RestoreAnimal(data);
+    }
+
+    public static void EchoGone(string id)
+    {
+        var animal = Find(id);
+        if (animal == null) return;
+        animal.gameObject.SetActive(false);
+        if (animal.runtimePurchased) Destroy(animal.gameObject);
+    }
+
     public static void RestoreAll(List<AnimalSaveData> data)
     {
         if (data == null) return;

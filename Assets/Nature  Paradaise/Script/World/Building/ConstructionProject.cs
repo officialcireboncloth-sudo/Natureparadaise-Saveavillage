@@ -176,7 +176,7 @@ public sealed class ConstructionProject : MonoBehaviour
             {
                 bool returning=job.phase == ConstructionWorkerPhase.Returning;
                 Vector3 destination=returning ? job.departurePosition : job.workPosition;
-                walking=MoveWorker(destination);
+                walking=MoveWorker(destination);ArriveWhenStuck(destination);
                 if((visuals.Worker.position-destination).sqrMagnitude < .0025f)
                 {
                     job.phase=returning ? ConstructionWorkerPhase.Finished : ConstructionWorkerPhase.Working;
@@ -215,6 +215,15 @@ public sealed class ConstructionProject : MonoBehaviour
         job.workerPosition=visuals.Worker.position;job.workerRotation=visuals.Worker.rotation;
     }
     float RevealProgress=>Mathf.Clamp01(job.revealElapsed/(settings!=null?Mathf.Max(.5f,settings.revealSeconds):2.6f));
+    double stuckSince=-1;float nearest;Vector3 stuckGoal;
+    /// <summary>A paid order may never hang on a fence or hedge: without getting nearer for one game hour the builder is simply there.</summary>
+    void ArriveWhenStuck(Vector3 destination)
+    {
+        float left=Vector3.Distance(visuals.Worker.position,destination);double now=ConstructionJobData.ClockHours;
+        if(stuckSince<0 || stuckGoal!=destination || left<nearest-.5f || now<stuckSince){stuckSince=now;nearest=left;stuckGoal=destination;return;}
+        if(now-stuckSince<1)return;
+        visuals.Worker.position=destination;path=null;nextPathAttempt=0;stuckSince=-1;
+    }
     bool MoveWorker(Vector3 destination)
     {
         if(path == null && Time.unscaledTime>=nextPathAttempt)

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b281cbec95cbce54ea4b62681361e651, type: 3}
+  m_Name: Cowok
+  m_EditorClassIdentifier: 
+  parts:
+  - name: Alis
+    mesh: {fileID: 4300000, guid: a06f8b4507921e84cab98f5a12587779, type: 2}
+    material: {fileID: 2100000, guid: cee0ddf452f5d8443bb933435c62b58d, type: 2}
+    coveredBy: 00000000
+  - name: Atasan
+    mesh: {fileID: 4300000, guid: a82aa06279c3c4846bb5ca388417b1bf, type: 2}
+    material: {fileID: 2100000, guid: 1a4cadc916c1df749abda21def35288a, type: 2}
+    coveredBy: 00000000
+  - name: Badan
+    mesh: {fileID: 4300000, guid: 23e6d79942aca8e48b10c2b7768ee3a6, type: 2}
+    material: {fileID: 2100000, guid: 829858e6a1ffc8242bfcf9834c2cc7cd, type: 2}
+    coveredBy: 00000000010000000200000004000000
+  - name: Bawahan
+    mesh: {fileID: 4300000, guid: cdd1e6c91e285e444a1a115110cbd990, type: 2}
+    material: {fileID: 2100000, guid: 8594e4f1a626ea849bf23dc152dd28f2, type: 2}
+    coveredBy: 00000000
+  - name: Mata
+    mesh: {fileID: 4300000, guid: 213d0d725828fc14b889b5b76000350e, type: 2}
+    material: {fileID: 2100000, guid: 5bb54db509e05c14ea30f90d92a29ad5, type: 2}
+    coveredBy: 00000000
+  - name: Rambut
+    mesh: {fileID: 4300000, guid: e4880198e1db44147b9e93f2676badf7, type: 2}
+    material: {fileID: 2100000, guid: 23be9ff8038d55e49bc5dc695c50b39f, type: 2}
+    coveredBy: 00000000
+  - name: Sepatu
+    mesh: {fileID: 4300000, guid: 1482776f4b8c812479e743e614c439f8, type: 2}
+    material: {fileID: 2100000, guid: 3326e4b232ce67c449d3952e725f92f9, type: 2}
+    coveredBy: 00000000

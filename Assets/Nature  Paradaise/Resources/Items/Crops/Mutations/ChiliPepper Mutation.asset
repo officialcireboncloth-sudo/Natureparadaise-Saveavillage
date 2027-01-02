@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Cabai Mutasi
   icon: {fileID: 21300000, guid: 2a7f5e502b884f34ae6d726eb62f4239, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 2a7f5e502b884f34ae6d726eb62f4239, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Cabai Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 360f4e3091f7415799eca378cb6b67db, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: bbe36812191c459e99e68731a60d0708, type: 3}
+  worldPrefab: {fileID: 375526330502770487, guid: f83a27bc75cd4214fa5be1bf0ac01514, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 360f4e3091f7415799eca378cb6b67db, type: 2}
+  baitKind: 0

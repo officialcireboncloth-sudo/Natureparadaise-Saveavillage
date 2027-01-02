@@ -1,0 +1,1 @@
+cd C:/Users/USER/AppData/Local/Temp/claude/s/420092395159/scratchpad/karakter; A=(); while IFS= read -r l; do for w in $1; do case "$l" in "$w "*) A+=("$l");; esac; done; done < daftar.txt; bash pas.sh "${A[@]}"

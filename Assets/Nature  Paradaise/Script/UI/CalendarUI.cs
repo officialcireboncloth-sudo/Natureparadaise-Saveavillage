@@ -8,7 +8,7 @@ public class CalendarUI : DataDrivenModal
     public GameScheduleData data;
     public Sprite background,calendarIcon;
     public int viewedYear=1,viewedSeason,selectedDay=1,selectedEvent;
-    protected override string Prompt=>"E: Lihat Kalender";
+    protected override string Prompt=>"E: lihat kalender";
     protected override void BindControls()
     {
         // Older authored calendars have 28 cards. Upgrade only their UI, preserving interaction/data bindings.

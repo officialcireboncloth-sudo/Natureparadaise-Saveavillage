@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Padi Mutasi
   icon: {fileID: 21300000, guid: b613bdbe02264d27a09ea1f601e51e5e, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: b613bdbe02264d27a09ea1f601e51e5e, type: 3}
-  inventoryDescription: Hasil panen Padi. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Padi Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 560d299aad6f4d659a883e60617f2693, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 3f889f97a850466f9b59618520311ef0, type: 3}
+  worldPrefab: {fileID: 5336745231336891047, guid: e43b420fa4535b04591316ed4d00bb45, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 560d299aad6f4d659a883e60617f2693, type: 2}
+  baitKind: 0

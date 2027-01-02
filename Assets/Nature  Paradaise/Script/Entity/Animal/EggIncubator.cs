@@ -104,10 +104,9 @@ public sealed class EggIncubator : MonoBehaviour
         var hotbar=player.GetComponent<InventoryHotbarUI>();
         bool selectedEgg=IsChickenEgg(hotbar?.SelectedItem)&&hotbar.SelectedStack.count>0;
         string text=State==EggIncubatorState.Empty?
-            selectedEgg?(home.HasRoom(AnimalType.Chicken)?"E: Taruh Telur":"Kandang penuh — perlu 1 slot kosong"):
-                "Penetasan Kosong\nPilih telur ayam di hotbar":
-            State==EggIncubatorState.Incubating?StatusText:StatusText+"\n"+(Application.isMobilePlatform?"Angkat Anak Ayam | Keluarkan":"E: Angkat Anak Ayam | F: Keluarkan");
-        if (Application.isMobilePlatform) text = text.Replace("E: Taruh Telur", "Taruh Telur");
+            selectedEgg?(home.HasRoom(AnimalType.Chicken)?"E: taruh telur":"Kandang penuh\nPerlu 1 tempat kosong"):
+                "Mesin tetas kosong\nPilih telur ayam di tas":
+            State==EggIncubatorState.Incubating?StatusText:StatusText+"\n"+(Application.isMobilePlatform?"Angkat anak ayam":"E: angkat anak ayam | F: keluarkan");
         WorldInteractionPrompt.Request(this,interactionPoint,text,DistanceTo(player.transform),.6f);
         if(State==EggIncubatorState.Empty&&selectedEgg&&PlayerInteractionTarget.PressPrompt(this,KeyCode.E))
         {

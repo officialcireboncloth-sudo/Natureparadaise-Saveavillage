@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Tulip Mutasi
   icon: {fileID: 21300000, guid: 4c155621a344491ba496f5e277bd429e, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 4c155621a344491ba496f5e277bd429e, type: 3}
-  inventoryDescription: Hasil panen Tulip. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Tulip Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 369bd89e9f2641b780067eb630fd923a, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 918d3b0ccfa046a1815a57a7d6ff0059, type: 3}
+  worldPrefab: {fileID: 8825291818456209500, guid: 121cc2cabda79f248ad3686e2a5ade8d, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 369bd89e9f2641b780067eb630fd923a, type: 2}
+  baitKind: 0

@@ -1,103 +1,76 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>Mouse/touch scanner using live field IDs and the shared Terra transaction.</summary>
+/// <summary>The soil station: every batch as a tile in the colour of its soil, and one card to choose a fertilizer and put it in.</summary>
 [DefaultExecutionOrder(-9400)]
 public sealed class SoilScannerUI : MonoBehaviour
 {
     public static SoilScannerUI Instance { get; private set; }
     public SoilScannerMachine Machine { get; private set; }
-    public int SelectedFieldNumber { get; private set; }
+    /// <summary>The number of the first field of the chosen batch.</summary>
+    public int SelectedFieldNumber => Head != null ? Head.FieldNumber : 0;
+    public int SelectedBatch { get; private set; }
     public ItemSO SelectedTerra { get; private set; }
-    public bool IsBagOpen => bagOverlay != null && bagOverlay.activeSelf;
-    readonly List<FieldArea> fields = new();
-    readonly List<ItemSO> bagItems = new();
-    readonly List<Button> fieldButtons = new();
-    readonly List<TMP_Text> fieldLabels = new();
-    readonly List<Image> fieldDots = new();
-    readonly List<TMP_Text> bagLabels = new();
-    readonly List<Button> bagButtons = new();
-    readonly List<Image> bagIcons = new();
-    readonly Vector2[] projectedCorners = new Vector2[4];
-    Inventory inventory;
-    PlayerController player;
-    TimeManager clock;
-    RectTransform map, viewArea, detailFrame, bagPanel, legendFrame, controlsFrame, header, itemSlot;
-    TMP_Text farmName, itemMark;
-    Image chosenIcon;
-    MainMenuIcon chosenFallback;
-    Material glassMaterial;
-    GameObject keyboardHints;
-    SoilScannerDroneView droneView;
-    GameObject bagOverlay;
-    TMP_Text title, condition, amount, process, itemName, hint, feedback, bagHint, controls;
-    Image conditionDot, fill;
-    Button useButton, itemButton;
-    RectTransform fillRect;
-    float priorScale, nextDiscovery;
-    bool priorCursorVisible, closing, dirty;
-    CursorLockMode priorCursorLock;
-    int width, height;
-    Vector2 ViewSize => GetComponent<Canvas>().pixelRect.size;
-    bool Portrait => ViewSize.y > ViewSize.x;
-    static readonly Color Poor = new(.88f, .35f, .33f), Medium = new(.91f, .70f, .27f), Good = new(.48f, .72f, .37f);
+    /// <summary>While the bag goes into the machine: the screen is away and the farm is seen.</summary>
+    public bool IsFeeding { get; private set; }
+
+    // Green grows, yellow is half used, orange wants fertilizer, red is dead, blue is resting.
+    public static readonly Color Green = new(.43f, .71f, .29f), Yellow = new(.92f, .69f, .13f), Orange = new(.94f, .51f, .17f), Dead = new(.70f, .25f, .21f), Rest = new(.36f, .62f, .82f);
+    public static Color Tone(float part) => part <= 0f ? Dead : part * FieldSoilState.MaximumFertility >= 49.5f ? Green : part * FieldSoilState.MaximumFertility >= 29.5f ? Yellow : Orange;
+    static Color Tone(FieldSoilSnapshot s) => s.IsRestoring ? Rest : Tone(s.Fertility / (float)FieldSoilState.MaximumFertility);
+
+    sealed class Patch { public FieldArea head; public List<FieldArea> parts; public RectTransform rect; public MainMenuRoundedImage edge, fill; public SoilGauge dial; public TMP_Text big, small, word; public Color tone; public Vector2 middle; public float size, shown = -1f; }
+    sealed class Choice { public ItemSO item; public RectTransform rect; public MainMenuRoundedImage edge, fill, tag; public Image picture; public TMP_Text count; }
+    readonly List<FieldArea> heads = new(); readonly Dictionary<int, List<FieldArea>> parts = new(); readonly List<Patch> patches = new(); readonly List<Choice> choices = new();
+    Inventory bag; PlayerController player; TimeManager clock; Canvas canvas; RectTransform map, medicine, resting;
+    TMP_Text title, size, state, percent, kind, itemName, itemText, result, said, restText, restDays, summary; MainMenuRoundedImage pill; SoilGauge gauge; Button use; Image restPicture; MenuStage.Meter restBar;
+    float priorScale, shown = -1f, later; Color tone = Green; bool priorCursor, closing, dirty; CursorLockMode priorLock; int known;
+    FieldArea Head => heads.FirstOrDefault(f => f != null && f.BatchNumber == SelectedBatch);
 
     public static bool Show(SoilScannerMachine machine, Inventory source)
     {
         if (Instance != null || machine == null || source == null) return false;
-        var actor = source.GetComponent<PlayerController>();
-        if (actor == null) return false;
-        var ui = new GameObject("Soil Scanner UI", typeof(RectTransform)).AddComponent<SoilScannerUI>();
-        Instance = ui; ui.Machine = machine; ui.inventory = source; ui.player = actor; ui.clock = TimeManager.Instance;
-        ui.priorScale = Time.timeScale; ui.priorCursorVisible = Cursor.visible; ui.priorCursorLock = Cursor.lockState;
+        var actor = source.GetComponent<PlayerController>(); if (actor == null) return false;
+        var ui = new GameObject("Soil Station UI", typeof(RectTransform)).AddComponent<SoilScannerUI>();
+        Instance = ui; ui.Machine = machine; ui.bag = source; ui.player = actor; ui.clock = TimeManager.Instance;
+        ui.priorScale = Time.timeScale; ui.priorCursor = Cursor.visible; ui.priorLock = Cursor.lockState;
         ui.player.AcquireMovementLock(ui); ui.clock?.AcquirePause(ui); WorldInteractionPrompt.AcquireSuppression(ui);
         Time.timeScale = 0; Cursor.visible = true; Cursor.lockState = CursorLockMode.None;
-        try
-        {
-            ui.Build(); ui.RebindFields();
-            ui.inventory.OnInventoryChanged += ui.MarkDirty;
-            ui.Refresh(); GameplayInput.ConsumeCurrentFrame(); return true;
-        }
+        try { ui.Build(); ui.Bind(); ui.bag.OnInventoryChanged += ui.MarkDirty; ui.Refresh(); GameplayInput.ConsumeCurrentFrame(); return true; }
         catch { ui.Close(); throw; }
     }
 
     void MarkDirty() => dirty = true;
-    void FieldChanged(FieldArea _) => MarkDirty();
+    void SoilChanged(FieldArea _) => dirty = true;
+
     void Update()
     {
         if (closing) return;
-        if (Machine == null || !Machine.isActiveAndEnabled || inventory == null || player == null || LoadingScreen.IsVisible)
-        { Close(); return; }
-        if (width != (int)ViewSize.x || height != (int)ViewSize.y) { Layout(); dirty = true; }
-        if (Time.unscaledTime >= nextDiscovery)
+        if (Machine == null || !Machine.isActiveAndEnabled || bag == null || player == null || LoadingScreen.IsVisible) { Close(); return; }
+        if (IsFeeding)
         {
-            nextDiscovery = Time.unscaledTime + .5f;
-            if (fields.Count != CountFields()) dirty = true;
-            foreach(var field in fields) if(field==null||!field.isActiveAndEnabled)dirty=true;
+            // Whoever has seen it often enough can hurry it along.
+            if (Focused() && !GameplayInput.ConsumedThisFrame && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return))) Time.timeScale = 4f;
+            return;
         }
+        if (known != Count()) { Bind(); dirty = true; }
         if (dirty) Refresh();
-        if (!GameplayInput.ConsumedThisFrame && InputFocused())
-        {
-            if (Input.GetKeyDown(KeyCode.Escape)) { if (IsBagOpen) SetBagOpen(false); else Close(); return; }
-            int step = Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) ? -1
-                : Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) ? 1
-                : Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow) ? -1
-                : Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow) ? 1 : 0;
-            if (step != 0)
-            {
-                if (IsBagOpen) CycleTerra(step); else CycleField(step);
-                GameplayInput.ConsumeCurrentFrame();
-            }
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-            { if (IsBagOpen) SetBagOpen(false); else TryUseSelected(); }
-            if (Input.GetKeyDown(KeyCode.I) && !IsBagOpen) SetBagOpen(true);
-        }
+        Paint();
+        if (GameplayInput.ConsumedThisFrame || !Focused()) return;
+        if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
+        Vector2 way = Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) ? Vector2.left : Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) ? Vector2.right
+            : Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow) ? Vector2.up : Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow) ? Vector2.down : Vector2.zero;
+        if (way != Vector2.zero) Step(way);
+        else if (Input.GetKeyDown(KeyCode.Q)) Turn(-1);
+        else if (Input.GetKeyDown(KeyCode.E)) Turn(1);
+        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) TryUseSelected();
     }
 
-    static bool InputFocused()
+    static bool Focused()
     {
 #if UNITY_EDITOR
         return UnityEditor.EditorWindow.focusedWindow != null && UnityEditor.EditorWindow.focusedWindow.GetType().Name == "GameView";
@@ -105,343 +78,174 @@ public sealed class SoilScannerUI : MonoBehaviour
         return Application.isFocused;
 #endif
     }
+    static void Consume() { EventSystem.current?.SetSelectedGameObject(null); GameplayInput.ConsumeCurrentFrame(); }
+    static int Count() { int n = 0; foreach (var f in FieldArea.ActiveAreas) if (f != null && f.UsesFieldSoil) n++; return n; }
 
-    void RebindFields()
-    {
-        foreach (var field in fields) if (field != null) field.SoilChanged -= FieldChanged;
-        SoilScannerService.GetFields(fields);
-        foreach (var field in fields) field.SoilChanged += FieldChanged;
-        if (SelectedFieldNumber == 0 && fields.Count > 0) SelectedFieldNumber = fields[0].FieldNumber;
-        BuildMap();
-    }
+    // ---------- Choosing ----------
 
-    public bool SelectField(int number)
+    /// <summary>To the nearest batch on that side of the picture.</summary>
+    void Step(Vector2 way)
     {
-        if (!SoilScannerService.TryScan(number, out _, out var problem)) { feedback.text = problem; return false; }
-        SelectedFieldNumber = number; SelectedTerra = null; feedback.text = ""; Refresh();
-        GameplayInput.ConsumeCurrentFrame(); return true;
+        var from = patches.FirstOrDefault(p => p.head.BatchNumber == SelectedBatch); if (from == null) return; Patch best = null; float least = float.MaxValue;
+        foreach (var p in patches) { Vector2 d = p.middle - from.middle; float along = Vector2.Dot(d, way), off = Mathf.Abs(d.x * way.y - d.y * way.x); if (p == from || along < .03f) continue; float far = along + off * 1.6f; if (far < least) { least = far; best = p; } }
+        if (best != null) SelectBatch(best.head.BatchNumber);
     }
-    void CycleField(int step)
+    public bool SelectField(int number) => FieldArea.TryGetByNumber(number, out var field) && SelectBatch(field.BatchNumber);
+    public bool SelectBatch(int number)
     {
-        int current = fields.FindIndex(f => f.FieldNumber == SelectedFieldNumber);
-        if (fields.Count > 0) SelectField(fields[(current + step + fields.Count) % fields.Count].FieldNumber);
+        if (!heads.Any(f => f != null && f.BatchNumber == number)) return false;
+        SelectedBatch = number; SelectedTerra = null; Refresh(); Consume(); return true;
     }
     public bool SelectTerra(ItemSO item)
     {
-        if (item == null || !item.IsSoilRestorer || inventory.GetCount(item) < 1) return false;
-        SelectedTerra = item; feedback.text = ""; Refresh(); GameplayInput.ConsumeCurrentFrame(); return true;
+        if (item == null || choices.All(c => c.item != item)) return false;
+        SelectedTerra = item; Refresh(); Consume(); return true;
     }
-    void CycleTerra(int step)
+    void Turn(int step) { int at = choices.FindIndex(c => c.item == SelectedTerra); if (choices.Count > 0) SelectTerra(choices[(Mathf.Max(0, at) + step + choices.Count) % choices.Count].item); }
+
+    static int After(ItemSO item, int percent) => item == null ? percent : item.soilRestorePercent <= 0 ? 100 : Mathf.Min(100, percent + item.soilRestorePercent);
+
+    /// <summary>The smallest one in the bag that makes the soil whole; else the best one there is, else the one to buy.</summary>
+    ItemSO Advice(int percent)
     {
-        if (bagItems.Count == 0) return;
-        int current = bagItems.IndexOf(SelectedTerra);
-        SelectTerra(bagItems[(current + step + bagItems.Count) % bagItems.Count]);
+        var have = choices.Where(c => bag.GetCount(c.item) > 0).ToList();
+        return (have.FirstOrDefault(c => After(c.item, percent) >= 100) ?? have.LastOrDefault() ?? choices.FirstOrDefault(c => After(c.item, percent) >= 100) ?? choices.FirstOrDefault())?.item;
     }
+
+    // ---------- Putting it in ----------
+
     public bool TryUseSelected()
     {
-        if (closing || IsBagOpen) return false;
-        var item = SelectedTerra;
-        bool success = SoilScannerService.TryUse(SelectedFieldNumber, inventory, item, out var reason);
-        feedback.text = success ? $"{item.itemName} digunakan. Petak {SelectedFieldNumber} mulai disuburkan." : reason;
-        if (success) SelectedTerra = null;
-        Refresh(); GameplayInput.ConsumeCurrentFrame(); return success;
+        if (closing || IsFeeding || Head == null) return false;
+        var item = SelectedTerra; var before = Head.SoilSnapshot; bool ok = SoilScannerService.TryUse(Head.FieldNumber, bag, item, out var reason);
+        Refresh(); Consume();
+        if (!ok) { said.text = reason; return false; }
+        var show = Machine.Show; if (show == null || !show.isActiveAndEnabled) return true;
+        IsFeeding = true; canvas.enabled = false; Time.timeScale = 1f; Cursor.visible = false;
+        show.StartCoroutine(show.Feed(player, this, (int)item.fertilizerLevel, before.Percent / 100f, Head.SoilSnapshot.TargetPercent / 100f, Fed));
+        return true;
     }
-    public void SetBagOpen(bool value)
+    void Fed()
     {
-        if (closing) return;
-        bagOverlay.SetActive(value); Refresh(); GameplayInput.ConsumeCurrentFrame();
+        if (closing) return; IsFeeding = false; Time.timeScale = 0f; Cursor.visible = true; canvas.enabled = true; shown = Mathf.Max(0f, shown); Refresh(); Consume();
     }
 
     public void Close()
     {
-        if (closing) return; closing = true;
-        if (inventory != null) inventory.OnInventoryChanged -= MarkDirty;
-        foreach (var field in fields) if (field != null) field.SoilChanged -= FieldChanged;
+        if (closing) return; closing = true; IsFeeding = false;
+        if (bag != null) bag.OnInventoryChanged -= MarkDirty; Unbind();
         player?.ReleaseMovementLock(this); clock?.ReleasePause(this); WorldInteractionPrompt.ReleaseSuppression(this);
-        if (droneView != null) droneView.Dispose();
-        Time.timeScale = priorScale; Cursor.visible = priorCursorVisible; Cursor.lockState = priorCursorLock;
-        if (Instance == this) Instance = null;
-        EventSystem.current?.SetSelectedGameObject(null); GameplayInput.ConsumeCurrentFrame();
-        gameObject.SetActive(false); Destroy(gameObject);
+        Time.timeScale = priorScale; Cursor.visible = priorCursor; Cursor.lockState = priorLock; if (Instance == this) Instance = null;
+        Consume(); gameObject.SetActive(false); Destroy(gameObject);
     }
     void OnDisable() { if (Instance == this) Close(); }
-    void OnDestroy() { if (Instance == this) Close(); if(glassMaterial!=null)Destroy(glassMaterial); }
+    void OnDestroy() { if (Instance == this) Close(); }
 
-    static readonly Color Glass = new(.115f,.14f,.13f,.96f);
-    static readonly Color Rim = new(.63f,.67f,.59f,.38f);
-    static readonly Color SoftText = new(.77f,.81f,.76f);
+    // ---------- The screen ----------
 
-    MainMenuRoundedImage GlassPanel(string name,Transform parent,float x,float y,float x2,float y2)
-    {
-        var panel=Panel(name,parent,Glass,x,y,x2,y2);
-        panel.radius=12;panel.borderColor=Rim;panel.borderWidth=1;
-        if(glassMaterial!=null)panel.material=glassMaterial;
-        return panel;
-    }
-    static Image Dot(string name,Transform parent,Color color,Vector2 anchor,float diameter=10)
-    {
-        var image=Panel(name,parent,color,anchor.x,anchor.y,anchor.x,anchor.y);
-        image.rectTransform.sizeDelta=new Vector2(diameter,diameter);image.radius=diameter;
-        return image;
-    }
-    static void Divider(Transform parent,float y)
-    {
-        var line=Panel("Divider",parent,new(.76f,.80f,.73f,.46f),.07f,y,.93f,y);
-        line.rectTransform.sizeDelta=new Vector2(0,1);
-    }
+    const float MapX = 30, MapY = 112, MapW = 1160, MapH = 800, CardX = 1226, CardW = 580;
+
     void Build()
     {
-        var shader=Resources.Load<Shader>("UI/SoilScannerGlass");
-        if(shader!=null&&shader.isSupported)glassMaterial=new Material(shader){name="Scanner Glass Runtime",hideFlags=HideFlags.DontSave};
-        var canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=720;
-        var scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution=new(1280,720);scaler.matchWidthOrHeight=.5f;
-        gameObject.AddComponent<GraphicRaycaster>();
-        if(EventSystem.current==null)new GameObject("Scanner Event System",typeof(EventSystem),typeof(StandaloneInputModule));
-        Panel("Backdrop",transform,new(.10f,.15f,.11f,1),0,0,1,1).raycastTarget=true;
-        map=R("Fields",transform,0,0,1,1);
-        var safe=R("Safe Area",transform,0,0,1,1);safe.gameObject.AddComponent<SafeAreaFitter>();
-        viewArea=R("Unobstructed Farm Area",safe,.03f,.14f,.735f,.89f);
-        header=GlassPanel("Header",safe,.025f,.92f,.985f,.98f).rectTransform;
-        GameplayHUDStyle.Icon(header,MainMenuIcon.Kind.Leaf,new(.61f,.73f,.44f),new(.015f,.20f),new(.037f,.80f));
-        T("Title",header,"PEMINDAI TANAH",21,.048f,.10f,.70f,.90f).characterSpacing=1.4f;
-        farmName=T("Farm Name",header,"Ladang Utama",16,.75f,.12f,.94f,.88f);farmName.alignment=TextAlignmentOptions.Right;
-        var close=B("Close",header,"",.955f,.08f,.991f,.92f,Close);
-        var closeSurface=close.GetComponent<MainMenuRoundedImage>();closeSurface.color=new(1,1,1,.035f);
-        GameplayHUDStyle.Icon(close.transform,MainMenuIcon.Kind.Close,GameplayHUDStyle.TextColor,new(.25f,.22f),new(.75f,.78f));
-        detailFrame=GlassPanel("Selected Field",safe,.755f,.24f,.985f,.875f).rectTransform;
-        detailFrame.GetComponent<Image>().raycastTarget=true;
-        title=T("Field Name",detailFrame,"",25,.075f,.895f,.925f,.97f);
-        conditionDot=Dot("Condition Dot",detailFrame,Good,new(.09f,.845f),11);
-        condition=T("Condition",detailFrame,"",16,.145f,.805f,.93f,.88f);condition.color=SoftText;
-        Divider(detailFrame,.785f);
-        T("Fertility Heading",detailFrame,"Kesuburan",17,.075f,.705f,.59f,.765f);
-        amount=T("Fertility Value",detailFrame,"",18,.60f,.705f,.925f,.765f);amount.alignment=TextAlignmentOptions.Right;
-        var track=GlassPanel("Fertility Track",detailFrame,.07f,.635f,.93f,.675f).rectTransform;
-        track.GetComponent<Image>().color=new(.66f,.71f,.69f,.19f);
-        fill=Panel("Fertility",track,Good,0,0,1,1);fillRect=fill.rectTransform;
-        process=T("Process",detailFrame,"",16,.075f,.49f,.925f,.605f);process.textWrappingMode=TextWrappingModes.Normal;process.lineSpacing=5;process.color=SoftText;
-        Divider(detailFrame,.46f);
-        T("Restorer Heading",detailFrame,"Penyubur Tanah",18,.075f,.365f,.925f,.43f);
-        itemButton=B("Choose Terra",detailFrame,"",.07f,.19f,.93f,.35f,()=>SetBagOpen(true));
-        itemButton.GetComponent<MainMenuRoundedImage>().color=Color.clear;
-        var slot=GlassPanel("Terra Slot",itemButton.transform,.02f,.03f,.32f,.97f);slot.borderColor=GameplayHUDStyle.Accent;
-        itemSlot=slot.rectTransform;
-        itemMark=T("Slot Mark",itemSlot,"+",30,.02f,.02f,.98f,.98f);itemMark.alignment=TextAlignmentOptions.Center;
-        chosenIcon=R("Chosen Item Icon",itemSlot,.12f,.12f,.88f,.88f).gameObject.AddComponent<Image>();
-        chosenIcon.preserveAspect=true;chosenIcon.raycastTarget=false;chosenIcon.enabled=false;
-        chosenFallback=R("Terra Leaf",itemSlot,.21f,.21f,.79f,.79f).gameObject.AddComponent<MainMenuIcon>();
-        chosenFallback.kind=MainMenuIcon.Kind.Sprout;chosenFallback.color=GameplayHUDStyle.Accent;
-        chosenFallback.raycastTarget=false;chosenFallback.enabled=false;
-        itemName=T("Chosen Terra",itemButton.transform,"Pilih dari tas",17,.39f,.04f,.99f,.96f);
-        useButton=B("Use Terra",detailFrame,"Gunakan",.07f,.055f,.93f,.155f,()=>TryUseSelected(),true);
-        var useSurface=useButton.GetComponent<MainMenuRoundedImage>();useSurface.borderColor=new(.58f,.71f,.44f,.8f);useSurface.borderWidth=1;
-        var actionLabel=useButton.GetComponentInChildren<TMP_Text>();
-        actionLabel.fontSize=actionLabel.fontSizeMin=actionLabel.fontSizeMax=18;
-        hint=T("Help",detailFrame,"",12,.07f,.005f,.93f,.05f);hint.color=SoftText;
-        feedback=T("Feedback",safe,"",16,.03f,.09f,.73f,.135f);
-        legendFrame=GlassPanel("Legend",safe,.025f,.035f,.28f,.08f).rectTransform;
-        string[] names={"Bagus","Sedang","Buruk"};Color[] colors={Good,Medium,Poor};
-        for(int i=0;i<3;i++)
+        var safe = MenuStage.Open(gameObject, 720); canvas = GetComponent<Canvas>(); var sheet = MenuStage.Sheet("Soil Station", safe, CardX + CardW + 30, 1000);
+        summary = MenuStage.Title(sheet, "Stasiun Tanah", null, MainMenuIcon.Kind.Leaf, MapX, 30);
+
+        // One tile for every batch. They know nothing of where the fields lie, so the farm may change its shape.
+        map = ConnectStyle.Px("Batches", sheet, MapX, MapY - 6, MapW, MapH + 12);
+
+        var card = MenuStage.Card(sheet, CardX, MapY - 6, CardW, MapH + 12);
+        title = MenuStage.Words(card, "", 38, 34, 24, 300, 50, GameLook.Brown); size = MenuStage.Words(card, "", 20, 34, 72, 400, 30, GameLook.BrownSoft);
+        var mark = ConnectStyle.Px("State", card, CardW - 224, 30, 190, 42); pill = ConnectStyle.Fill(mark, Green, 21); state = MenuStage.Words(mark, "", 20, 8, 0, 174, 42, Color.white, TextAlignmentOptions.Center);
+        gauge = ConnectStyle.Px("Dial", card, CardW * .5f - 162, 112, 324, 324).gameObject.AddComponent<SoilGauge>(); gauge.raycastTarget = false;
+        percent = MenuStage.Words(card, "", 70, CardW * .5f - 120, 212, 240, 84, GameLook.Brown, TextAlignmentOptions.Center); kind = MenuStage.Words(card, "", 20, CardW * .5f - 120, 292, 240, 30, GameLook.BrownSoft, TextAlignmentOptions.Center);
+
+        // Five bags to choose from.
+        medicine = ConnectStyle.Px("Fertilizers", card, 0, 404, CardW, 400); MenuStage.Words(medicine, "Pupuk tanah", 21, 34, 0, 300, 32, GameLook.Action);
+        var all = Resources.LoadAll<ItemSO>("Items/Farming").Where(i => i.IsFertilizer && i.IsSoilRestorer).OrderBy(i => (int)i.fertilizerLevel).ToArray(); const float tile = 92, gap = 13; float left = (CardW - all.Length * (tile + gap) + gap) * .5f;
+        for (int i = 0; i < all.Length; i++)
         {
-            float left=.04f+i*.33f;
-            Dot("Legend Dot",legendFrame,colors[i],new(left+.018f,.5f),9);
-            T("Legend Text",legendFrame,names[i],13,left+.065f,.12f,left+.30f,.88f);
+            var item = all[i]; var c = new Choice { item = item, rect = ConnectStyle.Px(item.itemName, medicine, left + i * (tile + gap), 42, tile, tile) };
+            c.edge = ConnectStyle.Fill(c.rect, GameLook.Action, 24); c.edge.raycastTarget = true; c.fill = ConnectStyle.Fill(ConnectStyle.Stretch("Fill", c.rect, 4), Color.white, 20);
+            var button = c.rect.gameObject.AddComponent<Button>(); button.targetGraphic = c.edge; button.transition = Selectable.Transition.None; button.navigation = new Navigation { mode = Navigation.Mode.None }; button.onClick.AddListener(() => SelectTerra(item)); c.rect.gameObject.AddComponent<MainMenuButtonAudio>();
+            c.picture = MenuStage.Picture(c.rect, 14, 10, 64); MenuStage.Show(c.picture, MenuStage.Art(item));
+            var tag = ConnectStyle.Px("Count", c.rect, tile - 36, tile - 30, 34, 26); c.tag = ConnectStyle.Fill(tag, GameLook.Brown, 13); c.count = MenuStage.Words(tag, "", 17, 0, 0, 34, 26, Color.white, TextAlignmentOptions.Center); choices.Add(c);
         }
-        controlsFrame=GlassPanel("Control Strip",safe,.335f,.035f,.735f,.08f).rectTransform;
-        controls=T("Controls",controlsFrame,"",13,.025f,.1f,.975f,.9f);controls.alignment=TextAlignmentOptions.Center;
-        keyboardHints=R("Keyboard Hints",controlsFrame,.025f,.14f,.975f,.86f).gameObject;
-        string[] keys={"W","A","S","D"};
-        for(int i=0;i<keys.Length;i++)Keycap(keyboardHints.transform,keys[i],i*.049f,i*.049f+.044f);
-        T("Choose Hint",keyboardHints.transform,"Pilih petak",12,.21f,0,.40f,1).color=SoftText;
-        Keycap(keyboardHints.transform,"Enter",.45f,.56f);
-        T("Use Hint",keyboardHints.transform,"Gunakan",12,.58f,0,.77f,1).color=SoftText;
-        Keycap(keyboardHints.transform,"Esc",.80f,.88f);
-        T("Close Hint",keyboardHints.transform,"Tutup",12,.90f,0,1,1).color=SoftText;
-        bagOverlay=R("Choose From Bag",safe,0,0,1,1).gameObject;
-        Panel("Bag Scrim",bagOverlay.transform,new(0,0,0,.60f),0,0,1,1).raycastTarget=true;
-        bagPanel=GlassPanel("Terra Picker",bagOverlay.transform,.18f,.13f,.82f,.87f).rectTransform;
-        bagPanel.GetComponent<Image>().color=new(.13f,.18f,.16f,.98f);
-        T("Bag Title",bagPanel,"PENYUBUR DI TAS",25,.04f,.86f,.78f,.97f).fontStyle=FontStyles.Bold;
-        B("Back",bagPanel,"Kembali",.78f,.88f,.96f,.96f,()=>SetBagOpen(false));
-        bagHint=T("Bag Hint",bagPanel,"",18,.04f,.75f,.96f,.85f);
-        for(int i=0;i<4;i++)
-        {
-            int slotIndex=i;float top=.73f-i*.145f;
-            var button=B("Terra "+i,bagPanel,"",.04f,top-.13f,.96f,top,()=>
-            {if(slotIndex<bagItems.Count&&SelectTerra(bagItems[slotIndex]))SetBagOpen(false);});
-            bagButtons.Add(button);
-            var icon=R("Item Icon",button.transform,.025f,.12f,.13f,.88f).gameObject.AddComponent<Image>();
-            icon.preserveAspect=true;icon.raycastTarget=false;bagIcons.Add(icon);
-            bagLabels.Add(T("Name And Count",button.transform,"",21,.15f,.08f,.96f,.92f));
-        }
-        T("Terra Note",bagPanel,"Terra memulihkan seluruh petak ke 80. Petak terkunci selama proses.",17,.04f,.025f,.96f,.13f).color=SoftText;
-        bagOverlay.SetActive(false);Layout();
+        var about = ConnectStyle.Px("About", medicine, 30, 150, CardW - 60, 92); ConnectStyle.Fill(about, new Color(.25f, .15f, .07f, .07f), 20);
+        itemName = MenuStage.Words(about, "", 22, 22, 12, 300, 34, GameLook.Brown); itemText = MenuStage.Words(about, "", 18, 22, 47, 300, 30, GameLook.BrownSoft); result = MenuStage.Words(about, "", 27, 316, 0, 184, 92, MenuStage.Enough, TextAlignmentOptions.MidlineRight);
+        use = MenuStage.Press(medicine, "Masukkan pupuk", "Enter", 30, 260, CardW - 60, 70, true, () => TryUseSelected(), 26); said = MenuStage.Words(medicine, "", 18, 24, 338, CardW - 48, 30, MenuStage.Missing, TextAlignmentOptions.Center);
+
+        // Or, while it rests: how long still.
+        resting = ConnectStyle.Px("Resting", card, 0, 420, CardW, 380); var calm = ConnectStyle.Px("Panel", resting, 30, 0, CardW - 60, 300); ConnectStyle.Fill(calm, new Color(Rest.r, Rest.g, Rest.b, .16f), 24);
+        restPicture = MenuStage.Picture(calm, 26, 26, 104); restDays = MenuStage.Words(calm, "", 34, 152, 30, 340, 46, GameLook.Brown); restText = MenuStage.Words(calm, "", 20, 152, 80, 344, 56, GameLook.BrownSoft, TextAlignmentOptions.TopLeft, true);
+        restBar = MenuStage.MakeMeter(calm, 26, 160, CardW - 112, 20, Rest, true); MenuStage.Words(calm, "Batch ini istirahat dulu. Pohon boleh tetap di sini, tanaman lain menunggu sampai selesai.", 19, 26, 200, CardW - 112, 80, GameLook.BrownSoft, TextAlignmentOptions.TopLeft, true);
+
+        if (MenuStage.Phone) MenuStage.Hints(safe, ("Esc", "Tutup", Close)); else MenuStage.Hints(safe, ("WASD", "Pilih batch", null), ("Q E", "Pilih pupuk", null), ("Esc", "Tutup", Close));
     }
 
-    void Layout()
+    void Unbind() { foreach (var list in parts.Values) foreach (var f in list) if (f != null) f.SoilChanged -= SoilChanged; }
+
+    void Bind()
     {
-        width=(int)ViewSize.x;height=(int)ViewSize.y;
-        SetRect(header,.025f,.92f,.985f,.98f);
-        SetRect(viewArea,.03f,Portrait?.52f:.14f,Portrait?.97f:.735f,.89f);
-        SetRect(detailFrame,Portrait?.025f:.755f,Portrait?.115f:.24f,.985f,Portrait?.49f:.875f);
-        SetRect(bagPanel,Portrait?.04f:.18f,.13f,Portrait?.96f:.82f,.87f);
-        SetRect(legendFrame,.025f,.035f,Portrait?.49f:.28f,.08f);
-        SetRect(controlsFrame,Portrait?.515f:.335f,.035f,Portrait?.985f:.735f,.08f);
-        SetRect(feedback.rectTransform,.03f,Portrait?.495f:.09f,Portrait?.97f:.73f,Portrait?.52f:.135f);
-        SetRect(itemSlot,.02f,.03f,Portrait?.16f:.32f,.97f);
-        SetRect(itemName.rectTransform,Portrait?.21f:.39f,.04f,.99f,.96f);
-        farmName.gameObject.SetActive(!Portrait);
-        SetRect(header.Find("Close").GetComponent<RectTransform>(),Portrait?.92f:.955f,.08f,.991f,.92f);
-        bool touch=Application.isMobilePlatform||Portrait;
-        controls.text=touch?"Ketuk petak untuk memeriksa":"";keyboardHints.SetActive(!touch);
-        Canvas.ForceUpdateCanvases();if(fields.Count>0)BuildMap();
+        Unbind(); SoilScannerService.GetBatches(heads, parts); known = Count(); foreach (var p in patches) Destroy(p.rect.gameObject); patches.Clear();
+        foreach (var f in parts.Values.SelectMany(l => l)) f.SoilChanged += SoilChanged;
+        // The one that needs help most is chosen first.
+        if (Head == null && heads.Count > 0) SelectedBatch = heads.OrderBy(f => f.SoilSnapshot.IsRestoring).ThenBy(f => f.SoilSnapshot.Fertility).ThenBy(f => f.BatchNumber).First().BatchNumber;
+        const float w = 276, h = 400, gap = 18; int across = Mathf.Max(4, Mathf.CeilToInt(heads.Count / 2f)); float fit = Mathf.Min(1f, (MapW + gap) / (across * (w + gap))); int at = 0;
+        foreach (var head in heads)
+        {
+            int number = head.BatchNumber, column = at % across, line = at++ / across; var p = new Patch { head = head, parts = parts[number], tone = Tone(head.SoilSnapshot), middle = new Vector2(column * .25f, -line), size = fit };
+            p.rect = ConnectStyle.Px("Batch " + number, map, 0, 0, w, h); p.rect.pivot = new Vector2(.5f, .5f); p.rect.anchoredPosition = new Vector2((column * (w + gap) + w * .5f) * fit, -(line * (h + 12) + h * .5f) * fit); p.rect.localScale = Vector3.one * fit;
+            ConnectStyle.Fill(ConnectStyle.Px("Shadow", p.rect, -3, 5, w + 6, h + 4), new Color(0, 0, 0, .22f), 34); p.edge = ConnectStyle.Fill(ConnectStyle.Stretch("Edge", p.rect, -6), Color.clear, 36); p.fill = ConnectStyle.Fill(ConnectStyle.Stretch("Fill", p.rect), p.tone, 30); p.fill.raycastTarget = true;
+            var button = p.rect.gameObject.AddComponent<Button>(); button.targetGraphic = p.fill; button.transition = Selectable.Transition.None; button.navigation = new Navigation { mode = Navigation.Mode.None }; button.onClick.AddListener(() => SelectBatch(number)); p.rect.gameObject.AddComponent<MainMenuButtonAudio>();
+            MenuStage.Words(p.rect, "Batch " + number, 30, 24, 18, 220, 42, Color.white); MenuStage.Words(p.rect, $"{p.parts.Sum(f => f.Columns * f.Rows)} petak", 18, 24, 56, 220, 26, new Color(1, 1, 1, .85f));
+            p.dial = ConnectStyle.Px("Dial", p.rect, 33, 98, 210, 210).gameObject.AddComponent<SoilGauge>(); p.dial.raycastTarget = false; p.dial.plain = true; p.dial.thick = 20; p.dial.track = new Color(0, 0, 0, .16f);
+            p.big = MenuStage.Words(p.rect, "", 46, 58, 158, 160, 58, Color.white, TextAlignmentOptions.Center); p.small = MenuStage.Words(p.rect, "", 18, 58, 212, 160, 26, new Color(1, 1, 1, .9f), TextAlignmentOptions.Center);
+            var tag = ConnectStyle.Px("State", p.rect, 24, 326, w - 48, 50); ConnectStyle.Fill(tag, GameLook.Bright, 25); p.word = MenuStage.Words(tag, "", 22, 8, 0, w - 64, 50, GameLook.Brown, TextAlignmentOptions.Center); patches.Add(p);
+        }
     }
 
-    void BuildMap()
+    static string When(int inDays)
     {
-        if (map == null) return;
-        foreach (Transform child in map) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-        fieldButtons.Clear(); fieldLabels.Clear(); fieldDots.Clear();
-        var worldMap=R("Live Farm View",map,0,0,1,1);
-        worldMap.gameObject.AddComponent<RectMask2D>();
-        var live=R("Drone Image",worldMap,0,0,1,1).gameObject.AddComponent<RawImage>();
-        live.raycastTarget=false;
-        if (droneView == null)
-        {
-            droneView=gameObject.AddComponent<SoilScannerDroneView>();
-            droneView.FrameChanged+=PositionFieldOverlays;
-        }
-        droneView.Initialize(live);
-        var clearBounds=RectTransformUtility.CalculateRelativeRectTransformBounds(map,viewArea);
-        var viewport=map.rect;
-        droneView.SetFrameArea(new Rect((clearBounds.min.x-viewport.xMin)/viewport.width,
-            (clearBounds.min.y-viewport.yMin)/viewport.height,clearBounds.size.x/viewport.width,clearBounds.size.y/viewport.height));
-        droneView.SetFields(fields);
-        if (fields.Count==0) { live.color=Color.clear; return; }
-        droneView.RenderNow();
-        foreach (var f in fields)
-        {
-            int number=f.FieldNumber;
-            var rect=R("Field "+number,worldMap,0,0,1,1);
-            var surface=rect.gameObject.AddComponent<SoilScannerFieldGraphic>();
-            surface.raycastTarget=true;
-            var button=rect.gameObject.AddComponent<Button>(); button.targetGraphic=surface;
-            button.navigation=new Navigation{mode=Navigation.Mode.None}; GameplayHUDStyle.ButtonStates(button);
-            button.onClick.AddListener(()=>SelectField(number));
-            var badgeImage=GlassPanel("Field Label",rect,.5f,.5f,.5f,.5f);
-            badgeImage.color=new(.095f,.12f,.09f,.92f);badgeImage.radius=7;badgeImage.borderWidth=0;
-            badgeImage.raycastTarget=true;
-            var badge=badgeImage.rectTransform; badge.sizeDelta=new Vector2(112,47);
-            fieldDots.Add(Dot("Status Dot",badge,Good,new(.13f,.70f),9));
-            var label=T("Field Status",badge,"",16,.25f,.06f,.96f,.94f); label.alignment=TextAlignmentOptions.Left;
-            fieldButtons.Add(button); fieldLabels.Add(label);
-        }
-        PositionFieldOverlays();
-    }
-
-    void PositionFieldOverlays()
-    {
-        if (droneView == null || droneView.ViewCamera == null) return;
-        for(int i=0;i<fieldButtons.Count;i++)
-        {
-            var field=fields[i]; if(field==null)continue;
-            var corners=projectedCorners;Vector2 min=Vector2.one*float.PositiveInfinity,max=Vector2.one*float.NegativeInfinity;
-            for(int c=0;c<4;c++)
-            {
-                var world=field.transform.TransformPoint(new Vector3((c<2?-.5f:.5f)*field.Columns*field.CellSize,0,
-                    (c==0||c==3?-.5f:.5f)*field.Rows*field.CellSize));
-                corners[c]=droneView.Project(FieldGroundSurface.GroundPosition(world));min=Vector2.Min(min,corners[c]);max=Vector2.Max(max,corners[c]);
-            }
-            var rect=fieldButtons[i].GetComponent<RectTransform>();
-            rect.anchorMin=min;rect.anchorMax=max;
-            rect.offsetMin=rect.offsetMax=Vector2.zero;
-            rect.localRotation=Quaternion.identity;
-            for(int c=0;c<4;c++)corners[c]=new Vector2((corners[c].x-min.x)/Mathf.Max(.001f,max.x-min.x),(corners[c].y-min.y)/Mathf.Max(.001f,max.y-min.y));
-            rect.GetComponent<SoilScannerFieldGraphic>().SetFootprint(corners);
-            var badge=(RectTransform)fieldLabels[i].transform.parent;
-            Vector2 center=droneView.Project(FieldGroundSurface.GroundPosition(field.transform.position));
-            var anchor=new Vector2((center.x-min.x)/Mathf.Max(.001f,max.x-min.x),(center.y-min.y)/Mathf.Max(.001f,max.y-min.y));
-            badge.anchorMin=badge.anchorMax=anchor;badge.anchoredPosition=Vector2.zero;
-        }
+        if (TimeManager.Instance == null) return ""; GameScheduleData.Date(TimeManager.Instance.day + inDays, out _, out int season, out int day); return $"{day} {GameScheduleData.SeasonName(season)}";
     }
 
     public void Refresh()
     {
-        if (closing || inventory==null || title==null) return; dirty=false;
-        bool same=fields.Count==CountFields();
-        foreach(var field in fields) if(field==null||!field.isActiveAndEnabled) same=false;
-        if(!same) RebindFields();
-        bool valid=SoilScannerService.TryScan(SelectedFieldNumber,out var soil,out var error);
-        if(fields.Count==0)feedback.text="Belum ada petak yang dapat dipindai.";
-        for(int i=0;i<fieldButtons.Count;i++)
+        if (closing || title == null) return; dirty = false; if (known != Count()) Bind();
+        foreach (var p in patches)
         {
-            var state=fields[i].SoilSnapshot;
-            var color=state.IsRestoring?new Color(.38f,.45f,.50f):ConditionColor(state.Condition);
-            bool active=state.FieldNumber==SelectedFieldNumber;
-            var surface=fieldButtons[i].GetComponent<SoilScannerFieldGraphic>(); surface.color=new Color(color.r,color.g,color.b,active?.065f:.012f);
-            surface.borderColor=new Color(.84f,.94f,.66f,1);
-            surface.borderWidth=active?2:0; surface.SetVerticesDirty();
-            fieldDots[i].color=color;
-            fieldLabels[i].text=$"Petak {state.FieldNumber}\n<size=85%>{(state.IsRestoring?state.RemainingDays+" hari":state.ConditionName)}</size>";
-            fieldButtons[i].interactable=FieldArea.ValidateSoilIdentities(out _);
+            var s = p.head.SoilSnapshot; p.big.text = s.IsRestoring ? s.RemainingDays + " hari" : s.Percent + "%"; p.big.fontSize = p.big.fontSizeMax = s.IsRestoring ? 34 : 46; p.small.text = s.IsRestoring ? "jadi " + s.TargetPercent + "%" : "kesuburan"; p.word.text = s.IsRestoring ? "Dipulihkan" : s.IsDead || s.Condition != FieldSoilCondition.Poor ? s.ConditionName : "Perlu diobati";
         }
-        if(SelectedTerra!=null&&inventory.GetCount(SelectedTerra)<1)SelectedTerra=null;
-        title.text=valid?$"Petak {soil.FieldNumber}":"Pilih petak";
-        condition.text=valid?(soil.IsRestoring?"Dalam Penyuburan":"Kondisi "+soil.ConditionName.ToLowerInvariant()):error;
-        amount.text=valid?$"{soil.Fertility} / 80":"- / 80";
-        fillRect.anchorMax=new(valid?soil.Fertility/80f:0,1);
-        fill.color=valid?ConditionColor(soil.Condition):GameplayHUDStyle.Muted;
-        conditionDot.color=valid&&soil.IsRestoring?new Color(.51f,.60f,.62f):fill.color;
-        process.text=!valid?"Pilih petak pada ladang.":soil.IsRestoring?$"Petak terkunci · {soil.RemainingDays} hari lagi\nPulih ke 80 / 80":soil.Fertility>=80?
-            "Tanah siap digunakan.\nKesuburan sudah maksimal.":"Tambahkan penyubur untuk memulihkan tanah.";
-        itemName.text=SelectedTerra!=null?$"{SelectedTerra.itemName}  x{inventory.GetCount(SelectedTerra)}\n{SelectedTerra.soilRestorationDays} hari game":"Pilih dari tas";
-        chosenIcon.sprite=SelectedTerra!=null?(SelectedTerra.inventoryIllustration!=null?SelectedTerra.inventoryIllustration:SelectedTerra.icon):null;
-        chosenIcon.enabled=chosenIcon.sprite!=null;
-        chosenFallback.enabled=SelectedTerra!=null&&!chosenIcon.enabled;
-        itemMark.gameObject.SetActive(SelectedTerra==null);
-        bool canUse=false; string reason=null;
-        if(valid&&FieldArea.TryGetByNumber(SelectedFieldNumber,out var selected))canUse=selected.CanBeginSoilRestoration(out reason);
-        itemButton.interactable=valid&&!soil.IsRestoring&&soil.Fertility<80;
-        useButton.interactable=canUse&&SelectedTerra!=null;
-        useButton.GetComponent<MainMenuRoundedImage>().color=useButton.interactable?new Color(.36f,.46f,.28f,1):new Color(.29f,.35f,.26f,.85f);
-        useButton.GetComponentInChildren<TMP_Text>().color=useButton.interactable?new Color(.95f,.96f,.90f):new Color(.63f,.68f,.60f);
-        hint.text=valid&&!canUse&&soil.Fertility<80&&!soil.IsRestoring?reason:"";
-        if(IsBagOpen)RefreshBag();
-    }
-    int CountFields() { int n=0; foreach(var field in FieldArea.ActiveAreas)if(field!=null&&field.UsesFieldSoil)n++; return n; }
-    void RefreshBag()
-    {
-        bagItems.Clear();
-        foreach(var slot in inventory.slots)
-            if(slot?.item!=null&&slot.count>0&&slot.item.IsSoilRestorer&&!bagItems.Contains(slot.item))bagItems.Add(slot.item);
-        bagItems.Sort((a,b)=>b.soilRestorationDays.CompareTo(a.soilRestorationDays));
-        bagHint.text=bagItems.Count==0?"Tidak ada Terra di tas. Bawa penyubur tanah terlebih dahulu.":"Pilih satu penyubur untuk field yang sedang diperiksa.";
-        for(int i=0;i<bagButtons.Count;i++)
+        var head = Head; int sick = heads.Count(f => !f.SoilSnapshot.IsRestoring && f.SoilSnapshot.Condition == FieldSoilCondition.Poor), calm = heads.Count(f => f.SoilSnapshot.IsRestoring);
+        summary.text = heads.Count == 0 ? "belum ada ladang" : (sick > 0 ? $"{sick} batch perlu diobati" : "tidak ada yang perlu diobati") + (calm > 0 ? $", {calm} dipulihkan" : "");
+        medicine.gameObject.SetActive(false); resting.gameObject.SetActive(false); if (head == null) { title.text = "Pilih batch"; return; }
+
+        var soil = head.SoilSnapshot; var mine = parts[head.BatchNumber]; int plots = mine.Sum(f => f.Columns * f.Rows); title.text = "Batch " + head.BatchNumber; size.text = $"{plots:0} petak" + (soil.IsRestoring ? "" : $", panen sampai bintang {soil.MostStars}"); state.text = soil.IsRestoring ? "Dipulihkan" : soil.Condition == FieldSoilCondition.Poor && !soil.IsDead ? "Perlu diobati" : soil.ConditionName; kind.text = "kesuburan";
+        if (soil.IsRestoring)
         {
-            bool exists=i<bagItems.Count; bagButtons[i].gameObject.SetActive(exists);
-            if(!exists)continue;
-            var item=bagItems[i];bagLabels[i].text=$"{item.itemName}     x{inventory.GetCount(item)}\n{item.soilRestorationDays} hari game  /  Pulih ke 80";
-            bagIcons[i].sprite=item.inventoryIllustration!=null?item.inventoryIllustration:item.icon;bagIcons[i].enabled=bagIcons[i].sprite!=null;
+            resting.gameObject.SetActive(true); later = soil.TargetPercent / 100f; MenuStage.Show(restPicture, MenuStage.Art(choices.FirstOrDefault(c => c.item.Id == soil.RestorationItemId)?.item)); restDays.text = soil.RemainingDays + " hari lagi"; restText.text = $"Jadi {soil.TargetPercent}% pada {When(soil.RemainingDays)}"; restBar.Set(1f - soil.RemainingDays / (float)Mathf.Max(1, soil.TotalDays)); return;
         }
+        medicine.gameObject.SetActive(true); if (SelectedTerra == null) SelectedTerra = Advice(soil.Percent); bool full = soil.Percent >= 100; string reason = null; bool can = SelectedTerra != null && head.CanBeginSoilRestoration(out reason);
+        foreach (var c in choices)
+        {
+            int have = bag.GetCount(c.item); bool on = c.item == SelectedTerra; c.edge.color = on ? GameLook.Action : Color.clear; c.fill.color = on ? new Color(1f, .93f, .83f) : new Color(.25f, .15f, .07f, .07f); c.rect.localScale = Vector3.one * (on ? 1.06f : 1f); c.picture.color = new Color(1, 1, 1, have > 0 ? 1f : .38f); c.tag.gameObject.SetActive(have > 0); c.count.text = have > 99 ? "99" : have.ToString();
+        }
+        var chosen = SelectedTerra; later = chosen != null && !full ? After(chosen, soil.Percent) / 100f : 0f; if (chosen == null) return; int owned = bag.GetCount(chosen);
+        itemName.text = chosen.itemName; itemText.text = (chosen.soilRestorePercent is > 0 and < 100 ? $"+{chosen.soilRestorePercent}%" : "Sampai 100%") + $" dalam {chosen.soilRestorationDays} hari"; result.text = full ? "" : $"jadi {After(chosen, soil.Percent)}%";
+        use.interactable = can && owned > 0; said.color = use.interactable ? GameLook.BrownSoft : full ? MenuStage.Enough : MenuStage.Missing; said.text = !can ? reason : owned < 1 ? "Pupuk ini belum ada di tas" : $"Selesai {When(chosen.soilRestorationDays)}, butuh 1 pupuk";
     }
 
-    static Color ConditionColor(FieldSoilCondition value)=>value==FieldSoilCondition.Good?Good:value==FieldSoilCondition.Medium?Medium:Poor;
-    static void Keycap(Transform parent,string key,float x,float x2)
+    /// <summary>Colours and the dial glide to what they have to be.</summary>
+    void Paint()
     {
-        var surface=Panel("Key "+key,parent,new(.13f,.16f,.14f,.8f),x,0,x2,1);
-        surface.radius=3;surface.borderWidth=.7f;surface.borderColor=new(.62f,.66f,.60f,.7f);
-        var label=T("Key",surface.transform,key,11,.03f,.05f,.97f,.95f);label.alignment=TextAlignmentOptions.Center;
-    }
-    static RectTransform R(string name,Transform parent,float x,float y,float x2,float y2)=>GameplayHUDStyle.Rect(name,parent,new(x,y),new(x2,y2));
-    static void SetRect(RectTransform rect,float x,float y,float x2,float y2){rect.anchorMin=new(x,y);rect.anchorMax=new(x2,y2);rect.offsetMin=rect.offsetMax=Vector2.zero;}
-    static MainMenuRoundedImage Panel(string name,Transform parent,Color color,float x,float y,float x2,float y2)
-    {var image=GameplayHUDStyle.Surface(R(name,parent,x,y,x2,y2),color,10);image.raycastTarget=false;return image;}
-    static TMP_Text T(string name,Transform parent,string value,float size,float x,float y,float x2,float y2)=>GameplayHUDStyle.Text(name,parent,value,size,new(x,y),new(x2,y2));
-    static Button B(string name,Transform parent,string value,float x,float y,float x2,float y2,UnityEngine.Events.UnityAction action,bool primary=false)
-    {
-        var surface=Panel(name,parent,primary?new Color(.36f,.52f,.38f):GameplayHUDStyle.Card,x,y,x2,y2);surface.raycastTarget=true;
-        var button=surface.gameObject.AddComponent<Button>();button.targetGraphic=surface;button.navigation=new Navigation{mode=Navigation.Mode.None};GameplayHUDStyle.ButtonStates(button);
-        button.onClick.AddListener(action);if(value.Length>0)T("Label",surface.transform,value,22,.03f,.05f,.97f,.95f).alignment=TextAlignmentOptions.Center;return button;
+        float go = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 7f), beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 3.4f);
+        foreach (var p in patches)
+        {
+            if (p.head == null) continue; bool on = p.head.BatchNumber == SelectedBatch; var soil = p.head.SoilSnapshot; p.tone = Color.Lerp(p.tone, Tone(soil), go); p.fill.color = p.tone; p.edge.color = on ? Color.Lerp(Color.white, new Color(1f, .93f, .8f), beat) : Color.clear;
+            float has = soil.Fertility / (float)FieldSoilState.MaximumFertility; p.shown = Mathf.Lerp(Mathf.Max(0f, p.shown), has, go); if (Mathf.Abs(has - p.shown) < .002f) p.shown = has; p.dial.Show(p.shown, soil.IsRestoring ? soil.TargetPercent / 100f : 0f, Color.white);
+            p.rect.localScale = Vector3.Lerp(p.rect.localScale, Vector3.one * (p.size * (on ? 1.03f : .97f)), go);
+        }
+        var head = Head; if (head == null) return; var s = head.SoilSnapshot; float want = s.Fertility / (float)FieldSoilState.MaximumFertility; if (shown < 0f) { shown = 0f; tone = Tone(s); } shown = Mathf.Abs(want - shown) < .002f ? want : Mathf.Lerp(shown, want, go); tone = Color.Lerp(tone, Tone(s), go);
+        percent.text = Mathf.RoundToInt(shown * 100f) + "%"; pill.color = tone; gauge.Show(shown, later, tone);
     }
 }

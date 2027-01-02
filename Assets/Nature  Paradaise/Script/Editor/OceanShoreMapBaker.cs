@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-internal static class OceanShoreMapBaker
+internal static partial class OceanShoreMapBaker
 {
     private const string MenuPath = "Nature Paradise/Map/Bake Ocean Shore Map";
     private const string MapPath = "Assets/Nature  Paradaise/Map/Scenes/World/Map.unity";

@@ -194,6 +194,7 @@ public sealed class SeasonVisualController : MonoBehaviour
             }
             data.terrainLayers = layers;
             WildRoads.TintGround(terrain);
+            MeadowGlow.TintGround(terrain);
             terrain.Flush();
             // Hindari seluruh terrain chunk rebuild pada frame yang sama di mobile.
             yield return null;

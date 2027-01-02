@@ -86,6 +86,7 @@ public sealed partial class PersonalAnimal
     // The nearest wild animal that is after the player.
     Quarry Threat()
     {
+        if (ArenaMatch.Busy) return null; // a match among friends
         Quarry best = null;
         float least = float.MaxValue;
         foreach (Quarry q in Quarry.All)
@@ -132,7 +133,7 @@ public sealed partial class PersonalAnimal
         CancelSafeArrival();
         if (runInRoutine != null) { StopCoroutine(runInRoutine); runInRoutine = null; }
         runOffUntil = Time.time + RunOffSeconds;
-        HuntSounds.Play("Hewan/Anjing", transform.position, .5f, 1.35f);
+        HuntSounds.Play("Hewan/Anjing Merintih", transform.position, .6f);
         GameplayInfoPanel.Notify($"{CallName} sekarat dan lari pulang! Obati dengan Animal Medicine di rumah.", 4f);
     }
 

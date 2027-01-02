@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Kubis Mutasi
   icon: {fileID: 21300000, guid: f45fba9fb7044ebfa7cba821417a49d6, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: f45fba9fb7044ebfa7cba821417a49d6, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Kubis Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 61c78b05ef567844c9b80b15badc379b, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,8 +43,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: ca4689a6af9a4c6e9bb4dc2a2957c405, type: 3}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 4866523470774638129, guid: 902c5313e02c73f49b6170c35a5faa65, type: 3}
+  worldScale: {x: 0.45579046, y: 0.45579046, z: 0.45579046}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 1
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 61c78b05ef567844c9b80b15badc379b, type: 2}
+  baitKind: 0

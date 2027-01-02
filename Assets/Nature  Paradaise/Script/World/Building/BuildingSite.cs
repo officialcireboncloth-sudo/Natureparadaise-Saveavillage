@@ -138,13 +138,13 @@ public sealed class BuildingSite : MonoBehaviour
 
         if (previewActive)
         {
-            string validity = previewLocationValid ? "VALID" : "TERHALANG";
+            string validity = previewLocationValid ? "tempat cocok" : "tempat terhalang";
             BuildingLevelDefinition previewDefinition = definition.GetLevel(previewLevel);
             string requirements = previewDebugFree ? "DEBUG: biaya 0 · tetap dikerjakan tukang" : BuildRequirementLabel(previewDefinition);
             WorldInteractionPrompt.Request(
                 this,
                 buildingAnchor,
-                $"{definition.displayName} Lv.{previewLevel} [{validity}]\n{requirements}\n{confirmKey}: Bangun  {cancelKey}: Batal",
+                $"{definition.displayName} Lv.{previewLevel}, {validity}\n{requirements}\n{confirmKey}: bangun | {cancelKey}: batal",
                 distance,
                 promptHeight
             );
@@ -160,7 +160,7 @@ public sealed class BuildingSite : MonoBehaviour
         {
             if (definition.HousingKind != AnimalHousingKind.None)
                 return;
-            WorldInteractionPrompt.Request(this, buildingAnchor, $"{previewKey}: Preview {definition.displayName}", distance, promptHeight);
+            WorldInteractionPrompt.Request(this, buildingAnchor, $"{previewKey}: lihat contoh {definition.displayName}", distance, promptHeight);
             if (PlayerInteractionTarget.PressPrompt(this, previewKey))
                 BeginPreview(1);
         }
@@ -168,11 +168,11 @@ public sealed class BuildingSite : MonoBehaviour
         {
             int remaining = Mathf.Max(0, completionDay - CurrentDay);
             WorldInteractionPrompt.Request(this, buildingAnchor, constructionProject != null ?
-                $"{constructionProject.Status} · {constructionProject.Progress:P0}" : $"Construction: {remaining} hari lagi", distance, promptHeight);
+                $"{constructionProject.Status} · {constructionProject.Progress:P0}" : $"Sedang dibangun\n{remaining} hari lagi", distance, promptHeight);
         }
         else if (state == BuildingConstructionState.Completed && definition.HasUpgradeAfter(currentLevel))
         {
-            WorldInteractionPrompt.Request(this, buildingAnchor, $"{upgradeKey}: Upgrade {definition.displayName} Lv.{currentLevel + 1}", distance, promptHeight);
+            WorldInteractionPrompt.Request(this, buildingAnchor, $"{upgradeKey}: tingkatkan {definition.displayName} ke Lv.{currentLevel + 1}", distance, promptHeight);
             if (PlayerInteractionTarget.PressPrompt(this, upgradeKey))
                 BeginPreview(currentLevel + 1);
         }

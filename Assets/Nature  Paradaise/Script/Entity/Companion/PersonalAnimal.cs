@@ -414,8 +414,8 @@ public sealed partial class PersonalAnimal : MonoBehaviour
     {
         PlayerController player = FindFirstObjectByType<PlayerController>();
         if (player == null || !PlayerInteractionTarget.Contains(player.transform, transform)) return;
-        string label = species == CompanionSpecies.Horse ? "E: Interaksi Kuda" :
-            species == CompanionSpecies.Dog ? wounded ? "E: Obati Anjing" : "E: Interaksi Anjing" : $"E: Interaksi {DisplayName}";
+        string label = species == CompanionSpecies.Horse ? "E: mengurus kuda" :
+            species == CompanionSpecies.Dog ? wounded ? "E: mengobati anjing" : "E: memberi perintah ke anjing" : $"E: memberi perintah ke {DisplayName}";
         WorldInteractionPrompt.Request(this, transform, label, Vector3.Distance(player.transform.position, transform.position), 1.2f);
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E))
             CompanionCommandPanel.Show(this, player);
@@ -961,7 +961,7 @@ public sealed partial class PersonalAnimal : MonoBehaviour
 
     void UpdateMounted()
     {
-        WorldInteractionPrompt.RequestClean(this, transform, "E: Turun dari " + DisplayName, 0f, 1.8f);
+        WorldInteractionPrompt.RequestClean(this, transform, "E: turun dari " + CompanionCommandPanel.LocalizedName(this), 0f, 1.8f);
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E)) { Dismount(); return; }
         bool blocked=GameplayInput.BlocksMovement;
         UpdateMountedMovement(blocked?Vector3.zero:mountedPlayer.ReadWorldMovementDirection(),

@@ -44,7 +44,7 @@ public sealed class VillageImprovementBoard : MonoBehaviour
         if (distance > interactionRadius) return;
         VillageProgressionService village = VillageProgressionService.Instance;
         string level = village != null ? $"Lv.{village.VillageLevel}" : "--";
-        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: Village Improvement Board — {level}", distance, 1.7f);
+        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: lihat papan pembangunan desa — {level}", distance, 1.7f);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey)) OpenPanel();
     }
 

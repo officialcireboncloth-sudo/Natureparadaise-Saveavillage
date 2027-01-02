@@ -24,7 +24,7 @@ internal static class DevHomeSpawn
     {
         EditorApplication.playModeStateChanged += change =>
         {
-            step = change == PlayModeStateChange.EnteredPlayMode && Enabled && !DevWildSpawn.Wins ? Step.Enter : Step.Idle;
+            step = change == PlayModeStateChange.EnteredPlayMode && Enabled && !DevWildSpawn.Wins && !PulauPrototipe.IsOpen ? Step.Enter : Step.Idle;
             sawLoading = false;
             playerSince = -1;
             stepSince = EditorApplication.timeSinceStartup;

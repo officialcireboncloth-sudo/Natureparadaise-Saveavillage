@@ -8,6 +8,9 @@ public sealed class SoilScannerMachine : MonoBehaviour
     [SerializeField] Transform interactionAnchor;
     Inventory nearbyInventory;
     public Transform InteractionAnchor => interactionAnchor != null ? interactionAnchor : transform;
+    /// <summary>The moving parts; without them a bag is taken at once.</summary>
+    public SoilStationShow Show => show != null ? show : show = GetComponentInChildren<SoilStationShow>();
+    SoilStationShow show;
     public bool IsOpen => SoilScannerUI.Instance != null && SoilScannerUI.Instance.Machine == this;
 
     void Update()
@@ -16,7 +19,7 @@ public sealed class SoilScannerMachine : MonoBehaviour
         if (nearbyInventory == null) nearbyInventory = FindFirstObjectByType<PlayerController>()?.GetComponent<Inventory>();
         if (!CanInteract(nearbyInventory)) return;
         float distance = PlayerInteractionTarget.SurfaceDistance(nearbyInventory.transform, transform);
-        WorldInteractionPrompt.Request(this, InteractionAnchor, "E: Gunakan Pemindai Tanah", distance, .8f,
+        WorldInteractionPrompt.Request(this, InteractionAnchor, "Stasiun Tanah\nE: lihat dan obati tanah", distance, .8f,
             () => Open(nearbyInventory));
         if (PlayerInteractionTarget.PressPrompt(this, KeyCode.E)) Open(nearbyInventory);
     }

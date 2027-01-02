@@ -40,7 +40,7 @@ public sealed class HuntingWeapons : MonoBehaviour
     // Energy (StaminaActions.csv) follows the draw: a tap costs half of a full shot, and an animal brought down gives some back.
     const float KillReturn = 1.5f;
     static float Energy(Kind kind, float draw) => StaminaBalance.Current.Cost(kind.cost) * Mathf.Lerp(.5f, 1f, Mathf.InverseLerp(QuickDraw, 1f, draw));
-    void Reward() { if (!DebugFree) status?.RestoreStamina(KillReturn); }
+    void Reward() { if (!Free) status?.RestoreStamina(KillReturn); }
 
     sealed class Shot
     {
@@ -100,6 +100,15 @@ public sealed class HuntingWeapons : MonoBehaviour
 
     // Test helpers.
     public static bool DebugHold, DebugFree;
+    static bool lent;
+    static bool Free => DebugFree || lent;
+    /// <summary>In the arena arrows and energy are free. Given back, what was lent disappears from the ground.</summary>
+    public static void Lend(bool on)
+    {
+        if (lent && !on && instance != null) for (int i = instance.shots.Count - 1; i >= 0; i--) instance.Remove(i);
+        lent = on;
+    }
+
     public static Vector3? DebugTarget;
     /// <summary>Stands in for the mouse (screen pixels).</summary>
     public static Vector2? DebugPointer;
@@ -112,7 +121,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         var go = new GameObject("Senjata Berburu");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<HuntingWeapons>();
-        DebugHold = DebugFree = false;
+        DebugHold = DebugFree = lent = false;
         DebugTarget = null;
         DebugPointer = null;
     }
@@ -130,7 +139,7 @@ public sealed class HuntingWeapons : MonoBehaviour
 
     int AmmoLeft(PlayerToolType tool)
     {
-        if (DebugFree) return 99;
+        if (Free) return 99;
         ItemSO ammo = Ammo(tool);
         int left = ammo != null && bag != null ? bag.GetCount(ammo) : 0;
         return tool == PlayerToolType.Spear ? Mathf.Max(0, left - owed) : left;
@@ -224,7 +233,7 @@ public sealed class HuntingWeapons : MonoBehaviour
         if (!drawing && now >= restUntil && Pressed(out bool mouse))
         {
             if (AmmoLeft(tool) <= 0) Gripe(tool, now);
-            else if (status != null && !DebugFree && !status.CanSpendStamina(Energy(kind, 0f))) { if (now > nextGripe) { nextGripe = now + 2f; GameplayInfoPanel.Notify("Terlalu lelah untuk membidik.", 2f); } }
+            else if (status != null && !Free && !status.CanSpendStamina(Energy(kind, 0f))) { if (now > nextGripe) { nextGripe = now + 2f; GameplayInfoPanel.Notify("Terlalu lelah untuk membidik.", 2f); } }
             else
             {
                 drawing = true;
@@ -395,7 +404,7 @@ public sealed class HuntingWeapons : MonoBehaviour
     {
         restUntil = now + kind.rest;
         shotAt = now;
-        if (!DebugFree)
+        if (!Free)
         {
             if (AmmoLeft(tool) <= 0) return;
             if (tool == PlayerToolType.Spear) { Settle(true); owed = 1; owedAt = now + CastSeconds - CastDelay; }
@@ -567,9 +576,9 @@ public sealed class HuntingWeapons : MonoBehaviour
             {
                 ItemSO arrow = Ammo(s.tool);
                 if (s.tool == PlayerToolType.Spear) Settle(true);
-                if (DebugFree || arrow != null && PutBack(s.tool, arrow))
+                if (Free || arrow != null && PutBack(s.tool, arrow))
                 {
-                    if (!DebugFree) GameplayInfoPanel.NotifyItem(bag, arrow, 1);
+                    if (!Free) GameplayInfoPanel.NotifyItem(bag, arrow, 1);
                     HuntSounds.Play(HuntSounds.Kind.Collect, at, .25f, 1.2f);
                     Remove(i);
                     stuck--;
@@ -594,7 +603,7 @@ public sealed class HuntingWeapons : MonoBehaviour
     {
         stabAt = now;
         restUntil = now + StabRest;
-        if (!DebugFree) status?.TrySpendStamina(StaminaBalance.Current.Cost("hunt_stab"));
+        if (!Free) status?.TrySpendStamina(StaminaBalance.Current.Cost("hunt_stab"));
         // Where the player points, not at whatever happens to be near.
         Vector3 way = Flat(aim);
         if (way.sqrMagnitude < .001f) way = player.FacingDirection;

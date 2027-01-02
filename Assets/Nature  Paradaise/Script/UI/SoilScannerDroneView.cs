@@ -51,7 +51,7 @@ public sealed class SoilScannerDroneView : MonoBehaviour
         drone.useOcclusionCulling = false;
         var extra = drone.GetUniversalAdditionalCameraData();
         extra.renderPostProcessing = false;
-        extra.renderShadows = true;
+        extra.renderShadows = false;
         extra.requiresColorOption = CameraOverrideOption.Off;
         extra.requiresDepthOption = CameraOverrideOption.Off;
     }
@@ -65,10 +65,18 @@ public sealed class SoilScannerDroneView : MonoBehaviour
         nextRender = 0;
     }
 
+    readonly List<Terrain> bare = new();
+    /// <summary>The blades of grass around the player make a dark square when seen from high above, so they are away meanwhile.</summary>
+    public void HideGrass(bool hide)
+    {
+        if (hide) { foreach (var land in Terrain.activeTerrains) if (land.drawTreesAndFoliage) { land.drawTreesAndFoliage = false; bare.Add(land); } return; }
+        foreach (var land in bare) if (land != null) land.drawTreesAndFoliage = true; bare.Clear();
+    }
+
     void LateUpdate()
     {
         if (disposed || Time.unscaledTime < nextRender ||
-            (SoilScannerUI.Instance != null && SoilScannerUI.Instance.IsBagOpen)) return;
+            (SoilScannerUI.Instance != null && SoilScannerUI.Instance.IsFeeding)) return;
         RenderNow();
     }
 
@@ -87,6 +95,8 @@ public sealed class SoilScannerDroneView : MonoBehaviour
                 if (label.TryGetComponent<Renderer>(out var renderer)) worldLabels.Add(renderer);
         }
         hiddenCanvases.Clear(); hiddenLabels.Clear();
+        // The shadows belong to the camera of the game; from here they would lie over half the farm.
+        var sun = RenderSettings.sun; var shade = sun != null ? sun.shadows : LightShadows.None; if (sun != null) sun.shadows = LightShadows.None;
         try
         {
             // World-space shop/debug text is not part of the soil scan. Restore it in the same render call.
@@ -109,6 +119,7 @@ public sealed class SoilScannerDroneView : MonoBehaviour
         {
             foreach (var canvas in hiddenCanvases) if (canvas != null) canvas.enabled = true;
             foreach (var label in hiddenLabels) if (label != null) label.enabled = true;
+            if (sun != null) sun.shadows = shade;
             // URP restores the camera's screen target after its request; retain the texture aspect for picking.
             drone.aspect = target.width / (float)target.height;
         }
@@ -116,7 +127,7 @@ public sealed class SoilScannerDroneView : MonoBehaviour
         Shader.SetGlobalTexture("_ScannerFarmView",target);
         Shader.SetGlobalVector("_ScannerFarmView_TexelSize",new Vector4(1f/target.width,1f/target.height,target.width,target.height));
         Shader.SetGlobalFloat("_ScannerGlassReady",1);
-        nextRender = Time.unscaledTime + 1f / (Application.isMobilePlatform ? 12f : 20f);
+        nextRender = Time.unscaledTime + 1f / (Application.isMobilePlatform ? 2f : 4f);
     }
 
     void EnsureTexture()
@@ -183,7 +194,7 @@ public sealed class SoilScannerDroneView : MonoBehaviour
     }
     public void Dispose()
     {
-        if (disposed) return; disposed = true;
+        if (disposed) return; disposed = true; HideGrass(false);
         Shader.SetGlobalFloat("_ScannerGlassReady",0);
         Shader.SetGlobalTexture("_ScannerFarmView",Texture2D.blackTexture);
         foreach (var field in fields) if (field != null) field.SetScannerVisibility(this,false);

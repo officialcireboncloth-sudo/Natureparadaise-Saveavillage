@@ -492,7 +492,7 @@ public sealed class BarnInteriorSceneController : MonoBehaviour
             {
                 string ready=feedMaker!=null ? feedMaker.Ready(home.RequiredFeedKind).ToString() : "-";
                 WorldInteractionPrompt.Request(this,feedMakerPoint,
-                    $"F: Ambil 1 {FeedTypes.Label(home.RequiredFeedKind)} (Siap {ready}) | E: Kelola Feed Maker",makerDistance,1.2f);
+                    $"Mesin Pakan\nF: ambil {FeedTypes.Label(home.RequiredFeedKind)} | E: atur mesin\nSiap {ready}",makerDistance,1.2f);
                 if(PlayerInteractionTarget.PressPrompt(this, feedMakerPoint, KeyCode.F))
                 {
                     if(feedMaker==null || !feedMaker.CollectAnimated(playerInventory,false,feedMakerPoint))
@@ -508,21 +508,21 @@ public sealed class BarnInteriorSceneController : MonoBehaviour
             ItemStack heldStack=hotbar!=null ? hotbar.SelectedStack : null;
             bool holdingFeed=heldStack?.item!=null && heldStack.count>0 && home.AcceptsFeedItem(heldStack.item);
             string action=home.FeedSpace<=0 || FirstEmptyFeedingSlot()<0
-                    ? "F: Isi Pakan — Tempat pakan sudah penuh"
+                    ? "Tempat pakan penuh"
                     : holdingFeed
-                        ? $"F: Masukkan 1 {heldStack.DisplayName}"
-                        : $"F: Isi Pakan — pilih {FeedTypes.Label(home.RequiredFeedKind)}";
+                        ? $"F: taruh {heldStack.DisplayName}"
+                        : $"Tempat pakan\nPilih {FeedTypes.Label(home.RequiredFeedKind)} di tas";
             int aimed=carryingFeed?AimedFeedingSlot(player):-1;
             Transform promptTarget=aimed>=0?feedingSlots[aimed]:trough;
             if(carryingFeed&&!player.IsMovementLocked&&!GameplayInput.BlocksMovement&&!WorldInteractionPrompt.IsSuppressed)
                 ShowFeedPreview(aimed,home,heldStack?.item);
-            if(carryingFeed)action=home.FeedSpace<=0?"F: Tempat pakan sudah penuh":
-                !holdingFeed?"F: Jenis pakan tidak sesuai":
-                aimed<0?"F: Arahkan ke slot tempat pakan":
-                occupiedFeedSlots.Contains(aimed)?"F: Slot pakan sudah terisi":
-                "F: Taruh 1 pakan | Tahan F + berjalan: isi berurutan";
+            if(carryingFeed)action=home.FeedSpace<=0?"Tempat pakan penuh":
+                !holdingFeed?"Pakan ini tidak cocok":
+                aimed<0?"Hadap ke tempat pakan":
+                occupiedFeedSlots.Contains(aimed)?"Bagian ini sudah terisi":
+                "F: taruh pakan | Tahan F: isi sambil berjalan";
             WorldInteractionPrompt.Request(this,promptTarget,
-                $"{action}\nTempat Pakan: {home.TotalFeed}/{home.FeedingSlotCapacity}",
+                $"{action}\nTerisi {home.TotalFeed} dari {home.FeedingSlotCapacity}",
                 troughDistance,1.15f,DepositSelectedFeed);
             bool pressed=PlayerInteractionTarget.PressPrompt(this,promptTarget,KeyCode.F);
             bool held=GameplayInput.GetKey(KeyCode.F)||WorldInteractionPrompt.IsHeldFor(this);
@@ -587,7 +587,7 @@ public sealed class BarnInteriorSceneController : MonoBehaviour
         Vector3 offset=exitDoor.position-player.transform.position;offset.y=0;
         if(offset.magnitude>competingDistance)return false;
         float distance=Vector3.Distance(player.transform.position,exitDoor.position);
-        WorldInteractionPrompt.Request(this,exitDoor,"E: Keluar Kandang | I: Kelola Hewan",distance,1.5f,LeaveFromPrompt);
+        WorldInteractionPrompt.Request(this,exitDoor,"E: keluar kandang | I: atur hewan",distance,1.5f,LeaveFromPrompt);
         if(PlayerInteractionTarget.PressPrompt(this, exitDoor, KeyCode.E)) BarnInterior.Current.Leave();
         else if(PlayerInteractionTarget.PressPrompt(this, exitDoor, KeyCode.I))
             AnimalCarePanel.Show(null,BarnInterior.Current.home,player.GetComponent<Inventory>());

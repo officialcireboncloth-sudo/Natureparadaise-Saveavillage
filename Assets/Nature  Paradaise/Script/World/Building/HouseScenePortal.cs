@@ -31,9 +31,16 @@ public sealed class HouseScenePortal : MonoBehaviour
         float distance = PlayerInteractionTarget.SurfaceDistance(player, transform);
         if (!CanInteract(player))
             return;
-        string action = (exitsInterior ? "Keluar " : "Masuk ") + locationLabel;
-        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: {action}", distance, promptHeight);
-        if (!PlayerInteractionTarget.PressPrompt(this, interactKey))
+        string action = (exitsInterior ? "keluar dari " : "masuk ke ") + locationLabel;
+        WorldInteractionPrompt.Request(this, transform, $"{interactKey}: {action}", distance, promptHeight, Use);
+        if (PlayerInteractionTarget.PressPrompt(this, interactKey))
+            Use();
+    }
+
+    /// <summary>Goes through the door; also called when the prompt is tapped on a phone.</summary>
+    void Use()
+    {
+        if (SceneTransitionManager.Instance == null || SceneTransitionManager.Instance.IsTransitioning || player == null || !CanInteract(player))
             return;
         if (exitsInterior && locationLabel == "Rumah" && WeatherSystem.Instance != null &&
             WeatherSystem.BlocksLeavingHome(WeatherSystem.Instance.CurrentWeather))

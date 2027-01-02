@@ -493,6 +493,7 @@ public sealed partial class WolfPack : MonoBehaviour
                 if (!w.bitten && k > .3f && Flat(prey - mouth).magnitude < (!dog && walker != null && walker.IsRiding ? 1.5f : .85f) && Mathf.Abs(prey.y - w.position.y) < 1.6f)
                 {
                     w.bitten = true;
+                    HuntSounds.Play("Hewan/Serigala Gigit", w.position, .6f);
                     float bite = Damage * (1f + 1.5f * skill);
                     if (dog) w.quarry.Decoy.TakeBite(bite, w.position);
                     else HostileWildlife.HurtPlayer(bite, HorseLove, Forward(w), "Digigit serigala!", "digigit serigala", player);

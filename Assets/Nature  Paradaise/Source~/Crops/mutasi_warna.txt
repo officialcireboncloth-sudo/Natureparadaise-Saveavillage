@@ -1,0 +1,63 @@
+Apple Fruit|215|f|Apel
+Avocado Fruit|280|a|Alpukat
+Banana Fruit|325|f|Pisang
+Cherry Fruit|46|b|Ceri
+Coconut Fruit|190|f|Kelapa
+DragonFruit Fruit|205|f|Buah Naga
+Durian Fruit|335|d|Durian
+Guava Fruit|275|a|Jambu Biji
+Mango Fruit|280|f|Mangga
+OilPalm Fruit|220|f|Kelapa Sawit
+Orange Fruit|300|f|Jeruk
+Papaya Fruit|265|f|Pepaya
+Peach Fruit|185|f|Persik
+Pear Fruit|212|d|Pir
+Rambutan Fruit|275|f|Rambutan
+Beetroot|46|b
+BellPepper|280|f
+Blackberry|46|b
+Blueberry|330|b
+Broccoli|280|a
+Cabbage|305|a
+Carrot|280|f
+Cauliflower|280|w
+ChiliPepper|215|f
+Chrysanthemum|205|w
+Corn|215|f
+Cucumber|205|a
+Dahlia|210|f
+Daisy|315|w
+Eggplant|46|b
+Garlic|265|w
+Grape|46|b
+GreenBean|285|a
+Hibiscus|212|f
+Jasmine|325|w
+Kiwi|305|a
+Lavender|345|b
+Lettuce|285|a
+Lily|205|f
+Marigold|280|f
+Melon|320|d
+Moonflower|245|w
+Onion|210|f
+Orchid|205|f
+PassionFruit|46|b
+Pea|205|a
+Pineapple|315|f
+Potato|265|f
+Pumpkin|215|f
+Radish|185|f
+Raspberry|215|f
+Rice|325|f
+Rose|220|f
+Spinach|300|a
+Strawberry|212|f
+Sunflower|320|f
+SweetPotato|46|b
+Tomato|275|f
+Tulip|208|f
+Watermelon|275|a
+WaterSpinach|195|a
+Wheat|210|f
+Zucchini|285|a

@@ -25,8 +25,8 @@ public sealed class TreeDefinition : ScriptableObject
     public ItemSO fruitItem;
     public bool useFruitCare;
     public ItemSO mutationFruitItem;
-    [Range(0f,1f)] public float fruitMutationChance=.01f;
-    public int[] fruitAmountsByStars={5,7,10,15,20};
+    [Range(0f,1f)] public float fruitMutationChance=.10f;
+    public int[] fruitAmountsByStars={4,8,12,16,20};
     public bool UsesFruitCare=>useFruitCare&&!wildTree&&fruitItem!=null;
     public int HarvestAmount(int stars)=>UsesFruitCare&&fruitAmountsByStars!=null&&fruitAmountsByStars.Length==5
         ?Mathf.Max(1,fruitAmountsByStars[Mathf.Clamp(stars,1,5)-1]):Mathf.Max(1,fruitAmount);
@@ -41,6 +41,28 @@ public sealed class TreeDefinition : ScriptableObject
     [Min(0)] public int stormDamage = 10;
     public CropSeason acceleratedSeasons;
     [Min(1f)] public float seasonalGrowthMultiplier = 1.15f;
+    // Fruit trees live without care; care only makes the day count for more.
+    public const float WaterBonus = .20f, FertileSoilBonus = .05f;
+    /// <summary>Plant fertilizer level 1-5: 2, 4, 6, 8 and 10 percent.</summary>
+    public static float FertilizerBonus(int level) => level < 1 ? 0f : Mathf.Min(level, 5) * .02f;
+    public static float GrowthPerDay(bool watered, int fertilizerLevel, int soilFertility) =>
+        1f + (watered ? WaterBonus : 0f) + FertilizerBonus(fertilizerLevel) +
+        (FieldSoilRulesSO.DefaultCondition(soilFertility) == FieldSoilCondition.Good ? FertileSoilBonus : 0f);
+    public const int HarvestsPerSeason = 2, DaysBetweenSeasonHarvests = 14;
+    public bool BearsAllYear => (fruitSeasons & CropSeason.All) == CropSeason.All;
+    public int BloomDays => floweringDays + fruitGrowthDays;
+    /// <summary>A tree without a season bears once per growing time, two months; the others twice within their season.</summary>
+    public int HarvestCycleDays => Mathf.Max(BloomDays, BearsAllYear ? matureDays : DaysBetweenSeasonHarvests);
+    public string SeasonText
+    {
+        get
+        {
+            if (BearsAllYear) return "sepanjang tahun";
+            string text = "";
+            for (int i = 0; i < 4; i++) if (((int)fruitSeasons & 1 << i) != 0) text += (text.Length > 0 ? ", " : "") + GameScheduleData.SeasonName(i);
+            return text;
+        }
+    }
     public TreeStageVisual[] stages;
     public GameObject stumpModel;
 
@@ -96,7 +118,9 @@ public sealed class TreeProgress
     public int wateredDay = -1;
     public int dryDays;
     public int health = 100;
-    public int fruitProgress;
+    /// <summary>Days of bloom so far; below zero the tree is still resting after a harvest.</summary>
+    public float fruitProgress;
+    public int seasonHarvests;
     public TreeFruitStage fruitStage;
     public FruitTreeCare care;
     // A legacy tree cannot receive perfect credit for growth that predates the ledger.
@@ -109,9 +133,36 @@ public sealed class TreeProgress
     {
         if (scheme >= 1 || definition == null) return;
         scheme = 1;
+        // Old saves with forming/ready fruit already describe mature trees.
+        if (definition.UsesFruitCare && fruitStage != TreeFruitStage.Dormant) growth = Mathf.Max(growth, definition.matureDays);
         if (definition.wildTree && !definition.UsesFruitCare && growth >= 28f) growth = Mathf.Max(growth, definition.matureDays);
     }
-    public bool Mature(TreeDefinition definition) => growth >= definition.matureDays;
+    public bool Mature(TreeDefinition definition) => growth >= definition.matureDays - .001f;
+
+    /// <summary>Hand water counts for the day it was given; the day is settled right after midnight.</summary>
+    public bool WateredFor(int settledDay) => wateredDay >= settledDay - 1;
+
+    /// <summary>After picking: the tree rests, then blooms again.</summary>
+    public void BeginNextFruit(TreeDefinition definition)
+    {
+        if (!definition.UsesFruitCare) { fruitProgress = 0; fruitStage = TreeFruitStage.Flowering; return; }
+        seasonHarvests++;
+        fruitProgress = definition.BloomDays - definition.HarvestCycleDays;
+        fruitStage = fruitProgress < 0 ? TreeFruitStage.Dormant : TreeFruitStage.Flowering;
+        care = Care.NextCycle();
+    }
+
+    void ShowBloom(TreeDefinition definition)
+    {
+        const float e = .001f;
+        fruitStage = fruitProgress + e >= definition.BloomDays ? TreeFruitStage.Ready
+            : fruitProgress + e >= definition.floweringDays ? TreeFruitStage.Growing
+            : fruitProgress >= -e ? TreeFruitStage.Flowering : TreeFruitStage.Dormant;
+    }
+
+    public bool DoneForSeason(TreeDefinition definition) => !definition.BearsAllYear && seasonHarvests >= TreeDefinition.HarvestsPerSeason;
+    /// <summary>Growth still needed until the fruit can be picked, as long as the season lasts.</summary>
+    public float ToHarvest(TreeDefinition definition) => Mature(definition) ? Mathf.Max(0, definition.BloomDays - fruitProgress) : definition.matureDays - growth;
 
     public static TreeProgress Create(TreeDefinition definition, int day, bool mature) => new()
     {
@@ -158,23 +209,31 @@ public sealed class TreeProgress
         age = Mathf.Max(0, day - plantedDay + 1);
         if(definition.UsesFruitCare)
         {
-            // Old saves with forming/ready fruit already describe mature trees.
-            if(fruitStage!=TreeFruitStage.Dormant)growth=Mathf.Max(growth,definition.matureDays);
             bool matureBefore=Mature(definition);
             bool season=(definition.fruitSeasons&CropDataSO.GetSeasonForDay(day))!=0;
-            bool active=!matureBefore||season&&fruitStage!=TreeFruitStage.Ready;
-            if(active)Care.RecordDay(soilFertility,day);
+            if(!season)seasonHarvests=0;
+            bool bearing=season&&fruitStage!=TreeFruitStage.Ready&&!DoneForSeason(definition);
+            bool wet=WateredFor(day)||WeatherSystem.IsRainWeather(weather)||sprinkler;
+            float gain=TreeDefinition.GrowthPerDay(wet,
+                Care.FertilizerActive?Care.fertilizerLevel:0,soilFertility);
+            if(!matureBefore||bearing)Care.RecordDay(soilFertility,day,wet);
             Care.FinishDay();
             if(!matureBefore)
-            {growth=Mathf.Min(definition.matureDays,growth+1);return;}
+            {
+                growth=Mathf.Min(definition.matureDays,growth+gain);
+                // The first flowers come in the last days of growing, so that the first harvest falls on the grown tree.
+                fruitProgress=definition.BloomDays-(definition.matureDays-growth);
+                if(season&&fruitProgress>=0)ShowBloom(definition);
+                else {fruitProgress=0;fruitStage=TreeFruitStage.Dormant;}
+                return;
+            }
             if(!season){fruitProgress=0;fruitStage=TreeFruitStage.Dormant;return;}
-            if(fruitStage==TreeFruitStage.Ready)return;
-            fruitProgress++;
-            fruitStage=fruitProgress>=definition.floweringDays+definition.fruitGrowthDays?TreeFruitStage.Ready:
-                fruitProgress>=definition.floweringDays?TreeFruitStage.Growing:TreeFruitStage.Flowering;
+            if(!bearing){if(fruitStage!=TreeFruitStage.Ready)fruitStage=TreeFruitStage.Dormant;return;}
+            fruitProgress+=gain;
+            ShowBloom(definition);
             return;
         }
-        bool watered = wateredDay == day || WeatherSystem.IsRainWeather(weather) || sprinkler || definition.wildTree;
+        bool watered = WateredFor(day) || WeatherSystem.IsRainWeather(weather) || sprinkler || definition.wildTree;
         dryDays = watered ? 0 : dryDays + 1;
         bool mature = Mature(definition);
         if (!mature)

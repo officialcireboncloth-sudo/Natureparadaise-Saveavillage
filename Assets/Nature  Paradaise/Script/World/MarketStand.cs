@@ -169,7 +169,7 @@ public sealed class MarketStand : MonoBehaviour
 
         float distance = Vector3.Distance(playerInventory.transform.position, transform.position);
         WorldInteractionPrompt.Request(this, transform,
-            $"{interactKey}: Market Stand | Stok {TotalItemCount} item", distance, promptHeight, OpenFromPrompt);
+            $"{interactKey}: atur lapak — {TotalItemCount} barang dijual", distance, promptHeight, OpenFromPrompt);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey))
             OpenPanel();
     }

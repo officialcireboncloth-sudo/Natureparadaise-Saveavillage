@@ -11,6 +11,8 @@ public sealed class TreeVeil : MonoBehaviour
 {
     // Leaves lie in many layers over each other, so each one must be much clearer than a trunk or a palm.
     const float Clear = .26f, ClearLeaves = .1f, FadeSeconds = .28f, LeastHeight = 1.7f;
+    // Share of the player that must be hidden before a tree fades, and below which it comes back.
+    const float Start = .4f, Stay = .2f;
     static readonly int VeilId = Shader.PropertyToID("_NP_Veil"), BaseId = Shader.PropertyToID("_BaseColor");
 
     sealed class Veiled
@@ -41,7 +43,7 @@ public sealed class TreeVeil : MonoBehaviour
     public static int Count { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void Forget() => scenery.Clear();
+    static void Forget() { scenery.Clear(); counting.Clear(); }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install()
@@ -70,7 +72,7 @@ public sealed class TreeVeil : MonoBehaviour
         if (eye == null || !eye.isActiveAndEnabled) eye = Camera.main;
         if (eye == null) return;
 
-        foreach (Veiled v in veiled) v.covers = Standing(v.tree) && Covers(v.tree, 1.12f);
+        foreach (Veiled v in veiled) v.covers = Standing(v.tree) && Hidden(v.tree) > Stay;
         // The trees around the player are few; looking at a third of them each frame is soon enough.
         IReadOnlyList<WorldTree> trees = WorldTree.Active;
         for (int i = Time.frameCount % 3; i < trees.Count; i += 3)
@@ -104,7 +106,7 @@ public sealed class TreeVeil : MonoBehaviour
 
     void Look(Component tree)
     {
-        if ((tree.transform.position - player.position).sqrMagnitude < 400f && Standing(tree) && !Known(tree) && Covers(tree, .94f)) Begin(tree);
+        if ((tree.transform.position - player.position).sqrMagnitude < 400f && Standing(tree) && !Known(tree) && Hidden(tree) > Start) Begin(tree);
     }
 
     static bool Standing(Component tree) => tree != null && tree.gameObject.activeInHierarchy && (tree is not WorldTree wild || wild.GrowthState == TreeGrowthState.Standing);
@@ -118,22 +120,79 @@ public sealed class TreeVeil : MonoBehaviour
         return false;
     }
 
-    /// <summary>Does the line from the player to the camera pass through the crown? The crown is an ellipsoid in the upper part of the tree.</summary>
-    bool Covers(Component tree, float size)
+    /// <summary>Is this tree see-through now (for tests)?</summary>
+    public bool Shows(Component tree) => Known(tree);
+
+    /// <summary>
+    /// The share of the player that this tree really hides from the camera, 0 to 1. Goes by where its leaves and wood are, so
+    /// standing beside the trunk or under a high crown in plain view leaves the tree whole.
+    /// </summary>
+    public float Hidden(Component tree)
     {
-        if (!BoundsOf(tree, out Bounds b) || b.size.y < LeastHeight) return false;
-        Vector3 half = new Vector3(b.extents.x, b.extents.y * .66f, b.extents.z) * size;
-        Vector3 centre = b.center + Vector3.up * (b.extents.y * .34f);
-        for (int i = 0; i < 2; i++)
+        if (!BoundsOf(tree, out Bounds b) || b.size.y < LeastHeight) return 0f;
+        bool flat = eye.orthographic, measured = false;
+        float sum = 0f;
+        // Is the tree anywhere near the way to the camera at all?
+        Vector3 middle = player.position + Vector3.up * .8f, toEye = flat ? -eye.transform.forward : (eye.transform.position - middle).normalized;
+        Bounds wide = b; wide.Expand(1.6f);
+        if (!wide.IntersectRay(new Ray(middle, toEye))) return 0f;
+        for (int i = 0; i < 4; i++)
         {
-            Vector3 from = player.position + Vector3.up * (i == 0 ? .5f : 1.4f), to = eye.transform.position - from;
+            Vector3 from = player.position + Vector3.up * (.2f + .4f * i), to = eye.transform.position - from;
+            float far = flat ? 60f : to.magnitude, depth = 0f;
+            Vector3 way = flat ? -eye.transform.forward : to / Mathf.Max(.01f, far);
+            foreach (Renderer r in parts)
+            {
+                if (!Counts(r)) continue;
+                TreeShapes.Shape shape = MeshOf(r) is { } mesh ? TreeShapes.Of(mesh) : null;
+                if (shape == null) continue;
+                measured = true;
+                depth += TreeShapes.Along(shape, r.transform, from, way, far);
+            }
+            sum += 1f - Mathf.Exp(-depth);
+        }
+        // Not measured (a tree of another island): a well filled egg, as before.
+        return measured ? sum / 4f : Egg(b);
+    }
+
+    static Mesh MeshOf(Renderer r) => r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
+
+    // Of a tree with simpler copies of itself for far away, only the finest counts.
+    static readonly Dictionary<Renderer, bool> counting = new();
+    static bool Counts(Renderer r)
+    {
+        if (r is not (MeshRenderer or SkinnedMeshRenderer) || !r.enabled) return false;
+        if (counting.TryGetValue(r, out bool yes)) return yes;
+        yes = true;
+        var group = r.GetComponentInParent<LODGroup>();
+        if (group != null)
+        {
+            LOD[] steps = group.GetLODs();
+            bool first = steps.Length == 0 || System.Array.IndexOf(steps[0].renderers, r) >= 0, later = false;
+            for (int i = 1; i < steps.Length; i++) later |= System.Array.IndexOf(steps[i].renderers, r) >= 0;
+            yes = first || !later;
+        }
+        if (counting.Count > 4000) counting.Clear();
+        return counting[r] = yes;
+    }
+
+    float Egg(Bounds b)
+    {
+        int hidden = 0;
+        Vector3 half = new Vector3(b.extents.x, b.extents.y * .84f, b.extents.z) * .94f;
+        Vector3 centre = b.center + Vector3.up * (b.extents.y * .16f);
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 from = player.position + Vector3.up * (.3f + .6f * i), to = eye.transform.position - from;
             float far = eye.orthographic ? 60f : to.magnitude;
             Vector3 way = eye.orthographic ? -eye.transform.forward : to / Mathf.Max(.01f, far);
             Vector3 p = Divide(from - centre, half), d = Divide(way, half);
             float along = Mathf.Clamp(-Vector3.Dot(p, d) / d.sqrMagnitude, 0f, far);
-            if (along > 0f && (p + d * along).sqrMagnitude < 1f) return true;
+            // Fuller than a ball: crowns reach into the corners of their box.
+            Vector3 q = p + d * along, s = Vector3.Scale(q, q);
+            if (along > 0f && Mathf.Pow(s.x, 1.5f) + Mathf.Pow(s.y, 1.5f) + Mathf.Pow(s.z, 1.5f) < 1f) hidden++;
         }
-        return false;
+        return hidden / 3f;
     }
 
     static Vector3 Divide(Vector3 a, Vector3 b) => new(a.x / Mathf.Max(.05f, b.x), a.y / Mathf.Max(.05f, b.y), a.z / Mathf.Max(.05f, b.z));

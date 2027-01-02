@@ -76,7 +76,7 @@ public sealed class Mailbox : MonoBehaviour
         if (!PlayerInteractionTarget.Contains(inventory.transform, transform)) return;
 
         int unread = MailService.UnreadCount;
-        string label = unread > 0 ? $"{interactKey}: Kotak Surat  •  {unread} surat baru" : $"{interactKey}: Kotak Surat";
+        string label = unread > 0 ? $"{interactKey}: baca surat — {unread} surat baru" : $"{interactKey}: buka kotak surat";
         float distance = Vector3.Distance(inventory.transform.position, transform.position);
         WorldInteractionPrompt.Request(this, transform, label, distance, promptHeight, Open);
         if (PlayerInteractionTarget.PressPrompt(this, interactKey)) Open();

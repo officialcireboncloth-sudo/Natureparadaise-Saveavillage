@@ -312,9 +312,8 @@ public sealed partial class FieldArea : MonoBehaviour
         !FarmPlacement.Occupied(this, x, z) && TryGetIndex(x, z, out int index) &&
         (tiles[index].state == TileState.Empty || tiles[index].state == TileState.Hoed);
 
-    public bool CanReceiveSprinkler(int x, int z) => !IsSoilLocked && allowCrops &&
-        !FarmPlacement.Occupied(this, x, z) && TryGetIndex(x, z, out int index) &&
-        (tiles[index].state == TileState.Empty || tiles[index].state == TileState.Hoed || tiles[index].state == TileState.Planted);
+    public bool CanReceiveSprinkler(int x, int z) => !IsSoilLocked && allowCrops && TryGetIndex(x, z, out int index) &&
+        (tiles[index].state == TileState.Planted || !FarmPlacement.Occupied(this, x, z) && (tiles[index].state == TileState.Empty || tiles[index].state == TileState.Hoed));
 
     public void WaterBySprinkler(int x, int z)
     {
@@ -381,8 +380,8 @@ public sealed partial class FieldArea : MonoBehaviour
     /// <summary>Menambah moisture satu tile; nilai negatif memakai default SoilProfile.</summary>
     public bool TryWater(int x, int z, int amount = -1)
     {
+        if (WorldTree.WaterAt(GridToWorld(x, z), cellSize * 0.45f) || FarmPlacement.TryTree(this, x, z, out WorldTree tree) && tree.Water()) { CoopSession.Watered(this, x, z); return true; }
         if (IsSoilLocked) return false;
-        if (WorldTree.WaterAt(GridToWorld(x, z), cellSize * 0.45f)) { CoopSession.Watered(this, x, z); return true; }
         if (!IsEditableSoilTile(x, z, out int index))
             return false;
 
@@ -397,7 +396,7 @@ public sealed partial class FieldArea : MonoBehaviour
     public bool TryFertilize(int x, int z, int fertilizerLevel = 1, int restoreAmount = 0)
     {
         if (!CoopSession.MayFarm(true)) return false;
-        // Whole-field soil is restored only by Terra. Crop boosters remain independent.
+        // A batch is restored with one bag in the soil station.
         if (UsesFieldSoil) return false;
         if (!IsEditableSoilTile(x, z, out int index))
             return false;
@@ -565,6 +564,23 @@ public sealed partial class FieldArea : MonoBehaviour
         return true;
     }
 
+    /// <summary>An idle plot goes back to plain ground (something wild has grown on it).</summary>
+    public void LetGoWild(int x, int z)
+    {
+        if (!TryGetIndex(x, z, out int index) || tiles[index].state != TileState.Hoed) return;
+        FieldTileData tile = tiles[index];
+        tile.state = TileState.Empty;
+        tile.waterSourcesToday = CropWaterSource.None;
+        tile.surfaceWetness = 0f;
+        tile.dirty = true;
+        tiles[index] = tile;
+        HideHoeView(index);
+        SetActive(index, false);
+        bool before = ambient; ambient = true;
+        NotifyChanged(x, z);
+        ambient = before;
+    }
+
     /// <summary>Menghapus crop karena dimakan hewan atau fitur eksternal.</summary>
     public bool TryConsumeCrop(int x, int z)
     {
@@ -614,13 +630,16 @@ public sealed partial class FieldArea : MonoBehaviour
             }
           tile.dirty=true;tiles[index]=tile;
           int amount=HarvestRules.CropAmount(tile.crop.baseYield,(int)grade+1,tile.crop.fiveStarDoubleYieldChance,tile.qualityCare.doubleYieldRoll);
-          bool mutation=HarvestRules.Succeeds(tile.qualityCare.mutationRoll,tile.crop.mutationChance);
-          ItemSO item=mutation?tile.crop.mutationProduceItem:tile.crop.produceItem;
-          if(mutation&&item==null)
+          int mutated=HarvestRules.MutationAmount((int)grade+1,tile.crop.mutationChance,tile.qualityCare.mutationRoll);
+          ItemSO item=tile.crop.produceItem,rare=tile.crop.mutationProduceItem;
+          if(mutated>0&&rare==null)
           { Debug.LogError("[FARMING] Assign Mutation Produce Item for "+tile.crop.name);return false; }
-          if (item == null || !inventory.TryAddBatch(new[]{new ItemStack{item=item,count=amount,qualityStars=(int)grade+1}}))
+          if(item==null)return false;
+          var picked=new List<ItemStack>{new ItemStack{item=item,count=amount,qualityStars=(int)grade+1}};
+          if(mutated>0)picked.Add(new ItemStack{item=rare,count=mutated,qualityStars=(int)grade+1});
+          if (!inventory.TryAddBatch(picked.ToArray()))
             return false;
-        if (Application.isPlaying) PlayerPickupNotification.ShowItem(inventory, item, amount);
+        if (Application.isPlaying) { PlayerPickupNotification.ShowItem(inventory, item, amount); if (mutated > 0) PlayerPickupNotification.ShowItem(inventory, rare, mutated); }
 
         CropHarvestResult result = new CropHarvestResult(
             FieldId,
@@ -684,7 +703,7 @@ public sealed partial class FieldArea : MonoBehaviour
     public bool ValidateBuildingFootprint(int startX, int startZ, int width, int depth, string existingBuildingId, out string reason)
     {
         reason = string.Empty;
-        if (IsSoilLocked) { reason = "Field sedang dalam penyuburan"; return false; }
+        if (IsSoilLocked) { reason = "Batch ini sedang dipulihkan"; return false; }
         if (!allowBuildings || width < 1 || depth < 1)
         { reason = "Area ini tidak mengizinkan bangunan"; return false; }
 

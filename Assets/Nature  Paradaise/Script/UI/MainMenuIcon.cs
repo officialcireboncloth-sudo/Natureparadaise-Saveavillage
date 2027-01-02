@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,11 +10,54 @@ public sealed class MainMenuIcon : MaskableGraphic
         Horse, Dog, Cat, Footsteps, Hand, Home, Saddle, Close, Leaf, Book, Fish, FishingHook, Bag, Trash,
         Person, Chat, Store, Search, Tag, Box, Mail, Grid, Sparkle, Send, Cart, Fire, ChevronDown, Refresh, Plus, Minus, Star, ChevronLeft, ChevronRight }
     public Kind kind;
-    VertexHelper mesh;
+
+    // Each shape is drawn once into a picture with soft edges: bare triangles have jagged ones.
+    const int Dots = 192, Fine = 4; const float Reach = 1.14f;
+    static readonly Dictionary<Kind, Texture2D> pictures = new();
+    static readonly List<Vector2> corners = new();
+    public override Texture mainTexture => Picture(kind);
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
-        vh.Clear(); mesh = vh;
+        vh.Clear();
+        canvasRenderer.SetTexture(mainTexture);
+        Rect r = rectTransform.rect; float half = Mathf.Min(r.width, r.height) * .5f * Reach; Vector2 c = r.center;
+        vh.AddVert(c + new Vector2(-half, -half), color, new Vector2(0, 0)); vh.AddVert(c + new Vector2(-half, half), color, new Vector2(0, 1));
+        vh.AddVert(c + new Vector2(half, half), color, new Vector2(1, 1)); vh.AddVert(c + new Vector2(half, -half), color, new Vector2(1, 0));
+        vh.AddTriangle(0, 1, 2); vh.AddTriangle(0, 2, 3);
+    }
+
+    static Texture2D Picture(Kind kind)
+    {
+        if (pictures.TryGetValue(kind, out var made) && made != null) return made;
+        corners.Clear(); Draw(kind);
+        // Sixteen samples in every dot.
+        var hits = new ushort[Dots * Dots]; const int Wide = Dots * Fine;
+        for (int i = 0; i + 2 < corners.Count; i += 3)
+        {
+            Vector2 a = Spot(corners[i]), b = Spot(corners[i + 1]), c = Spot(corners[i + 2]);
+            float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); if (Mathf.Abs(area) < .0001f) continue;
+            if (area < 0) (b, c) = (c, b);
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x)))), x1 = Mathf.Min(Wide - 1, Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x))));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y)))), y1 = Mathf.Min(Wide - 1, Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y))));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float px = x + .5f, py = y + .5f;
+                    if ((b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x) < 0 || (c.x - b.x) * (py - b.y) - (c.y - b.y) * (px - b.x) < 0 || (a.x - c.x) * (py - c.y) - (a.y - c.y) * (px - c.x) < 0) continue;
+                    hits[y / Fine * Dots + x / Fine] |= (ushort)(1 << (y % Fine * Fine + x % Fine));
+                }
+        }
+        var dots = new Color32[hits.Length];
+        for (int i = 0; i < hits.Length; i++) { int n = 0; for (int bits = hits[i]; bits != 0; bits &= bits - 1) n++; dots[i] = new Color32(255, 255, 255, (byte)(n * 255 / 16)); }
+        var picture = new Texture2D(Dots, Dots, TextureFormat.RGBA32, true) { name = "Icon " + kind, hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+        picture.SetPixels32(dots); picture.Apply(true, true);
+        return pictures[kind] = picture;
+    }
+    static Vector2 Spot(Vector2 p) => (p / Reach + new Vector2(.5f, .5f)) * (Dots * Fine);
+
+    static void Draw(Kind kind)
+    {
         switch (kind)
         {
             case Kind.Book:
@@ -197,23 +241,17 @@ public sealed class MainMenuIcon : MaskableGraphic
             case Kind.Info: Ring(Vector2.zero, .4f, .04f); Disc(new(0, .2f), .04f); Line(new(0, -.22f), new(0, .06f), .06f); break;
         }
     }
-    Vector2 Point(Vector2 p) { Rect r = rectTransform.rect; return r.center + p * Mathf.Min(r.width, r.height); }
-    void Triangle(Vector2 a, Vector2 b, Vector2 c)
-    {
-        int n = mesh.currentVertCount;
-        mesh.AddVert(Point(a), color, Vector2.zero); mesh.AddVert(Point(b), color, Vector2.zero); mesh.AddVert(Point(c), color, Vector2.zero);
-        mesh.AddTriangle(n, n + 1, n + 2);
-    }
-    void Line(Vector2 a, Vector2 b, float width)
+    static void Triangle(Vector2 a, Vector2 b, Vector2 c) { corners.Add(a); corners.Add(b); corners.Add(c); }
+    static void Line(Vector2 a, Vector2 b, float width)
     {
         Vector2 d = (b - a).normalized; Vector2 side = new Vector2(-d.y, d.x) * width * .5f;
         Triangle(a - side, a + side, b + side); Triangle(a - side, b + side, b - side);
     }
-    void Disc(Vector2 c, float r)
+    static void Disc(Vector2 c, float r)
     {
         for (int i = 0; i < 32; i++) { float a = i * Mathf.PI / 16, b = (i + 1) * Mathf.PI / 16; Triangle(c, c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, c + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r); }
     }
-    void Arc(Vector2 c, float r, float width, float fromDeg, float toDeg)
+    static void Arc(Vector2 c, float r, float width, float fromDeg, float toDeg)
     {
         int steps = Mathf.Max(4, Mathf.CeilToInt(Mathf.Abs(toDeg - fromDeg) / 11.25f));
         for (int i = 0; i < steps; i++)
@@ -222,15 +260,15 @@ public sealed class MainMenuIcon : MaskableGraphic
             Line(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, c + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r, width);
         }
     }
-    void Ring(Vector2 c, float r, float width)
+    static void Ring(Vector2 c, float r, float width)
     {
         for (int i = 0; i < 32; i++) { float a = i * Mathf.PI / 16, b = (i + 1) * Mathf.PI / 16; Line(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, c + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r, width); }
     }
-    void Dome(Vector2 c, float r)
+    static void Dome(Vector2 c, float r)
     {
         for (int i = 0; i < 16; i++) { float a = i * Mathf.PI / 16, b = (i + 1) * Mathf.PI / 16; Triangle(c, c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, c + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r); }
     }
-    void Leaf(Vector2 root, Vector2 tip)
+    static void Leaf(Vector2 root, Vector2 tip)
     {
         Vector2 axis = tip - root, side = new Vector2(-axis.y, axis.x) * .38f;
         Vector2 center = (root + tip) * .5f;

@@ -62,13 +62,13 @@ public sealed class SickleSweepAction : MonoBehaviour
         if(!pause)elapsed+=Time.deltaTime;
         float sweep=Mathf.Clamp01((elapsed-profile.windup)/profile.sweep);
         float angle=elapsed<profile.windup?Mathf.Lerp(region.halfAngle+18,region.halfAngle,Mathf.SmoothStep(0,1,elapsed/profile.windup)):elapsed<profile.windup+profile.sweep?Mathf.Lerp(region.halfAngle,-region.halfAngle,Mathf.SmoothStep(0,1,sweep)):Mathf.Lerp(-region.halfAngle,-region.halfAngle-12,Mathf.Clamp01((elapsed-profile.windup-profile.sweep)/profile.followThrough));
-        float weight=elapsed<profile.windup?Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/.2f)):1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-profile.windup-profile.sweep)/profile.followThrough));
+        float weight=elapsed<profile.windup?Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/Mathf.Min(.2f,profile.windup))):1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-profile.windup-profile.sweep)/profile.followThrough));
         ApplyPose(angle,weight);
         if(pause)return;
         bool sweeping=elapsed>=profile.windup&&elapsed<=profile.windup+profile.sweep;
-        if(sweeping&&!swish){swish=true;owner.PlaySickleSwish(BladePosition);}
+        
         trail.Sample(BladePosition,elapsed,sweeping);
-        if(elapsed>=profile.windup){float passed=elapsed>=profile.windup+profile.sweep?-region.halfAngle:angle;while(next<targets.Count&&targets[next].angle>=passed-.001f){if(targets[next].Cut(owner,region))cut++;next++;}TerrainDetailGrassManager.FlushSickleChanges();}
+        if(elapsed>=profile.windup){float passed=elapsed>=profile.windup+profile.sweep?-region.halfAngle:angle;while(next<targets.Count&&targets[next].angle>=passed-.001f){if(!swish){swish=true;owner.PlaySickleSwish(BladePosition);}if(targets[next].Cut(owner,region))cut++;next++;}TerrainDetailGrassManager.FlushSickleChanges();}
         if(elapsed>=profile.Duration){var completed=owner;int count=cut;Cancel(false);completed.FinishSickleSweep(count,true);}
     }
     void ApplyPose(float angle,float weight)
@@ -83,7 +83,7 @@ public sealed class SickleSweepAction : MonoBehaviour
         if(leftFoot!=null)SolveArm(leftThigh,leftShin,leftFoot,leftPosition,leftRotation);if(rightFoot!=null)SolveArm(rightThigh,rightShin,rightFoot,rightPosition,rightRotation);
         var visual=held.ActiveVisual.transform;var entry=held.Catalog.Find(PlayerToolType.Sickle);var anchor=visual.Find("ToolImpact");if(entry==null||anchor==null)return;
         Vector3 goal=region.Point(angle);var terrain=FieldGroundSurface.TerrainAt(region.origin);if(terrain!=null&&Mathf.Abs(FieldGroundSurface.GroundPosition(region.origin).y-region.origin.y)<.3f)goal=FieldGroundSurface.GroundPosition(goal);goal.y+=profile.cuttingHeight;
-        if(elapsed<.2f)goal=Vector3.Lerp(carryBlade,goal,weight);
+        if(elapsed<Mathf.Min(.2f,profile.windup))goal=Vector3.Lerp(carryBlade,goal,weight);
         // The pack blade bows toward local +Y, so its concave cutting edge faces -Y.
         // A right-to-left sweep must lead with that inner edge rather than the convex spine.
         // Keep the blade in the radial/vertical plane even at close range, where shoulder
@@ -96,6 +96,10 @@ public sealed class SickleSweepAction : MonoBehaviour
         SolveArm(arm,elbow,hand,Vector3.Lerp(hand.position,target,weight),Quaternion.Slerp(hand.rotation,wrist,weight));
         held.SnapToGrip(visual,entry,false);visual.rotation=Quaternion.Slerp(visual.rotation,rotation,weight);
         visual.position=hand.position+hand.rotation*(palmOffset+entry.handPosition);
+        // The free hand bunches the stalks before the blade comes, and lets go when it has passed.
+        float pass=profile.windup+profile.sweep*.75f,grab=Mathf.SmoothStep(0,1,Mathf.Clamp01(elapsed/(profile.windup*.8f)))*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((elapsed-pass)/(profile.sweep*.25f+profile.followThrough))));
+        Vector3 left=Vector3.Cross(region.forward,Vector3.up).normalized;
+        held.HoldStalks(region.origin+region.forward*.46f+left*.13f+Vector3.up*.52f,region.forward,left,grab);
     }
     static void SolveArm(Transform shoulder,Transform elbow,Transform hand,Vector3 target,Quaternion wrist)
     {

@@ -4,36 +4,35 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// "Nature Connect" look shared by the right-side dock and the online panels (Pasar, Teman, Chat, Profil):
-/// warm cream paper, thin sand borders, leaf-green accents, a soft serif (Fraunces) for names and labels and
-/// NotoSans for small details. Layout helpers work in pixels from the top-left corner of the parent.
+/// Parts for menus built in code, in the one look of the game (<see cref="GameLook"/>): dark panels, white for what is chosen,
+/// orange accents, round letters. Layout helpers work in pixels from the top-left corner of the parent.
 /// Icons are the line PNGs in Resources/UI/ConnectIcons (white, tinted here), with a drawn fallback.
 /// </summary>
 public static class ConnectStyle
 {
-    public static readonly Color Paper = new(.970f, .953f, .908f, .99f);
-    public static readonly Color Card = new(.995f, .987f, .962f, 1f);
-    public static readonly Color Sunk = new(.948f, .930f, .878f, 1f);
-    public static readonly Color Line = new(.880f, .850f, .780f, 1f);
-    public static readonly Color LineSoft = new(.915f, .892f, .838f, 1f);
-    public static readonly Color Green = new(.36f, .58f, .27f, 1f);
-    public static readonly Color GreenDeep = new(.27f, .45f, .20f, 1f);
-    public static readonly Color GreenTab = new(.67f, .84f, .55f, 1f);
-    public static readonly Color GreenTabEdge = new(.55f, .74f, .43f, 1f);
-    public static readonly Color GreenWash = new(.86f, .92f, .79f, 1f);
-    public static readonly Color Sage = new(.89f, .92f, .82f, 1f);
-    public static readonly Color Ink = new(.17f, .19f, .14f, 1f);
-    public static readonly Color IconInk = new(.27f, .30f, .25f, 1f);
-    public static readonly Color Muted = new(.42f, .42f, .37f, 1f);
-    public static readonly Color PricePillColor = new(.935f, .918f, .780f, 1f);
-    public static readonly Color Gold = new(.80f, .56f, .12f, 1f);
-    public static readonly Color Red = new(.86f, .30f, .22f, 1f);
+    public static readonly Color Paper = GameLook.Glass;
+    public static readonly Color Card = GameLook.Tile;
+    public static readonly Color Sunk = GameLook.Sunk;
+    public static readonly Color Line = new(.27f, .235f, .22f, 1f);
+    public static readonly Color LineSoft = new(.215f, .186f, .175f, 1f);
+    public static readonly Color Green = GameLook.Action;
+    public static readonly Color GreenDeep = GameLook.Orange;
+    public static readonly Color GreenTab = GameLook.Hover;
+    public static readonly Color GreenTabEdge = GameLook.Press;
+    public static readonly Color GreenWash = new(.33f, .25f, .19f, 1f);
+    public static readonly Color Sage = new(.255f, .220f, .205f, 1f);
+    public static readonly Color Ink = GameLook.Cream;
+    public static readonly Color IconInk = GameLook.Line;
+    public static readonly Color Muted = GameLook.Faint;
+    public static readonly Color PricePillColor = new(.255f, .215f, .180f, 1f);
+    public static readonly Color Gold = GameLook.Gold;
+    public static readonly Color Red = GameLook.Red;
     public static readonly Color Online = new(.40f, .72f, .26f, 1f);
     public static readonly Color Offline = new(.62f, .62f, .59f, 1f);
     static readonly Color ShadowColor = new(.04f, .07f, .02f, .24f);
 
-    static TMP_FontAsset sans;
-    public static TMP_FontAsset Sans => sans != null ? sans : sans = Resources.Load<TMP_FontAsset>("UI/Fonts/NotoSans SDF") ?? TMP_Settings.defaultFontAsset;
+
+    public static TMP_FontAsset Sans => GameLook.Font;
     // One clear sans everywhere (the player found the decorative serif hard to read); headings use its bold weight.
     public static TMP_FontAsset Serif => Sans;
 
@@ -102,7 +101,7 @@ public static class ConnectStyle
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Ellipsis;
         text.margin = Vector4.zero;
-        if (bold || serif) { text.fontStyle = FontStyles.Bold; text.characterSpacing = -3f; } // tighter faux-bold tracking
+        if (bold || serif) { text.fontStyle = FontStyles.Bold; }
         return text;
     }
 
@@ -194,8 +193,8 @@ public static class ConnectStyle
         parts.button = parts.rect.gameObject.AddComponent<Button>();
         parts.button.targetGraphic = parts.fill;
         var colors = parts.button.colors;
-        colors.normalColor = Color.white; colors.highlightedColor = new Color(.97f, .97f, .93f);
-        colors.pressedColor = new Color(.88f, .88f, .82f); colors.disabledColor = new Color(1, 1, 1, .5f);
+        colors.normalColor = new Color(.86f, .86f, .86f); colors.highlightedColor = Color.white; colors.selectedColor = colors.normalColor; colors.colorMultiplier = 1.16f;
+        colors.pressedColor = new Color(.72f, .72f, .72f); colors.disabledColor = new Color(.8f, .8f, .8f, .45f);
         colors.fadeDuration = .06f;
         parts.button.colors = colors;
 
@@ -229,9 +228,9 @@ public static class ConnectStyle
         Color fill, border, ink, icon;
         switch (tone)
         {
-            case Tone.Primary: fill = Green; border = GreenDeep; ink = Color.white; icon = Color.white; break;
-            case Tone.Tab: fill = GreenTab; border = GreenTabEdge; ink = Ink; icon = Ink; break;
-            case Tone.Soft: fill = GreenWash; border = new Color(.78f, .87f, .69f, 1f); ink = Ink; icon = GreenDeep; break;
+            case Tone.Primary: fill = Green; border = new Color(.50f, .29f, .13f, 1f); ink = Color.white; icon = Color.white; break;
+            case Tone.Tab: fill = GameLook.Bright; border = GameLook.Faint; ink = GameLook.Brown; icon = GameLook.Action; break;
+            case Tone.Soft: fill = GameLook.Bright; border = GameLook.Faint; ink = GameLook.Brown; icon = GameLook.Action; break;
             case Tone.Ghost: fill = new Color(1, 1, 1, 0); border = new Color(1, 1, 1, .002f); ink = Ink; icon = IconInk; break;
             default: fill = Card; border = Line; ink = Ink; icon = IconInk; break;
         }
@@ -268,7 +267,7 @@ public static class ConnectStyle
         input.textViewport = viewport; input.textComponent = text; input.placeholder = hint;
         input.targetGraphic = outer; input.fontAsset = text.font; input.pointSize = fontSize;
         input.lineType = TMP_InputField.LineType.SingleLine;
-        input.customCaretColor = true; input.caretColor = GreenDeep; input.selectionColor = new Color(.70f, .85f, .56f, .6f);
+        input.customCaretColor = true; input.caretColor = GreenDeep; input.selectionColor = new Color(.76f, .46f, .22f, .6f);
         return input;
     }
 
@@ -362,7 +361,7 @@ public static class ConnectStyle
         Fill(bar, LineSoft, 4).raycastTarget = true;
         var area = Stretch("Sliding Area", bar);
         var handle = Stretch("Handle", area);
-        var handleImage = Fill(handle, new Color(.76f, .73f, .65f, 1f), 4);
+        var handleImage = Fill(handle, GameLook.BrownSoft, 4);
         handleImage.raycastTarget = true;
         var scrollbar = bar.gameObject.AddComponent<Scrollbar>();
         scrollbar.direction = Scrollbar.Direction.BottomToTop;

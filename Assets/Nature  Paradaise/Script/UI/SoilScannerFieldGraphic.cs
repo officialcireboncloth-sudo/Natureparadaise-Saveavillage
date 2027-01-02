@@ -54,24 +54,24 @@ public sealed class SoilScannerFieldGraphic : MaskableGraphic
             }
         }
         for(int i=0;i<count;i++)helper.AddTriangle(0,1+i,1+(i+1)%count);
-        if(borderWidth<=0)return;
-        float inner=Mathf.Max(0,r-borderWidth);
-        for(int corner=0;corner<4;corner++)
+        // The outline lies inside the edge, with a soft screen pixel on both sides.
+        float soft=1.3f/(canvas!=null?Mathf.Max(.01f,canvas.scaleFactor):1f);
+        bool line=borderWidth>0;Color edge=line?borderColor:color,clear=edge,inside=borderColor;clear.a=0;inside.a=0;
+        float[] depth=line?new[]{-soft,0,borderWidth,borderWidth+soft}:new[]{-soft,0f};Color[] tone=line?new[]{clear,edge,edge,inside}:new[]{clear,edge};
+        int first=helper.currentVertCount,rings=depth.Length;
+        for(int ring=0;ring<rings;ring++)for(int corner=0;corner<4;corner++)
         {
-            Vector2 center=new(corner==0||corner==3?rect.xMax-r:rect.xMin+r,
-                corner<2?rect.yMax-r:rect.yMin+r);
+            Vector2 center=new(corner==0||corner==3?rect.xMax-r:rect.xMin+r,corner<2?rect.yMax-r:rect.yMin+r);
             for(int step=0;step<=steps;step++)
             {
                 float angle=(corner*90f+step*90f/steps)*Mathf.Deg2Rad;
-                Vector2 direction=new(Mathf.Cos(angle),Mathf.Sin(angle));
-                helper.AddVert(Warp(center+direction*r,rect),borderColor,Vector2.zero);
-                helper.AddVert(Warp(center+direction*inner,rect),borderColor,Vector2.zero);
+                helper.AddVert(Warp(center+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*(r-depth[ring]),rect),tone[ring],Vector2.zero);
             }
         }
-        for(int i=0;i<count;i++)
+        for(int ring=0;ring+1<rings;ring++)for(int i=0;i<count;i++)
         {
-            int a=1+count+i*2,b=1+count+(i+1)%count*2;
-            helper.AddTriangle(a,b,a+1);helper.AddTriangle(a+1,b,b+1);
+            int a=first+ring*count+i,b=first+ring*count+(i+1)%count;
+            helper.AddTriangle(a,b,a+count);helper.AddTriangle(a+count,b,b+count);
         }
     }
 }

@@ -107,8 +107,33 @@ public static class HuntSounds
     /// <summary>A recorded sound from Resources/Audio, such as "Suasana/Serigala".</summary>
     public static void Play(string path, Vector3 at, float volume, float pitch = 1f)
     {
-        var clip = Resources.Load<AudioClip>("Audio/" + path);
-        if (clip != null) Play(clip, at, volume, pitch);
+        var clip = Recorded(path);
+        if (clip == null) return;
+        Heard?.Invoke(path);
+        Play(clip, at, volume, pitch);
+    }
+
+    /// <summary>Each recorded sound that is played, for tests.</summary>
+    public static event System.Action<string> Heard;
+    public static void Tell(string path) => Heard?.Invoke(path);
+    static readonly System.Collections.Generic.Dictionary<string, AudioClip[]> recorded = new();
+    static readonly System.Collections.Generic.Dictionary<string, int> recordedLast = new();
+
+    /// <summary>The recording of that name, or one of its takes "name 1", "name 2", "name 3", "name 4": never the same twice in a row. Null when there is none.</summary>
+    public static AudioClip Recorded(string path)
+    {
+        if (!recorded.TryGetValue(path, out AudioClip[] all))
+        {
+            var found = new System.Collections.Generic.List<AudioClip>();
+            for (int i = 1; i <= 4; i++) { var take = Resources.Load<AudioClip>($"Audio/{path} {i}"); if (take != null) found.Add(take); }
+            if (found.Count == 0) { var only = Resources.Load<AudioClip>("Audio/" + path); if (only != null) found.Add(only); }
+            recorded[path] = all = found.ToArray();
+        }
+        if (all.Length == 0) return null;
+        int k = Random.Range(0, all.Length);
+        if (all.Length > 1 && recordedLast.TryGetValue(path, out int last) && last == k) k = (k + 1) % all.Length;
+        recordedLast[path] = k;
+        return all[k];
     }
 
     static void Play(AudioClip clip, Vector3 at, float volume, float pitch)

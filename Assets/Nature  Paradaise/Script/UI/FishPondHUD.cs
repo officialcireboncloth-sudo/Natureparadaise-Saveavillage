@@ -65,7 +65,7 @@ public sealed class FishPondHUD : MonoBehaviour
     }
     void Build()
     {
-        theme=Resources.Load<FishPondTheme>("UI/FishPondTheme");
+        theme=GameLook.Theme(Resources.Load<FishPondTheme>("UI/FishPondTheme"));
         var canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=206;
         var scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
@@ -124,7 +124,7 @@ public sealed class FishPondHUD : MonoBehaviour
     static TMP_Text Label(Transform parent,string text,float size,float x,float y,float w,float h)
     {
         var r=At(parent,text.Length>0?text:"Value",x,y,w,h);var t=r.gameObject.AddComponent<TextMeshProUGUI>();
-        t.font=TMP_Settings.defaultFontAsset;t.text=text;t.fontSize=size;t.fontSizeMin=size*.8f;t.fontSizeMax=size;t.enableAutoSizing=true;
+        t.font=GameLook.Font;t.text=text;t.fontSize=size;t.fontSizeMin=size*.8f;t.fontSizeMax=size;t.enableAutoSizing=true;
         t.color=GameplayHUDStyle.TextColor;t.alignment=TextAlignmentOptions.MidlineLeft;t.raycastTarget=false;t.textWrappingMode=TextWrappingModes.NoWrap;t.overflowMode=TextOverflowModes.Ellipsis;return t;
     }
 }

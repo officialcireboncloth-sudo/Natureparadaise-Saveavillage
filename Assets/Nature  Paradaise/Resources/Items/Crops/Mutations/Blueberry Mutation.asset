@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Blueberry Mutasi
   icon: {fileID: 21300000, guid: 7c92121aa415425f93f3620f86bc4629, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 7c92121aa415425f93f3620f86bc4629, type: 3}
-  inventoryDescription: Hasil panen Blueberry. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Blueberry Mutasi: warnanya lain dari yang biasa. Hadiah
+    langka dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 2c9d10f75f1c42edbd29404256c64cfa, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 6b2fe7a1469140cd81f3f8bdd0f88bf4, type: 3}
+  worldPrefab: {fileID: 6406588762899996502, guid: ce39869369fbab64b836737ac73794e8, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 2c9d10f75f1c42edbd29404256c64cfa, type: 2}
+  baitKind: 0

@@ -33,7 +33,7 @@ public sealed class FarmActionEffects : MonoBehaviour
     }
     void Awake(){instance=this;catalog=Resources.Load<FarmActionEffectsCatalog>("Effects/FarmActionEffects");for(int i=0;i<lastSound.Length;i++)lastSound[i]=-10;}
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics(){instance=null;Emitted=null;}
+    static void ResetStatics(){instance=null;Emitted=null;Heard=null;}
 
     /// <summary>Spawns an impact at the actual work position; amount scales visual density within a fixed budget.</summary>
     public static void Burst(FarmEffect effect,Vector3 point,Vector3 direction=default,float radius=.25f,int amount=1,bool sound=true)
@@ -93,6 +93,39 @@ public sealed class FarmActionEffects : MonoBehaviour
     }
     /// <summary>Plays one shared action sound without spawning an unrelated particle silhouette.</summary>
     public static void PlaySound(FarmEffect effect,Vector3 point){if(Application.isPlaying&&!IsPaused)Get().Sound(effect,point);}
+
+    /// <summary>Each sound that really starts to play (for tests).</summary>
+    public static event System.Action<FarmEffect> Heard;
+
+    /// <summary>Starts a sound now so that its loudest blow comes when something lands, `seconds` from now (a falling tree).</summary>
+    public static void PlaySoundLanding(FarmEffect effect,Vector3 point,float seconds){if(Application.isPlaying&&!IsPaused)Get().Sound(effect,point,seconds);}
+
+    static readonly System.Collections.Generic.Dictionary<AudioClip,(float lead,float blow)> clipTimes=new();
+    /// <summary>Seconds of near silence before a clip is really heard, and the moment of its loudest blow.</summary>
+    public static (float lead,float blow) TimesOf(AudioClip clip)
+    {
+        if(clip==null)return (0,0);
+        if(clipTimes.TryGetValue(clip,out var known))return known;
+        var times=(lead:0f,blow:0f);
+        if(clip.loadType==AudioClipLoadType.DecompressOnLoad&&clip.loadState==AudioDataLoadState.Loaded)
+        {
+            int channels=clip.channels,step=Mathf.Max(1,clip.frequency/500)*channels;var data=new float[clip.samples*channels];
+            if(clip.GetData(data,0))
+            {
+                float most=0;foreach(float v in data)most=Mathf.Max(most,Mathf.Abs(v));
+                bool heard=false,loud=false;
+                for(int i=0;i<data.Length&&!loud;i+=step)
+                {
+                    float peak=0;for(int k=i;k<Mathf.Min(i+step,data.Length);k++)peak=Mathf.Max(peak,Mathf.Abs(data[k]));
+                    float at=i/(float)channels/clip.frequency;
+                    if(!heard&&peak>most*.3f){heard=true;times.lead=Mathf.Clamp(at-.008f,0,.3f);}
+                    if(peak>most*.5f){loud=true;times.blow=at;}
+                }
+            }
+        }
+        else return times; // not loaded yet: measured next time
+        return clipTimes[clip]=times;
+    }
 
     /// <summary>Schedules an already-validated handover at hand contact instead of button-down.</summary>
     public static void Handover(MonoBehaviour owner,Transform target,Vector3 point,float delay=.45f)
@@ -300,13 +333,21 @@ public sealed class FarmActionEffects : MonoBehaviour
                 Particles(Shape.Swing,p+Vector3.up*.35f,new Color(.84f,.94f,.7f,.32f),1,0,radius*1.5f,.18f,Vector3.zero,0,yaw);break;
         }
     }
-    void Sound(FarmEffect effect,Vector3 point)
+    void Sound(FarmEffect effect,Vector3 point,float landing=-1f)
     {
-        var sound=catalog!=null?catalog.Audio(effect):null;if(sound?.clip==null||Time.time-lastSound[(int)effect]<.075f)return;
-        lastSound[(int)effect]=Time.time;
+        var sound=catalog!=null?catalog.Audio(effect):null;if(sound?.clip==null)return;
+        // Every clump of grass that falls is heard: two cut in the same moment sound one right after the other.
+        float wait=effect==FarmEffect.Sickle?Mathf.Max(0,lastSound[(int)effect]+.13f-Time.time):0;
+        if(wait>.6f||effect!=FarmEffect.Sickle&&Time.time-lastSound[(int)effect]<.075f)return;
+        lastSound[(int)effect]=Time.time+wait;
         AudioSource source=voices[voice];
         if(source==null){var root=new GameObject("Farm FX Audio "+voice);root.transform.SetParent(transform,false);source=root.AddComponent<AudioSource>();source.playOnAwake=false;source.spatialBlend=0;voices[voice]=source;}
-        source.Stop();source.transform.position=point;source.pitch=Range(.94f,1.06f);source.volume=sound.volume*GameAudio.Volume(GameAudioBus.Main)*Near(point,out float side);source.panStereo=side;source.clip=sound.clip;source.Play();voice=(voice+1)%voices.Length;
+        source.Stop();source.transform.position=point;source.pitch=Range(.94f,1.06f);source.volume=sound.volume*GameAudio.Volume(GameAudioBus.Main)*Near(point,out float side);source.panStereo=side;source.clip=sound.clip;
+        // Heard at the very moment of the blow: what is silent at the start of a clip is left out.
+        var (lead,blow)=TimesOf(sound.clip);source.time=Mathf.Clamp(landing<0?lead:blow-landing,0,Mathf.Max(0,sound.clip.length-.05f));
+        if(landing>blow+.02f)source.PlayDelayed(landing-blow);else if(wait>0)source.PlayDelayed(wait);else source.Play();
+        Heard?.Invoke(effect);
+        voice=(voice+1)%voices.Length;
     }
     // Heard from where the player stands: the listener sits on the camera, so far up that every tool would sound distant.
     PlayerController ear;

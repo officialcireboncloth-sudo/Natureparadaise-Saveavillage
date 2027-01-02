@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 public static class CropGameplayValidation
 {
     const string Output = "ArtSource/Crops/Integration/UnityGameplayAudit.json";
-    static readonly string[] Kinds = { "Watermelon", "Melon", "Zucchini", "Cucumber", "Pea", "Kiwi", "GreenBean", "ChiliPepper", "Eggplant", "Cabbage", "Broccoli", "Cauliflower", "Radish", "Onion", "Spinach", "WaterSpinach", "Rice", "Wheat", "Rose", "Hibiscus", "Jasmine", "Sunflower", "Chrysanthemum", "Dahlia", "Marigold", "Tulip", "Orchid", "Lavender", "Blueberry", "Blackberry", "Raspberry", "Daisy", "Moonflower" };
+    static readonly string[] Kinds = { "Watermelon", "Melon", "Zucchini", "Cucumber", "Pea", "Kiwi", "GreenBean", "ChiliPepper", "Eggplant", "Cabbage", "Broccoli", "Cauliflower", "Radish", "Onion", "Spinach", "WaterSpinach", "Rice", "Wheat", "Rose", "Hibiscus", "Jasmine", "Sunflower", "Chrysanthemum", "Dahlia", "Marigold", "Tulip", "Orchid", "Lavender", "Blueberry", "Blackberry", "Raspberry", "Daisy", "Moonflower", "Strawberry", "Pumpkin", "Pineapple", "Grape", "PassionFruit", "Carrot", "Potato", "SweetPotato", "Lettuce", "Garlic", "Tomato", "BellPepper", "Corn", "Beetroot", "Lily" };
     [Serializable] sealed class Report { public string status; public List<string> checks = new(); public string error; }
     static Report report;
     static void Check(bool ok, string label) { if (!ok) throw new InvalidOperationException(label); report.checks.Add(label); }
@@ -48,7 +48,7 @@ public static class CropGameplayValidation
                 var seed = crop.seedItem;
                 Check(seed.IsSeed && seed.seedCrop == crop && catalog.Contains(seed) && seedTab.items.Contains(seed), "Store-to-seed-to-crop reverse links " + kind);
                 Check(ItemCatalog.Resolve(seed.Id) == seed && ItemCatalog.Resolve(crop.produceItem.Id) == crop.produceItem, "Stable inventory/save IDs " + kind);
-                Check(crop.visualStages.Length == (kind == "Cabbage" ? 6 : 5), "Reference phases and legacy Cabbage schedule " + kind);
+                Check(crop.visualStages.Length == 5, "Five phases " + kind);
                 Check(crop.visualStages.All(s => s.modelPrefab != null && s.modelPrefab.GetComponent<LODGroup>() != null), "Every crop stage uses a real LOD prefab " + kind);
                 foreach (var stage in crop.visualStages)
                 {

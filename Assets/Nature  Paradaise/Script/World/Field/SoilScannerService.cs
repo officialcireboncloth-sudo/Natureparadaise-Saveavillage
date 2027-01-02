@@ -11,6 +11,18 @@ public static class SoilScannerService
         results.Sort((a, b) => a.FieldNumber.CompareTo(b.FieldNumber));
     }
 
+    /// <summary>One field of every batch, in the order of their numbers; <paramref name="parts"/> gets all fields of each.</summary>
+    public static void GetBatches(List<FieldArea> heads, Dictionary<int, List<FieldArea>> parts)
+    {
+        var all = new List<FieldArea>(); GetFields(all); heads.Clear(); parts.Clear();
+        foreach (var field in all)
+        {
+            if (!parts.TryGetValue(field.BatchNumber, out var list)) { parts[field.BatchNumber] = list = new List<FieldArea>(); heads.Add(field); }
+            list.Add(field);
+        }
+        heads.Sort((a, b) => a.BatchNumber.CompareTo(b.BatchNumber));
+    }
+
     public static bool TryScan(int fieldNumber, out FieldSoilSnapshot snapshot, out string reason)
     {
         snapshot = default;

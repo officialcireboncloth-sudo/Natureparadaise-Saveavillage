@@ -6,10 +6,10 @@ using UnityEngine.UI;
 public static class GameplayHUDStyle
 {
     // Visual rules shared by HUD, inventory and every runtime modal.
-    public static readonly Color Modal = new(.10f, .16f, .19f, .97f);
-    public static readonly Color Card = new(.20f, .28f, .30f, .94f);
-    public static readonly Color TextColor = new(.95f, .94f, .89f, 1f);
-    public static readonly Color Muted = new(.70f, .76f, .75f, 1f);
+    public static readonly Color Modal = GameLook.Glass;
+    public static readonly Color Card = GameLook.Tile;
+    public static readonly Color TextColor = GameLook.Cream;
+    public static readonly Color Muted = GameLook.Faint;
     public const float CornerRadius = 12f;
     static Sprite panelArtwork, paperArtwork, buttonArtwork;
     public static Sprite PanelArtwork => panelArtwork != null ? panelArtwork :
@@ -35,8 +35,13 @@ public static class GameplayHUDStyle
     {
         foreach (var canvas in root.GetComponentsInChildren<Canvas>(true))
         {
+            bool screen = canvas.renderMode != RenderMode.WorldSpace;
             foreach (var text in canvas.GetComponentsInChildren<TMP_Text>(true))
+            {
+                // Signs in the world keep their own letters.
+                if (screen && text.font != GameLook.Font) text.font = GameLook.Font;
                 Typography(text, text.enableAutoSizing ? text.fontSizeMax : text.fontSize);
+            }
             foreach (var button in canvas.GetComponentsInChildren<Button>(true)) ButtonStates(button);
         }
     }
@@ -52,12 +57,6 @@ public static class GameplayHUDStyle
 
     public static void ButtonStates(Button button)
     {
-        if (button.targetGraphic is MainMenuRoundedImage surface && surface.sprite == null && surface.radius > 0f)
-        {
-            surface.sprite = ButtonArtwork;
-            surface.type = Image.Type.Sliced;
-            surface.pixelsPerUnitMultiplier = 2f;
-        }
         var colors = button.colors;
         colors.selectedColor = colors.normalColor;
         colors.fadeDuration = .12f;
@@ -80,24 +79,24 @@ public static class GameplayHUDStyle
         if (image is MainMenuRoundedImage rounded)
         { rounded.radius = 0; rounded.borderWidth = 0; rounded.SetVerticesDirty(); }
     }
-    public static readonly Color Panel = new(.20f, .25f, .21f, .56f);
-    public static readonly Color Slot = new(.28f, .33f, .28f, .46f);
-    public static readonly Color Accent = new(.64f, .78f, .52f, 1f);
+    public static readonly Color Panel = new(.085f, .070f, .068f, .62f);
+    public static readonly Color Slot = new(1f, .95f, .90f, .09f);
+    public static readonly Color Accent = GameLook.Orange;
 
-    // ---- Main HUD palette: warm cream paper, plum ink, walnut rim (like a painted wooden sign) ----
-    public static readonly Color HudPaper = new(.985f, .945f, .86f, .97f);
-    public static readonly Color HudPaperDeep = new(.94f, .87f, .74f, 1f);
-    public static readonly Color HudRim = new(.52f, .33f, .24f, 1f);
-    public static readonly Color HudInk = new(.37f, .15f, .22f, 1f);
-    public static readonly Color HudInkSoft = new(.56f, .38f, .40f, 1f);
-    public static readonly Color HudGold = new(.86f, .62f, .18f, 1f);
-    public static readonly Color HudSelected = new(1f, .80f, .38f, 1f);
+    // ---- Main HUD palette: the same dark panels and cream letters as the menus ----
+    public static readonly Color HudPaper = GameLook.Glass;
+    public static readonly Color HudPaperDeep = GameLook.Tile;
+    public static readonly Color HudRim = GameLook.Hover;
+    public static readonly Color HudInk = GameLook.Cream;
+    public static readonly Color HudInkSoft = GameLook.Faint;
+    public static readonly Color HudGold = GameLook.Gold;
+    public static readonly Color HudSelected = GameLook.Bright;
     public static readonly Color HudShadow = new(.18f, .10f, .08f, .28f);
     public static readonly Color HudSoftShadow = new(.10f, .08f, .06f, .16f);
     // Dark translucent glass used for the status and gold bars (concept art).
-    public static readonly Color HudGlass = new(.12f, .16f, .13f, .55f);
+    public static readonly Color HudGlass = new(.085f, .070f, .068f, .58f);
     // Soft sage highlight for the selected hotbar slot.
-    public static readonly Color HudSlotSelected = new(.62f, .78f, .58f, .75f);
+    public static readonly Color HudSlotSelected = GameLook.Bright;
 
     static readonly System.Collections.Generic.Dictionary<string, Sprite> cozyIcons = new();
     /// <summary>Painted cozy icon from Resources/UI/CozyIcons (e.g. "Heart", "Stamina", "Coin", "Hand").</summary>
@@ -161,8 +160,6 @@ public static class GameplayHUDStyle
     {
         var image = rect.gameObject.AddComponent<MainMenuRoundedImage>();
         image.color = color; image.radius = radius;
-        // The pale master keeps the existing state tints and opacity meaningful across older menus.
-        if (artwork == null && radius > 0f && (color == Modal || color == Card)) artwork = PaperArtwork;
         image.sprite = artwork;
         image.type = Image.Type.Sliced;
         image.pixelsPerUnitMultiplier = 2f;
@@ -176,7 +173,7 @@ public static class GameplayHUDStyle
     {
         var rect = Rect(name, parent, min, max);
         var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = TMP_Settings.defaultFontAsset; text.text = value; text.fontSize = size;
+        text.font = GameLook.Font; text.text = value; text.fontSize = size;
         text.color = TextColor; text.alignment = TextAlignmentOptions.MidlineLeft;
         text.raycastTarget = false;
         text.enableAutoSizing = true; text.fontSizeMin = Mathf.Min(size, Mathf.Max(14, size * .85f)); text.fontSizeMax = size;

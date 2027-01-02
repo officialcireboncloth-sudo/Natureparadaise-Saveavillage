@@ -11,7 +11,7 @@ internal sealed class WorldAudioImport : AssetPostprocessor
     {
         bool tool = assetPath.StartsWith("Assets/Nature  Paradaise/Audio/SFX/Alat/");
         bool air = assetPath.StartsWith(Root + "Suasana/");
-        if (!tool && !air && !assetPath.StartsWith(Root + "Hewan/") && !assetPath.StartsWith(Root + "UI/")) return;
+        if (!tool && !air && !assetPath.StartsWith(Root + "Hewan/") && !assetPath.StartsWith(Root + "UI/") && !assetPath.StartsWith(Root + "Langkah/") && !assetPath.StartsWith(Root + "Pemain/")) return;
         var importer = (AudioImporter)assetImporter;
         importer.forceToMono = true;
         importer.loadInBackground = air;

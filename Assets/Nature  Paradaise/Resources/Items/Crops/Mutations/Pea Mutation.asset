@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Ercis Mutasi
   icon: {fileID: 21300000, guid: 5f0b6eb8e0864a5f896ae18efb98a26d, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 5f0b6eb8e0864a5f896ae18efb98a26d, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Ercis Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 9509a588bd604ad29fdbdae2f45ef0cc, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 4197ccb4aef140528d9fc21fc9fb56df, type: 3}
+  worldPrefab: {fileID: 4431585367213147823, guid: 582ce1ad90aaaf640ba87da068a52758, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 9509a588bd604ad29fdbdae2f45ef0cc, type: 2}
+  baitKind: 0

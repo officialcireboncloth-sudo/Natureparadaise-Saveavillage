@@ -115,7 +115,7 @@ public sealed class PlayerToolHotbarUI : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
         TextMeshProUGUI label = textObject.GetComponent<TextMeshProUGUI>();
-        label.font = TMP_Settings.defaultFontAsset;
+        label.font = GameLook.Font;
         label.fontSize = 17f;
         label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.Center;

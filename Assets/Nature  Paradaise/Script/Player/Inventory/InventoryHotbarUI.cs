@@ -175,6 +175,11 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             view.Icon.enabled = icon != null;
             view.Icon.sprite = icon;
             view.Label.text = hasItem && stack.count > 1 ? stack.count.ToString() : "";
+            // Stars in a row under the picture; the number goes up meanwhile.
+            int stars = hasItem ? stack.qualityStars : 0; MenuStage.Stars(view.Stars, stars, 11f, GameLook.Gold);
+            view.Icon.rectTransform.anchoredPosition = new Vector2(0f, stars > 0 ? 2f : -3f);
+            view.Label.color = selected ? GameLook.Brown : GameplayHUDStyle.HudInk;
+            view.Label.alignment = stars > 0 ? TextAlignmentOptions.TopRight : TextAlignmentOptions.BottomRight;
             int level = hasItem ? ToolProgression.ItemLevel(stack.item, status) : 0;
             view.Level.transform.parent.gameObject.SetActive(!referenceHUDStyle && level > 0);
             view.Level.text = level > 0 ? $"Lv.{level}" : "";
@@ -277,10 +282,10 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             _ when item != null && animalCare != null && item == animalCare.treat => "Dekati hewan lalu tekan F: beri treat",
             _ when item != null && item.IsSprinkler => $"P: pasang  ·  {FarmPlacement.CoverageCount(level)} petak/hari",
             _ when item != null && item.category == ItemCategory.Food => "C: makan item terpilih",
-            _ when item != null && item.treeDefinition != null && item.canPlaceInWorld => "P / F: tanam bibit pohon  |  G: jatuhkan",
-            _ when item != null && item.canPlaceInWorld && item.canDropToWorld => "P: letakkan  |  G: jatuhkan  |  Shift: seluruh stack",
-            _ when item != null && item.canPlaceInWorld => "P: letakkan item",
-            _ when item != null && item.canDropToWorld => "G: jatuhkan item",
+            _ when item != null && item.treeDefinition != null && item.canPlaceInWorld => "P / F: tanam bibit pohon  |  G: simpan ke tas",
+            _ when item != null && item.canPlaceInWorld && item.canDropToWorld => "P: letakkan  |  G: simpan ke tas",
+            _ when item != null && item.canPlaceInWorld => "P: letakkan  |  G: simpan ke tas",
+            _ when item != null && item.canDropToWorld => "P: letakkan  |  G: simpan ke tas",
             _ => "Pilih slot 1–8 untuk melihat aksi"
         };
     }
@@ -393,7 +398,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         actionHint.rectTransform.anchorMax = Vector2.one;
         actionHint.rectTransform.offsetMin = new Vector2(14f, 16f);
         actionHint.rectTransform.offsetMax = new Vector2(-14f, -6f);
-        actionHint.font = TMP_Settings.defaultFontAsset;
+        actionHint.font = GameLook.Font;
         actionHint.fontSize = 20f;
         actionHint.color = Color.white;
         actionHint.alignment = TextAlignmentOptions.Center;
@@ -437,7 +442,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         tooltipText.richText = true;
         tooltipText.enableAutoSizing = true; tooltipText.fontSizeMin = 15f; tooltipText.fontSizeMax = 20f;
         GameplayInfoPanel.RegisterTools(tooltip);
-        Image panelImage = hotbarPanelSprite != null ? panel.gameObject.AddComponent<Image>() : referenceHUDStyle ? GameplayHUDStyle.HudCard(panel, 22f, new Color(.985f, .955f, .90f, .88f)) : GameplayHUDStyle.Surface(panel, GameplayHUDStyle.Panel);
+        Image panelImage = hotbarPanelSprite != null ? panel.gameObject.AddComponent<Image>() : referenceHUDStyle ? GameplayHUDStyle.HudCard(panel, 22f, new Color(.085f, .070f, .068f, .66f)) : GameplayHUDStyle.Surface(panel, GameplayHUDStyle.Panel);
         panelImage.sprite = hotbarPanelSprite;
         panelImage.type = hotbarPanelSprite != null ? Image.Type.Sliced : Image.Type.Simple;
         if (!referenceHUDStyle || hotbarPanelSprite != null) panelImage.color = referenceHUDStyle ? GameplayHUDStyle.Panel : panelColor;
@@ -478,7 +483,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             label.rectTransform.anchorMax = Vector2.one;
             label.rectTransform.offsetMin = new Vector2(4f, 3f);
             label.rectTransform.offsetMax = new Vector2(-5f, -5f);
-            label.font = TMP_Settings.defaultFontAsset;
+            label.font = GameLook.Font;
             label.fontSize = 18f;
             label.fontStyle = FontStyles.Bold;
             label.color = GameplayHUDStyle.HudInk;
@@ -488,12 +493,13 @@ public sealed class InventoryHotbarUI : MonoBehaviour
             TMP_Text fallback = GameplayHUDStyle.HudText("Missing Icon Item Name", slot, "", 15, new(.08f,.15f), new(.92f,.75f));
             fallback.alignment = TextAlignmentOptions.Center;
             var badge = GameplayHUDStyle.Rect("Tool Level Badge", slot, new(.47f,.72f), new(.96f,.96f));
-            GameplayHUDStyle.Surface(badge, GameplayHUDStyle.HudInk, 6f).raycastTarget = false;
+            GameplayHUDStyle.Surface(badge, GameLook.Solid, 6f).raycastTarget = false;
             TMP_Text level = GameplayHUDStyle.Text("Level", badge, "", 15, Vector2.zero, Vector2.one);
             level.fontStyle = FontStyles.Bold;
             level.alignment = TextAlignmentOptions.Center;
             level.raycastTarget = false;
-            views.Add(new SlotView(background, icon, label, fallback, level));
+            var starRow = GameplayHUDStyle.Rect("Stars", slot, new Vector2(.5f, 0f), new Vector2(.5f, 0f)); starRow.pivot = new Vector2(.5f, 0f); starRow.sizeDelta = new Vector2(59f, 11f); starRow.anchoredPosition = new Vector2(0f, 5f);
+            views.Add(new SlotView(background, icon, label, fallback, level, starRow));
         }
         RectTransform emptyHands = CreateRect("EmptyHandsButton", panel);
         emptyHands.anchorMin = emptyHands.anchorMax = new Vector2(0f, .5f);
@@ -530,7 +536,7 @@ public sealed class InventoryHotbarUI : MonoBehaviour
                 divider.anchoredPosition = new Vector2(10f + i * (slotWidth + gap) - gap * .5f, 0f);
                 divider.sizeDelta = new Vector2(1.5f, slotHeight * .62f);
                 divider.SetSiblingIndex(2);
-                GameplayHUDStyle.Surface(divider, new Color(.52f, .40f, .36f, .22f), 0f);
+                GameplayHUDStyle.Surface(divider, GameLook.Rule, 0f);
             }
         RefreshActionHint();
     }
@@ -559,9 +565,10 @@ public sealed class InventoryHotbarUI : MonoBehaviour
         public readonly TMP_Text Label;
         public readonly TMP_Text Fallback;
         public readonly TMP_Text Level;
-        public SlotView(Image background, Image icon, TMP_Text label, TMP_Text fallback, TMP_Text level)
+        public readonly RectTransform Stars;
+        public SlotView(Image background, Image icon, TMP_Text label, TMP_Text fallback, TMP_Text level, RectTransform stars)
         {
-            Background = background; Icon = icon; Label = label; Fallback = fallback; Level = level;
+            Background = background; Icon = icon; Label = label; Fallback = fallback; Level = level; Stars = stars;
         }
     }
 }

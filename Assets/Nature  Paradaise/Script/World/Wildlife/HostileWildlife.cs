@@ -407,6 +407,7 @@ public sealed partial class HostileWildlife : MonoBehaviour
         bool keepsOn = available && a.quarry.Level >= 4 && now < a.chaseUntil && distance < Mathf.Lerp(18f, 50f, skill) && Flat(prey - a.home) < Mathf.Lerp(32f, 150f, skill);
         if (a.JustHurt)
         {
+            HuntSounds.Play("Hewan/Babi Hutan Jerit", a.position, .55f);
             a.chaseUntil = now + Mathf.Lerp(6f, 45f, skill);
             if (a.state != State.Flee && a.quarry.Level <= 4 && a.quarry.Share < .35f) Enter(a, State.Flee, now);
         }
@@ -632,6 +633,7 @@ public sealed partial class HostileWildlife : MonoBehaviour
                 if (!a.hitDone && k > .75f)
                 {
                     a.hitDone = true;
+                    HuntSounds.Play("Hewan/Buaya Gigit", a.position, .65f);
                     if (available && Flat(prey - (a.position + Forward(a) * (1.4f * a.scale))) < (dog ? 1.5f : HitReach(1.5f)))
                     {
                         float bite = CrocodileDamage * (.7f + .9f * skill);
@@ -682,7 +684,15 @@ public sealed partial class HostileWildlife : MonoBehaviour
 
     // ---- Shared movement ----
 
-    static void Enter(Animal a, State state, float now) { a.state = state; a.stateSince = now; }
+    static void Enter(Animal a, State state, float now)
+    {
+        a.state = state;
+        a.stateSince = now;
+        // It is heard before it comes: the boar grunts, the crocodile hisses and bursts out of the water.
+        if (a.species == Species.Boar) { if (state == State.Alert) HuntSounds.Play("Hewan/Babi Hutan", a.position, .6f); }
+        else if (state == State.Alert) HuntSounds.Play("Hewan/Buaya Desis", a.position, .6f);
+        else if (state == State.Attack) HuntSounds.Play("Hewan/Buaya Ciprat", a.position, .55f);
+    }
 
     static Vector3 Forward(Animal a) => Quaternion.Euler(0f, a.heading, 0f) * Vector3.forward;
 
@@ -798,12 +808,13 @@ public sealed partial class HostileWildlife : MonoBehaviour
         {
             horse.AddHeart(-horseLove);
             GameplayInfoPanel.Notify($"{horse.DisplayName} {horseVerb}! <color=#FF6B5E>−{horseLove} Kasih Sayang</color>", 2.8f);
-            FarmActionEffects.Burst(FarmEffect.Axe, horse.transform.position + Vector3.up * .9f, sound: true);
+            FarmActionEffects.Burst(FarmEffect.Axe, horse.transform.position + Vector3.up * .9f, sound: false);
+            HuntSounds.Play("Hewan/Kuda Ringkik", horse.transform.position, .5f);
             return;
         }
         status?.TakeDamage(amount);
         GameplayInfoPanel.Notify($"{message} <color=#FF6B5E>−{amount:0} HP</color>", 2.5f);
-        FarmActionEffects.Burst(FarmEffect.Axe, player.position + Vector3.up * .8f, sound: true);
+        FarmActionEffects.Burst(FarmEffect.Axe, player.position + Vector3.up * .8f, sound: false); // the blow itself is heard from LifeSounds
         direction.y = 0f;
         knockback = (direction.sqrMagnitude > .01f ? direction.normalized : -player.forward) * 9f;
         knockbackUntil = Time.time + .22f;

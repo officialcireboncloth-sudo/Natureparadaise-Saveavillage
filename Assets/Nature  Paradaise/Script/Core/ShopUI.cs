@@ -404,11 +404,11 @@ public class ShopUI : MonoBehaviour
         if (item.IsSprinkler)
             return $"Auto water {FarmPlacement.CoverageCount(item.sprinklerLevel)} tile/hari. P: pasang di farm; E: ambil kembali. Tanpa stamina.\n\nOwned: {owned}";
         if (item.treeDefinition != null)
-            return $"P: tanam di tile farm kosong. Dewasa dalam {item.treeDefinition.matureDays} growth days. Siram saat muda; E untuk panen buah.\n\nOwned: {owned}";
+            return $"P: tanam di 3 x 3 petak kebun yang kosong. Dewasa dalam {item.treeDefinition.matureDays} hari, lebih cepat bila disiram dan dipupuk. Berbuah: {item.treeDefinition.SeasonText}. E untuk panen buah.\n\nOwned: {owned}";
         if (item.IsFertilizer)
-            return $"Memulihkan +{item.SoilRestoreAmount} durability tanah (maksimum 80). Tidak bisa dijual.\n\nOwned: {owned}";
+            return $"Pupuk tanah untuk Stasiun Tanah. Satu untuk satu batch: {(item.soilRestorePercent is > 0 and < 100 ? $"+{item.soilRestorePercent}%" : "sampai 100%")} dalam {item.soilRestorationDays} hari. Tidak bisa dijual.\n\nOwned: {owned}";
         if (item.IsCropBooster)
-            return $"Booster kualitas Lv.{item.cropBoosterLevel}. Gunakan setiap hari; growth/yield dan soil tetap.\n\nOwned: {owned}";
+            return $"Pupuk tanaman Lv.{item.cropBoosterLevel}, tahan {Mathf.Max(1, item.cropBoosterDurationDays)} hari. Menaikkan bintang panen; pohon buah tumbuh {TreeDefinition.FertilizerBonus(item.cropBoosterLevel) * 100f:0}% lebih cepat.\n\nOwned: {owned}";
         if (item.IsAnimalMedicine)
             return item.animalMedicineLevel switch
             {

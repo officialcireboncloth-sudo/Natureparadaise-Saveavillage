@@ -55,6 +55,7 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         movement=GetComponent<PlayerController>();hotbar=GetComponent<PlayerToolHotbar>();
         status=GetComponent<PlayerStatusSystem>();
         if(hotbar==null)hotbar=gameObject.AddComponent<PlayerToolHotbar>();
+        if(GetComponent<HeldToolGrasp>()==null)gameObject.AddComponent<HeldToolGrasp>();
         if(catalog==null)catalog=Resources.Load<PlayerToolVisualCatalog>(PlayerToolVisualCatalog.ResourcePath);
     }
     void Start()=>ResolveHand();
@@ -98,6 +99,7 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
             (placement!=null && placement.HeldItem!=null) || (movement!=null && (movement.IsCarrying || movement.IsRiding));
         if(occupied || rightHand==null)desired=null;
         PoseDizzyBody();
+        leftOnTool=false;
         Show(desired);
         if(visual==null || shown==null)return;
         // World-unit offsets and compensated scale prevent oversized tools on a scaled humanoid skeleton.
@@ -134,7 +136,7 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
     }
     public void BeginWorkAction(PlayerToolType tool,Vector3 target,float duration)
     {
-        actionTool=tool;actionTarget=target;actionStarted=Time.time;actionUntil=Time.time+duration;actionContact=-1f;
+        actionTool=tool;actionTarget=target;actionStarted=Time.time;actionUntil=Time.time+duration;actionContact=-1f;actionFromAbove=false;
     }
     /// <summary>As above, with the moment (seconds after the start) the tool head must meet the target.</summary>
     public void BeginWorkAction(PlayerToolType tool,Vector3 target,float duration,float contactTime)
@@ -142,6 +144,9 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         BeginWorkAction(tool,target,duration);actionContact=contactTime;
     }
     float actionContact=-1f;
+    bool actionFromAbove;
+    /// <summary>A stump, however high, is struck from above.</summary>
+    public void StrikeFromAbove(){actionFromAbove=true;}
     /// <summary>
     /// 0..1 pull of the axe head onto the struck point around contact. A stump (low target) gets a long blend that turns
     /// the clip's level swing into an overhead chop down onto its top; a trunk only gets the last stretch of the swing.
@@ -150,12 +155,16 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
     {
         stump=false;
         if(entry.tool!=PlayerToolType.Axe||actionTool!=PlayerToolType.Axe||Time.time>actionUntil||actionContact<0f)return 0f;
-        stump=actionTarget.y<transform.position.y+.75f;
+        stump=actionFromAbove||actionTarget.y<transform.position.y+.75f;
         float e=Time.time-actionStarted,c=actionContact;
-        float blendIn=stump?Mathf.SmoothStep(0,1,Mathf.InverseLerp(c-.3f,c-.03f,e)):Mathf.SmoothStep(0,1,Mathf.InverseLerp(c-.14f,c-.02f,e));
-        float blendOut=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(c+.16f,c+.4f,e));
+        // Low wood has its own stroke from the first moment: up over the head, then down.
+        float blendIn=stump?Mathf.SmoothStep(0,1,Mathf.InverseLerp(0f,c*.38f,e)):Mathf.SmoothStep(0,1,Mathf.InverseLerp(c-.14f,c-.02f,e));
+        float blendOut=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(c+(stump?.2f:.16f),c+(stump?.5f:.4f),e));
         return blendIn*blendOut;
     }
+
+    /// <summary>0 while the axe is raised, 1 when it is in the wood; it gathers speed on the way.</summary>
+    float AxeFall(){float u=Mathf.InverseLerp(actionContact*.58f,actionContact,Time.time-actionStarted);return u*u*(1.6f-.6f*u);}
 
     /// <summary>Discards a pending work pose when the equipped selection is cleared or changed.</summary>
     public void EndWorkAction(){actionTool=PlayerToolType.None;actionUntil=0f;}
@@ -240,10 +249,12 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
                 Quaternion cupUp=Quaternion.LookRotation(-transform.right,Vector3.up)*Quaternion.Euler(0,0,180);
                 portableMilker.Pose(palm,cupUp,phase,usingTool);
             }
+            if(!usingTool)Steady(tool,entry);
             return;
         }
         if(entry.tool==PlayerToolType.WateringCan)
         {
+            if(!usingTool)Steady(tool,entry);
             if(usingTool)
             {
                 var timing = WateringActionProfile.Current;
@@ -266,20 +277,34 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         }
         if(!entry.workGrip || !usingTool)
         {
+            Steady(tool,entry);
             // Walking/running leaves the animated primary hand untouched. An idle support hand may reach the shaft.
             if(entry.twoHandsWhileCarrying && movement!=null && movement.CurrentMode==PlayerController.MovementMode.Idle && leftHand!=null && leftArm!=null && leftForearm!=null)
             {
                 Vector3 wristTarget=tool.TransformPoint(entry.secondHandGrip)-leftHand.rotation*leftPalmOffset;
                 float reach=Vector3.Distance(leftArm.position,leftForearm.position)+Vector3.Distance(leftForearm.position,leftHand.position);
                 if(Vector3.Distance(leftArm.position,wristTarget)<reach-.002f)
+                {
                     SolveArm(leftArm,leftForearm,leftHand,wristTarget,leftHand.rotation);
+                    leftOnTool=true;
+                }
             }
             return;
         }
         // Chopping a stump: bend forward from the waist so both hands can bring the head down onto it.
         float axeStrike=AxeStrikeWeight(entry,out bool stumpStrike);
         if(axeStrike>0f&&stumpStrike&&placementSpine!=null)
-            placementSpine.rotation=Quaternion.AngleAxis(32f*axeStrike,transform.right)*placementSpine.rotation;
+        {
+            float fall=AxeFall(),low=Mathf.InverseLerp(.95f,.1f,target.y-transform.position.y);
+            // Knees give and the back bends as the axe comes down; the feet stay where they are.
+            if(placementHips!=null&&leftFoot!=null&&rightFoot!=null)
+            {
+                Vector3 l=leftFoot.position,r=rightFoot.position;Quaternion lq=leftFoot.rotation,rq=rightFoot.rotation;
+                placementHips.position+=(Vector3.down*Mathf.Lerp(.06f,.27f,low)-transform.forward*.04f)*(fall*axeStrike);
+                SolveArm(leftThigh,leftShin,leftFoot,l,lq);SolveArm(rightThigh,rightShin,rightFoot,r,rq);
+            }
+            placementSpine.rotation=Quaternion.AngleAxis(Mathf.Lerp(-9f,Mathf.Lerp(20f,58f,low),fall)*axeStrike,transform.right)*placementSpine.rotation;
+        }
         // Grip the shaft with the palm, rather than placing its pivot at the wrist.
         Vector3 grip=gripPoint.position;
         Quaternion rotation=rightHand.rotation*Quaternion.Euler(entry.handEuler);
@@ -348,7 +373,18 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
             {
                 toward.Normalize();
                 Vector3 face=Vector3.Cross(normal,toward);
-                if(face.sqrMagnitude>.001f)
+                if(stumpStrike)
+                {
+                    // One plane, straight ahead: from behind the head over the top onto the wood.
+                    float fall=AxeFall(),steep=Mathf.Atan2(-toward.y,new Vector2(toward.x,toward.z).magnitude)*Mathf.Rad2Deg;
+                    Vector3 ahead=Vector3.ProjectOnPlane(toward,Vector3.up).normalized;if(ahead.sqrMagnitude<.5f)ahead=transform.forward;
+                    Vector3 side=Vector3.Cross(Vector3.up,ahead);Vector3 way=Quaternion.AngleAxis(Mathf.Lerp(-118f,steep,fall),side)*ahead;
+                    var chop=Quaternion.LookRotation(way,Vector3.Cross(side,way));
+                    Vector3 raised=Vector3.up*.24f+ahead*.24f,landed=target-Quaternion.LookRotation(toward,Vector3.Cross(side,toward))*head-chest;
+                    rotation=Quaternion.Slerp(rotation,chop,axeStrike);
+                    grip=Vector3.Lerp(grip,chest+Vector3.Slerp(raised,landed,fall),axeStrike);
+                }
+                else if(face.sqrMagnitude>.001f)
                 {
                     rotation=Quaternion.Slerp(rotation,Quaternion.LookRotation(toward,face),axeStrike);
                     grip=Vector3.Lerp(grip,target-rotation*head,axeStrike);
@@ -373,9 +409,26 @@ public sealed partial class PlayerHeldTools : MonoBehaviour
         {
             Vector3 secondGrip=grip+secondOffset;
             SolveArm(leftArm,leftForearm,leftHand,secondGrip-leftRotation*leftPalmOffset,leftRotation);
+            leftOnTool=true;
         }
         // Apply the action pose after IK: the tool is a child of the hand and inherits its final motion.
         tool.SetPositionAndRotation(grip,rotation);
+    }
+    /// <summary>A carried tool follows only part of the arm's swing: a can stays upright, a heavy head stays low and away from the face.</summary>
+    void Steady(Transform tool,PlayerToolVisualCatalog.Entry entry)
+    {
+        if(entry.tool==PlayerToolType.WateringCan)
+        {
+            Quaternion level=Quaternion.LookRotation(transform.forward,Vector3.up)*Quaternion.Inverse(Quaternion.LookRotation(Vector3.right,Vector3.up));
+            tool.rotation=Quaternion.Slerp(tool.rotation,level,.85f);
+        }
+        else if(entry.tool==PlayerToolType.Milker)
+            tool.rotation=Quaternion.Slerp(Quaternion.identity,Quaternion.FromToRotation(tool.up,Vector3.up),.85f)*tool.rotation;
+        else if(entry.tool is PlayerToolType.Hoe or PlayerToolType.Axe or PlayerToolType.Hammer or PlayerToolType.Sickle)
+        {
+            Vector3 shaft=transform.TransformDirection(entry.carryDirection).normalized;
+            tool.rotation=Quaternion.Slerp(tool.rotation,Quaternion.LookRotation(shaft,Vector3.ProjectOnPlane(Vector3.down,shaft)),.75f);
+        }
     }
     float HammerPoseTime()
     {

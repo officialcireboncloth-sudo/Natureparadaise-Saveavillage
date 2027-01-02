@@ -84,7 +84,7 @@ public sealed class PlayerToolApproach : MonoBehaviour
         if(distance<bestDistance-.025f){bestDistance=distance;stalled=0;}
         if(elapsed>timeout||stalled>blockedSeconds){Cancel();SaveLoadFeedback.Instance?.ShowMessage("Jalan ke target terhalang");return;}
         Vector3 direction=point-transform.position;direction.y=0;direction.Normalize();movement.FaceTowardsInteraction(point);
-        movement.MoveForInteraction(this,direction*Mathf.Min(movement.InteractionWalkSpeed*dt,Mathf.Max(.01f,distance-reach+.005f)));
+        movement.MoveForInteraction(this,direction*Mathf.Min(movement.InteractionRunSpeed*dt,Mathf.Max(.01f,distance-reach+.005f)));
     }
     /// <summary>Cancels only this pending approach, preserving locks held by other systems.</summary>
     public void Cancel(UnityEngine.Object actionOwner=null)

@@ -13,6 +13,7 @@ public sealed class PlayerHouseSaveData
     public ConstructionJobData constructionJob;
     public int refrigeratorLevel;
     public List<string> unlockedRooms = new();
+    public List<string> furnishings = new();
 }
 
 /// <summary>
@@ -39,6 +40,8 @@ public sealed class PlayerHouseController : MonoBehaviour
     [SerializeField] BuildingConstructionState state = BuildingConstructionState.Completed;
     [SerializeField] int completionDay;
     [SerializeField, Min(0)] int refrigeratorLevel;
+    [Tooltip("Furniture bought apart from the house (HouseFurnishing ids).")]
+    [SerializeField] List<string> furnishings = new();
 
     Inventory playerInventory;
     GameObject runtimeExteriorVisual;
@@ -54,6 +57,13 @@ public sealed class PlayerHouseController : MonoBehaviour
     public bool IsUnderConstruction => state == BuildingConstructionState.UnderConstruction;
     public BuildingLevelDefinition NextLevel => houseDefinition?.GetLevel(currentLevel + 1);
     public bool HasNextLevel => NextLevel != null;
+    public bool Owns(string furnishing) => furnishings.Contains(furnishing);
+    public void AddFurnishing(string furnishing)
+    {
+        if (string.IsNullOrEmpty(furnishing) || furnishings.Contains(furnishing)) return;
+        furnishings.Add(furnishing);
+        HouseFeatureService.NotifyHouseLevelChanged();
+    }
 
     /// <summary>Hook untuk progression/upgrade Kitchen terpisah. House Lv.2 wajib sudah terbuka.</summary>
     public bool SetRefrigeratorLevel(int level)
@@ -222,7 +232,8 @@ public sealed class PlayerHouseController : MonoBehaviour
         completionDay = completionDay,
         constructionJob = constructionProject?.Capture(),
         refrigeratorLevel = refrigeratorLevel,
-        unlockedRooms = HouseFeatureService.GetUnlockedFeatureIds(currentLevel)
+        unlockedRooms = HouseFeatureService.GetUnlockedFeatureIds(currentLevel),
+        furnishings = new List<string>(furnishings)
     };
 
     public void Restore(PlayerHouseSaveData data)
@@ -230,6 +241,7 @@ public sealed class PlayerHouseController : MonoBehaviour
         if (data == null)
             return;
         currentLevel = Mathf.Max(1, data.currentLevel);
+        furnishings = data.furnishings != null ? new List<string>(data.furnishings) : new List<string>();
         pendingLevel = Mathf.Max(0, data.pendingLevel);
         state = data.state;
         completionDay = Mathf.Max(0, data.completionDay);

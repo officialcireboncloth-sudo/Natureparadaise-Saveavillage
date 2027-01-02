@@ -5,28 +5,26 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// "Tunas" look shared by the shipping bin and mailbox screens: walnut boards with brass rivets and teal
-/// straps (the colours of the new chest and mailbox models), cream paper notes slightly off-square, a
-/// clear Noto Sans (bold for headings) and ink stamps. Everything is built in code from rounded images, no textures.
+/// Parts of the shipping bin and mailbox screens, placed by shares of the parent, in the one look of the game (<see cref="GameLook"/>).
 /// </summary>
 public static class TunasUI
 {
     // Wood and metal, sampled from the Tunas albedo.
-    public static readonly Color Walnut = new(.36f, .21f, .13f, 1f);
-    public static readonly Color WalnutDark = new(.23f, .13f, .08f, 1f);
-    public static readonly Color Oak = new(.66f, .40f, .22f, 1f);
-    public static readonly Color OakLight = new(.80f, .55f, .32f, 1f);
-    public static readonly Color Teal = new(.11f, .31f, .29f, 1f);
-    public static readonly Color TealLight = new(.20f, .45f, .40f, 1f);
-    public static readonly Color Brass = new(.86f, .64f, .27f, 1f);
+    public static readonly Color Walnut = GameLook.Sunk;
+    public static readonly Color WalnutDark = GameLook.Solid;
+    public static readonly Color Oak = GameLook.Glass;
+    public static readonly Color OakLight = GameLook.Tile;
+    public static readonly Color Teal = GameLook.Press;
+    public static readonly Color TealLight = GameLook.Action;
+    public static readonly Color Brass = GameLook.Orange;
     // Paper and ink.
-    public static readonly Color Paper = new(.98f, .94f, .85f, 1f);
-    public static readonly Color PaperShade = new(.92f, .85f, .72f, 1f);
-    public static readonly Color PaperLine = new(.62f, .50f, .38f, .35f);
-    public static readonly Color Ink = new(.24f, .15f, .11f, 1f);
-    public static readonly Color InkSoft = new(.47f, .36f, .28f, 1f);
-    public static readonly Color StampRed = new(.70f, .20f, .16f, .85f);
-    public static readonly Color Sage = new(.55f, .66f, .45f, 1f);
+    public static readonly Color Paper = GameLook.Cream;
+    public static readonly Color PaperShade = GameLook.Tile;
+    public static readonly Color PaperLine = GameLook.Rule;
+    public static readonly Color Ink = GameLook.Cream;
+    public static readonly Color InkSoft = GameLook.Faint;
+    public static readonly Color StampRed = GameLook.Orange;
+    public static readonly Color Sage = GameLook.Good;
     public static readonly Color Shadow = new(.08f, .04f, .02f, .35f);
 
     static TMP_FontAsset serif;
@@ -37,7 +35,7 @@ public static class TunasUI
     {
         var canvas = owner.AddComponent<UnityEngine.Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = order;
+        canvas.sortingOrder = order; HudCover.Put(owner);
         var scaler = owner.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
@@ -46,7 +44,7 @@ public static class TunasUI
         if (EventSystem.current == null) new GameObject("EventSystem_Tunas", typeof(EventSystem), typeof(StandaloneInputModule));
         var root = (RectTransform)owner.transform;
         var dim = Rect("Dim", root, 0, 0, 1, 1).gameObject.AddComponent<Image>();
-        dim.color = new Color(.10f, .06f, .03f, .55f);
+        dim.color = new Color(.06f, .05f, .05f, .42f);
         safe = Rect("Safe Area", root, 0, 0, 1, 1);
         safe.gameObject.AddComponent<SafeAreaFitter>();
         return root;
@@ -82,22 +80,8 @@ public static class TunasUI
     public static RectTransform Board(string name, Transform parent, float x1, float y1, float x2, float y2, int planks = 5)
     {
         var rect = Rect(name, parent, x1, y1, x2, y2);
-        DropShadow(rect, 20f, 9f);
-        Fill(rect, WalnutDark, 20f).raycastTarget = true;
-        var face = Rect("Face", rect, 0, 0, 1, 1);
-        face.offsetMin = new Vector2(9, 9); face.offsetMax = new Vector2(-9, -9);
-        Fill(face, Oak, 14f);
-        // Plank seams: thin darker lines so it reads as boards nailed together, not a flat card.
-        for (int i = 1; i < planks; i++)
-        {
-            float y = i / (float)planks;
-            var seam = Rect("Seam", face, 0, y, 1, y);
-            seam.offsetMin = new Vector2(4, -1.5f); seam.offsetMax = new Vector2(-4, 1.5f);
-            Fill(seam, new Color(.45f, .25f, .13f, .55f), 1f);
-        }
-        foreach (var corner in new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) })
-            Rivet(rect, corner.x == 0 ? 22 : -22, corner.y == 0 ? 22 : -22, corner);
-        return face;
+        Fill(rect, GameLook.Glass, 26f).raycastTarget = true;
+        return Rect("Face", rect, 0, 0, 1, 1);
     }
 
     /// <summary>Brass rivet placed in pixels from an anchor corner.</summary>
@@ -124,10 +108,7 @@ public static class TunasUI
     public static RectTransform PaperSheet(string name, Transform parent, float x1, float y1, float x2, float y2, float tilt = 0f, int ruled = 0)
     {
         var rect = Rect(name, parent, x1, y1, x2, y2);
-        rect.localRotation = Quaternion.Euler(0, 0, tilt);
-        DropShadow(rect, 6f, 6f);
-        Fill(rect, Paper, 6f).raycastTarget = true;
-        Ring(rect, PaperLine, Paper, 1.5f, 3f, 7f);
+        Fill(rect, GameLook.Glass, 26f).raycastTarget = true;
         for (int i = 1; i <= ruled; i++)
         {
             float y = 1f - i / (float)(ruled + 1);
@@ -155,7 +136,7 @@ public static class TunasUI
         var text = GameplayHUDStyle.Text("Label", parent, value, size, new Vector2(x1, y1), new Vector2(x2, y2));
         // One clear sans (Noto Sans) like the Nature Connect panels; former serif headings use its bold weight.
         text.font = ConnectStyle.Sans;
-        if (serifFont) { text.fontStyle = FontStyles.Bold; text.characterSpacing = -3f; }
+        if (serifFont) { text.fontStyle = FontStyles.Bold; }
         text.color = color ?? Ink;
         text.alignment = align;
         text.richText = true;
@@ -169,9 +150,9 @@ public static class TunasUI
         var rect = Rect("Stamp", parent, cx, cy, cx, cy);
         rect.sizeDelta = new Vector2(size, size);
         rect.localRotation = Quaternion.Euler(0, 0, tilt);
-        Ring(rect, c, Paper, 3.5f, size * .5f, 0f);
+        Ring(rect, c, GameLook.Solid, 3.5f, size * .5f, 0f);
         var inner = Rect("Inner", rect, .1f, .1f, .9f, .9f);
-        Ring(inner, c, Paper, 1.5f, size * .4f, 0f);
+        Ring(inner, c, GameLook.Solid, 1.5f, size * .4f, 0f);
         Label(rect, line1, size * .15f, .1f, .5f, .9f, .74f, c, true, TextAlignmentOptions.Center).fontStyle = FontStyles.Bold;
         Label(rect, line2, size * .2f, .1f, .24f, .9f, .52f, c, true, TextAlignmentOptions.Center).fontStyle = FontStyles.Bold;
         return rect;
@@ -192,25 +173,25 @@ public static class TunasUI
     /// <summary>Chunky button with a darker lip underneath so it looks pressable.</summary>
     public static Button Button(Transform parent, string label, float x1, float y1, float x2, float y2, UnityAction action, Tone tone = Tone.Teal, float fontSize = 24f)
     {
-        Color face = tone switch { Tone.Brass => Brass, Tone.Paper => Paper, Tone.Wood => OakLight, _ => TealLight };
-        Color lip = tone switch { Tone.Brass => new Color(.55f, .36f, .12f), Tone.Paper => PaperShade, Tone.Wood => Walnut, _ => Teal };
-        Color ink = tone == Tone.Teal ? Paper : Ink;
+        Color face = tone is Tone.Brass or Tone.Teal ? GameLook.Action : GameLook.Tile;
+        Color lip = tone is Tone.Brass or Tone.Teal ? new Color(.50f, .29f, .13f) : GameLook.Sunk;
+        Color ink = tone is Tone.Brass or Tone.Teal ? Color.white : GameLook.Cream;
 
         var rect = Rect(label + " Button", parent, x1, y1, x2, y2);
-        Fill(rect, lip, 12f);
+        Fill(rect, lip, 16f);
         var top = Rect("Face", rect, 0, 0, 1, 1);
-        top.offsetMin = new Vector2(0, 5);
-        var image = Fill(top, face, 12f);
+        top.offsetMin = new Vector2(0, 2);
+        var image = Fill(top, face, 16f);
         image.raycastTarget = true;
         var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>();
         button.targetGraphic = image;
         var colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f);
-        colors.selectedColor = Color.white;
+        colors.normalColor = new Color(.86f, .86f, .86f);
+        colors.highlightedColor = Color.white;
+        colors.selectedColor = colors.normalColor;
         colors.pressedColor = new Color(.82f, .82f, .82f);
         colors.disabledColor = new Color(.62f, .62f, .62f, .55f);
-        colors.colorMultiplier = 1.1f;
+        colors.colorMultiplier = 1.16f;
         colors.fadeDuration = .06f;
         button.colors = colors;
         button.navigation = new Navigation { mode = Navigation.Mode.None };

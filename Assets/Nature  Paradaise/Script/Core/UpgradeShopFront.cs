@@ -46,11 +46,12 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
   PlayerInteractionTarget.ContainsPickup(actor.transform,InteractionAnchor,interactionRadius);
  void Awake(){if(uiRoot!=null)uiRoot.SetActive(false);Bind();if(kind==UpgradeShopKind.Lumber)LumberStoreOwner.Ensure(this);}
  void Resolve(){player=FindFirstObjectByType<PlayerController>();inventory=player?.GetComponent<Inventory>();status=player?.GetComponent<PlayerStatusSystem>();clock=TimeManager.Instance;}
- void Bind(){EnsureConstructionTabs();BindConstructionTabs();if(bound)return;bound=true;confirm?.onClick.AddListener(Confirm);close?.onClick.AddListener(Close);materialsTab?.onClick.AddListener(()=>{Close();materialShop?.Open();});if(kind!=UpgradeShopKind.Lumber)upgradeTab?.onClick.AddListener(()=>Select(0));for(int n=0;n<cards.Count;n++){int i=n;cards[n].onClick.AddListener(()=>Select(i));}}
+ bool staged;
+ void Bind(){EnsureConstructionTabs();if(Application.isPlaying&&!staged&&uiRoot!=null){staged=true;UpgradeShopStage.Build(this);}BindConstructionTabs();if(bound)return;bound=true;confirm?.onClick.AddListener(Confirm);close?.onClick.AddListener(Close);materialsTab?.onClick.AddListener(()=>{Close();materialShop?.Open();});if(kind!=UpgradeShopKind.Lumber)upgradeTab?.onClick.AddListener(()=>Select(0));for(int n=0;n<cards.Count;n++){int i=n;cards[n].onClick.AddListener(()=>Select(i));}}
  /// <summary>Repairs construction tabs on the active UI, including older scene overrides of the shop prefab.</summary>
  public void EnsureConstructionTabs()
  {
-  if(kind!=UpgradeShopKind.Lumber||uiRoot==null)return;
+  if(staged||kind!=UpgradeShopKind.Lumber||uiRoot==null)return;
   var safe=uiRoot.transform.Find("SafeArea");if(safe==null)return;
   safe.Find("SelectedCategory")?.gameObject.SetActive(false);safe.Find("Category")?.gameObject.SetActive(false);
   // Scene-local UI overrides can leave these references pointing at an inactive prefab canvas.
@@ -87,7 +88,7 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
   if(!interactionEnabled||Active!=null||ShopFront.IsAnyOpen||MarketStand.IsAnyOpen||GameplayPauseMenu.BlocksGameplayInput)return;
   Resolve();if(!CanInteractWith(player))return;
   var anchor=InteractionAnchor;
-  WorldInteractionPrompt.Request(this,anchor,"E: "+(kind==UpgradeShopKind.Blacksmith?"Pandai Besi":"Lumber Store"),Vector3.Distance(player.transform.position,anchor.position),2.2f,OpenFromPrompt);
+  WorldInteractionPrompt.Request(this,anchor,kind==UpgradeShopKind.Blacksmith?"E: bicara dengan Pandai Besi":"E: bicara dengan Tukang Kayu",Vector3.Distance(player.transform.position,anchor.position),2.2f,OpenFromPrompt);
   if(PlayerInteractionTarget.PressPrompt(this,anchor,KeyCode.E))OpenFromPrompt();
  }
  void OpenFromPrompt()
@@ -110,10 +111,12 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
  void OnDisable()=>Close();void OnDestroy()=>Close();
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void Reset()=>Active=null;
  void Select(int value){int count=catalog?.tools.Count??0;index=count>0?(value+count)%count:0;notice="";feedback.text="";Refresh();}
+ // An empty field is not a plain null in the editor, so "??" would stop at it.
+ static Sprite Look(SmithToolOffer offer)=>offer==null?null:offer.illustration!=null?offer.illustration:MenuStage.Art(offer.item);
  void Paint(Image image,Sprite sprite){if(image==null)return;image.sprite=sprite;image.color=sprite!=null?Color.white:Color.clear;}
  public void Refresh()
  {
-  bool smith=kind==UpgradeShopKind.Blacksmith;heading.text=smith?"PANDAI BESI":"LUMBER STORE";int money=ScoreManager.Instance!=null?ScoreManager.Instance.points:0;gold.text=$"{money:N0} G";
+  bool smith=kind==UpgradeShopKind.Blacksmith;heading.text=smith?"Pandai besi":"Toko kayu";int money=ScoreManager.Instance!=null?ScoreManager.Instance.points:0;gold.text=$"{TunasUI.Gold(money)}";
   Paint(background,smith?catalog?.background:background.sprite);Paint(merchantPortrait,smith?catalog?.merchantPortrait:merchantPortrait.sprite);
   BuildingLevelDefinition next=null;bool available=false;string reason="";
   if(smith)
@@ -121,39 +124,41 @@ public enum UpgradeShopKind { Blacksmith, Lumber }
    var offer=catalog!=null&&catalog.tools.Count>0?catalog.tools[Mathf.Clamp(index,0,catalog.tools.Count-1)]:null;
    int level=offer!=null&&status!=null?status.GetToolLevel(offer.item.equippedTool):1;
    next=offer?.Next(level);
-   selectionTitle.text=offer?.displayName??"Upgrade Tools";comparison.text=next!=null?$"Level {level}   →   <color=#A8D4AC>Level {next.level}</color>":$"Level {level}  ·  Maksimum";
+   selectionTitle.text=offer?.displayName??"Upgrade Tools";comparison.text=next!=null?$"Level {level}   →   <color=#4C8033>Level {next.level}</color>":$"Level {level}  ·  Maksimum";
    var tool=offer?.item?.equippedTool??PlayerToolType.None;
    string currentBenefit=ToolProgression.Describe(tool,level);
    benefits.text=next!=null?$"Lv.{level}: {currentBenefit}\n\nLv.{next.level}: {ToolProgression.Describe(tool,next.level)}":currentBenefit;
-   Paint(hero,offer?.illustration??offer?.item?.inventoryIllustration??offer?.item?.icon);
-   for(int n=0;n<cards.Count;n++){bool valid=n<(catalog?.tools.Count??0);cards[n].gameObject.SetActive(valid);if(!valid)continue;var t=catalog.tools[n];int cardLevel=status!=null&&t.item!=null?status.GetToolLevel(t.item.equippedTool):1;cardLabels[n].text=$"{t.displayName} Lv.{cardLevel}";Paint(cardImages[n],t.illustration??t.item?.inventoryIllustration??t.item?.icon);CommerceUIStyle.Selection(cards[n],index==n);}
+   Paint(hero,Look(offer));
+   for(int n=0;n<cards.Count;n++){bool valid=n<(catalog?.tools.Count??0);cards[n].gameObject.SetActive(valid);if(!valid)continue;var t=catalog.tools[n];int cardLevel=status!=null&&t.item!=null?status.GetToolLevel(t.item.equippedTool):1;cardLabels[n].text=$"{t.displayName} Lv.{cardLevel}";Paint(cardImages[n],Look(t));if(staged){UpgradeShopStage.Mark(cards[n],index==n);cards[n].transform.localScale=Vector3.one*(index==n?1.04f:1f);}else CommerceUIStyle.Selection(cards[n],index==n);}
    available=status!=null&&next!=null&&BuildingCostUtility.CanAfford(next,inventory,out reason);if(status==null)reason="Player belum tersedia";
-   timing.text="Upgrade langsung diterapkan";
+   timing.text="Langsung jadi";
   }
   else
   {
    var house=PlayerHouseController.Instance;int level=house!=null?house.CurrentLevel:1;next=house!=null?house.NextLevel:housePreviewDefinition?.GetLevel(level+1);
-   selectionTitle.text=next!=null?$"UPGRADE RUMAH LEVEL {next.level}":"RUMAH LEVEL MAKSIMUM";
-   comparison.text=$"Level {level}   →   <color=#A8D4AC>{(next!=null?"Level "+next.level:"MAX")}</color>";
+   selectionTitle.text=next!=null?$"Rumah level {next.level}":"Rumah level tertinggi";
+   comparison.text=$"Level {level}   →   <color=#4C8033>{(next!=null?"Level "+next.level:"MAX")}</color>";
    int target=next?.level??level;Paint(hero,target<=houseLevelIllustrations.Count?houseLevelIllustrations[target-1]:null);
+   for(int n=0;n<ladder.Count;n++){ladder[n].title.text=$"Rumah level {n+1}";ladder[n].note.text=n==0?"Rumah awal":HouseBenefits(n+1).Replace("\n",", ");ladder[n].side.text=n+1<level?"Selesai":n+1==level?"Sekarang":n+1==target?"Berikutnya":"";ladder[n].Paint(n+1==target&&next!=null,n+1>target);}
    benefits.text=HouseBenefits(target);timing.text=house!=null&&house.IsUnderConstruction?(house.Construction!=null?$"{house.Construction.Status}\nProgres {house.Construction.Progress:P0}":"Konstruksi berjalan"):next!=null?$"Waktu pengerjaan   {next.constructionDays} hari kerja":"Semua fasilitas rumah telah terbuka";
    available=house!=null&&!house.IsUnderConstruction&&next!=null&&BuildingCostUtility.CanAfford(next,inventory,out reason);
    if(house==null)reason="Rumah player belum tersedia";else if(house.IsUnderConstruction)reason="Upgrade sedang dikerjakan";
   }
   requirements.text=next!=null?RequirementLabel(next):"Tidak ada upgrade berikutnya";
-  confirm.interactable=Application.isPlaying&&available;confirm.GetComponentInChildren<TMP_Text>().text=smith?"Upgrade Tool":"Upgrade Rumah";
-  balance.text=$"Sisa uang setelah upgrade  {Mathf.Max(0,money-(next?.goldCost??0)):N0} G";
-  feedback.text=!string.IsNullOrEmpty(notice)?notice:available?"Semua bahan tersedia":reason; feedback.color=available?new Color(.65f,.82f,.68f):new Color(.91f,.65f,.61f);
+  confirm.interactable=Application.isPlaying&&available;confirm.GetComponentInChildren<TMP_Text>().text="Tingkatkan";
+  balance.text=$"Sisa uang: {TunasUI.Gold(Mathf.Max(0,money-(next?.goldCost??0)))}";
+  feedback.text=!string.IsNullOrEmpty(notice)?notice:available?"Bahannya lengkap.":reason; feedback.color=available?GameLook.Good:GameLook.Orange;
  }
  string RequirementLabel(BuildingLevelDefinition level)
  {
-  var label=new StringBuilder("<b>BAHAN DIPERLUKAN</b>\n");
-  foreach(var cost in BuildingCostUtility.Aggregate(level)){int owned=inventory!=null?inventory.GetCount(cost.Key):0;label.Append("<color=").Append(owned>=cost.Value?"#A8D4AC":"#E7A6A0").Append('>').Append(cost.Key.itemName).Append("   ").Append(owned).Append(" / ").Append(cost.Value).Append("</color>\n");}
-  label.Append("<color=#EFC061>Biaya   ").Append(level.goldCost.ToString("N0")).Append(" G</color>");
+  var label=new StringBuilder("<color=#C27538>Bahan</color>\n");
+  foreach(var cost in BuildingCostUtility.Aggregate(level)){int owned=inventory!=null?inventory.GetCount(cost.Key):0;label.Append("<color=").Append(owned>=cost.Value?"#4C8033":"#C2452F").Append('>').Append(cost.Key.itemName).Append("   ").Append(owned).Append(" / ").Append(cost.Value).Append("</color>\n");}
+  label.Append("<color=#C27538>Biaya   ").Append(TunasUI.Gold(level.goldCost)).Append("</color>");
   if(level.requiredVillageLevel>0)label.Append("\nDesa Level ").Append(level.requiredVillageLevel);
   return label.ToString();
  }
- public static string HouseBenefits(int level)=>level<=2?"YANG KAMU DAPATKAN\n\nTV & kulkas\nPenyimpanan makanan terpisah\nRuang makan dan kasur standar":level==3?"YANG KAMU DAPATKAN\n\nKitchen set\nKamar terpisah\nAquarium\nLemari perkakas":level==4?"YANG KAMU DAPATKAN\n\nKasur jumbo\nKamar anak\nDapur & aquarium\nLemari perkakas":"YANG KAMU DAPATKAN\n\nTV & kulkas maksimum\nAquarium jumbo\nKasur jumbo & kamar anak\nKitchen set & lemari perkakas";
+ public readonly List<MenuStage.Line> ladder=new();
+ public static string HouseBenefits(int level)=>level<=2?"TV & kulkas\nPenyimpanan makanan terpisah\nRuang makan dan kasur standar":level==3?"Kitchen set\nKamar terpisah\nAquarium\nLemari perkakas":level==4?"Kasur jumbo\nKamar anak\nDapur & aquarium\nLemari perkakas":"TV & kulkas maksimum\nAquarium jumbo\nKasur jumbo & kamar anak\nKitchen set & lemari perkakas";
  public void Confirm()
  {
   if(Active!=this)return;Resolve();

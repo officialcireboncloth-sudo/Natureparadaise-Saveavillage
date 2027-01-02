@@ -58,7 +58,8 @@ public static class FieldGroundSurface
 
     public static Material CreateMaterial(Material source, bool baseSurface, Vector3 position, FieldSoilVisualProfile profile = null)
     {
-        var shader = Shader.Find("Nature Paradise/Soil State");
+        if (profile == null) profile = Resources.Load<FieldSoilVisualProfile>("Profiles/Field Soil Visuals");
+        var shader = profile != null && profile.shader != null ? profile.shader : Shader.Find("Nature Paradise/Soil State");
         if (shader == null) return null;
         var material = new Material(shader) { name = baseSurface ? "FieldDirt_Blend_Runtime" : "HoedSoil_Blend_Runtime", enableInstancing = true, renderQueue = baseSurface ? 3000 : 3001 };
         if (source != null && source.HasProperty("_BaseColor")) material.SetColor("_BaseColor", source.GetColor("_BaseColor"));

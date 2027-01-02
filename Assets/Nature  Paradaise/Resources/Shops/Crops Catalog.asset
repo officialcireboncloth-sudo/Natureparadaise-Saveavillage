@@ -53,6 +53,21 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 05ecf5251a5e49da8ee964060bc08df8, type: 2}
     - {fileID: 11400000, guid: 03264907485546518016d0eee6bb8909, type: 2}
     - {fileID: 11400000, guid: 1085eb9ae3ed45f7b46b1611cc41cf4b, type: 2}
+    - {fileID: 11400000, guid: a88d7f7871ad43da9285d8fa124a18fc, type: 2}
+    - {fileID: 11400000, guid: 85d1992b0a0149aba492a5f255d867c2, type: 2}
+    - {fileID: 11400000, guid: d48fa4df218d44989c375a3240da92ed, type: 2}
+    - {fileID: 11400000, guid: f439e10f91b248caa2acb444cd891f00, type: 2}
+    - {fileID: 11400000, guid: 8b1a6de6b94c46a6b793a3817b6b8731, type: 2}
+    - {fileID: 11400000, guid: d8cb3f6661f645e3829391d8bdf012af, type: 2}
+    - {fileID: 11400000, guid: 752bcf72efc44d6691cc4de10e4eaf7f, type: 2}
+    - {fileID: 11400000, guid: 85397616a93f49e4baf5eb6180bec404, type: 2}
+    - {fileID: 11400000, guid: db4a50dfcb4c46af96faf27d7719fc7a, type: 2}
+    - {fileID: 11400000, guid: 60f16634165b4c2e8197740558f84f15, type: 2}
+    - {fileID: 11400000, guid: f4831f8576d54159bd47d4cdf9cccf9f, type: 2}
+    - {fileID: 11400000, guid: 942bd4c8ac0546528586bb7d99905f5a, type: 2}
+    - {fileID: 11400000, guid: 3162cdce0dba4675a8cac3e4f0328df5, type: 2}
+    - {fileID: 11400000, guid: 42cfa781ded44db29f112d8f868cd3b0, type: 2}
+    - {fileID: 11400000, guid: dfd845a749b043eba6fdae5b665241ec, type: 2}
     animals: []
   - title: Bibit Pohon
     background: {fileID: 0}
@@ -70,6 +85,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 63348a250aab459aa38b6fd73d1dc940, type: 2}
     - {fileID: 11400000, guid: 8dcbadab63dd4ea09e869fc4faf1588c, type: 2}
     - {fileID: 11400000, guid: 74ea8b9277474d56b39b2488011b8c60, type: 2}
+    - {fileID: 11400000, guid: 72ca9fac39804721a0b9305e32d126d6, type: 2}
+    - {fileID: 11400000, guid: c87b51af50bc4f68a97541cab7a24372, type: 2}
+    - {fileID: 11400000, guid: 26dbbd4378444fff975fdcadd475c6a1, type: 2}
     animals: []
   - title: Pupuk
     background: {fileID: 0}

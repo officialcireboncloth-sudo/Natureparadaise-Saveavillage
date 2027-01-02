@@ -45,15 +45,15 @@ public sealed class BarnInteriorHUD : MonoBehaviour
         safe=GameplayHUDStyle.Rect("Safe Area",canvasObject.transform,Vector2.zero,Vector2.one);safe.gameObject.AddComponent<SafeAreaFitter>();
         summary=GameplayHUDStyle.Rect("Housing Summary",safe,Vector2.up,Vector2.up);summary.pivot=Vector2.up;
         summary.sizeDelta=new Vector2(352,ExpandedHeight);
-        var surface=GameplayHUDStyle.Surface(summary,new Color(.055f,.105f,.15f,.91f),18);
-        surface.borderColor=new Color(.71f,.81f,.88f,.12f);surface.borderWidth=1;
+        var surface=GameplayHUDStyle.Surface(summary,new Color(.104f, .092f, .086f,.91f),18);
+        surface.borderColor=new Color(.866f, .764f, .717f,.12f);surface.borderWidth=1;
         var header=At("Toggle Details",summary,0,0,352,100);
         var hit=header.gameObject.AddComponent<Image>();hit.color=new Color(1,1,1,.001f);hit.canvasRenderer.cullTransparentMesh=false;
         var button=header.gameObject.AddComponent<Button>();button.targetGraphic=hit;button.transition=Selectable.Transition.None;
         button.navigation=new Navigation{mode=Navigation.Mode.None};button.onClick.AddListener(ToggleDetails);
         var icon=At("Housing Icon",summary,22,22,66,66);housingIcon=icon.gameObject.AddComponent<BarnHUDIcon>();housingIcon.raycastTarget=false;
         title=Label("Housing Name",summary,104,24,208,34,26);title.fontStyle=FontStyles.Bold;
-        level=Label("Housing Level",summary,104,60,170,28,22);level.color=new Color(.77f,.82f,.86f);
+        level=Label("Housing Level",summary,104,60,170,28,22);level.color=new Color(.890f, .785f, .737f);
         toggleLabel=Label("Expand or Collapse",summary,316,17,22,24,23);toggleLabel.alignment=TextAlignmentOptions.Center;
         details=GameplayHUDStyle.Rect("Details",summary,Vector2.zero,Vector2.one);
         Divider(details,108);
@@ -73,25 +73,25 @@ public sealed class BarnInteriorHUD : MonoBehaviour
     {
         coopStrip=GameplayHUDStyle.Rect("Coop Overview Bar",safe,new Vector2(.5f,1),new Vector2(.5f,1));
         coopStrip.pivot=new Vector2(.5f,1);
-        var surface=GameplayHUDStyle.Surface(coopStrip,new Color(.055f,.105f,.15f,.94f),18);
+        var surface=GameplayHUDStyle.Surface(coopStrip,new Color(.104f, .092f, .086f,.94f),18);
         surface.raycastTarget=false;
-        surface.borderColor=new Color(.71f,.81f,.88f,.12f);surface.borderWidth=1;
+        surface.borderColor=new Color(.866f, .764f, .717f,.12f);surface.borderWidth=1;
         coopHeader=At("Coop Identity",coopStrip,0,0,410,104);
         coopIcon=At("White Poultry Silhouette",coopHeader,24,20,64,64).gameObject.AddComponent<BarnHUDIcon>();
         coopIcon.symbol=BarnHUDIcon.Symbol.Poultry;coopIcon.color=Color.white;coopIcon.raycastTarget=false;
         coopTitle=Label("Coop Name",coopHeader,106,28,218,48,26);coopTitle.fontStyle=FontStyles.Bold;
         coopTitle.enableAutoSizing=true;coopTitle.fontSizeMin=18;coopTitle.fontSizeMax=26;
         coopBadge=At("Level Badge",coopHeader,328,33,62,38);
-        GameplayHUDStyle.Surface(coopBadge,new Color(.16f,.24f,.31f,.95f),8).raycastTarget=false;
+        GameplayHUDStyle.Surface(coopBadge,new Color(.246f, .217f, .204f,.95f),8).raycastTarget=false;
         coopLevel=Label("Coop Level",coopBadge,0,0,62,38,20);coopLevel.alignment=TextAlignmentOptions.Center;coopLevel.fontStyle=FontStyles.Bold;
         string[] captions={"PAKAN","TERPAKAI","STOK","BAHAN","HASIL","STATUS"};
         for(int i=0;i<coopCells.Length;i++)
         {
             var cell=coopCells[i]=At(captions[i],coopStrip,410+i*160,0,160,104);
             var line=At("Separator",cell,0,18,1,68).gameObject.AddComponent<Image>();
-            line.color=new Color(.65f,.75f,.82f,.24f);line.raycastTarget=false;
+            line.color=new Color(.800f, .706f, .662f,.24f);line.raycastTarget=false;
             var caption=GameplayHUDStyle.Text("Caption",cell,captions[i],15,new Vector2(.06f,.57f),new Vector2(.94f,.85f));
-            caption.color=new Color(.67f,.77f,.85f);caption.alignment=TextAlignmentOptions.Center;
+            caption.color=new Color(.824f, .726f, .681f);caption.alignment=TextAlignmentOptions.Center;
             var value=coopValues[i]=GameplayHUDStyle.Text("Value",cell,"—",26,new Vector2(.08f,.17f),new Vector2(.92f,.60f));
             value.color=Color.white;value.fontStyle=FontStyles.Bold;value.alignment=TextAlignmentOptions.Center;
             value.enableAutoSizing=true;value.fontSizeMin=17;value.fontSizeMax=26;value.textWrappingMode=TextWrappingModes.NoWrap;
@@ -145,11 +145,11 @@ public sealed class BarnInteriorHUD : MonoBehaviour
     static void Divider(Transform parent,float y)
     {
         var line=At("Divider",parent,24,y,304,1);var image=line.gameObject.AddComponent<Image>();
-        image.color=new Color(.65f,.75f,.82f,.24f);image.raycastTarget=false;
+        image.color=new Color(.800f, .706f, .662f,.24f);image.raycastTarget=false;
     }
     static TMP_Text Row(Transform parent,string caption,float y)
     {
-        var text=Label(caption,parent,24,y,170,36,21);text.text=caption;text.color=new Color(.77f,.82f,.86f);
+        var text=Label(caption,parent,24,y,170,36,21);text.text=caption;text.color=new Color(.890f, .785f, .737f);
         var value=Label(caption+" Value",parent,204,y,124,36,24);value.alignment=TextAlignmentOptions.MidlineRight;value.fontStyle=FontStyles.Bold;
         return value;
     }
@@ -192,7 +192,7 @@ public sealed class BarnInteriorHUD : MonoBehaviour
         used.text=home.FeedPortionsReserved.ToString();estimate.text=$"{home.EstimatedFeedDays} Hari";
         FeedMaker machine=controller.InteriorFeedMaker;
         if(machine==null)
-        {inputs.text="—";ready.text="—";machineState.text="Tidak ada";stateDot.color=new Color(.59f,.66f,.71f);}
+        {inputs.text="—";ready.text="—";machineState.text="Tidak ada";stateDot.color=new Color(.709f, .625f, .586f);}
         else
         {
             inputs.text=$"{machine.Inputs} / {machine.InputCapacity}";

@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Bunga Matahari Mutasi
   icon: {fileID: 21300000, guid: 01bcdf3751da455991795d4a2d679de5, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 01bcdf3751da455991795d4a2d679de5, type: 3}
-  inventoryDescription: Hasil panen Bunga Matahari. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Bunga Matahari Mutasi: warnanya lain dari yang biasa. Hadiah
+    langka dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 113bbdc66bdf4951a7c7f41f5793ffdc, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 78a55354cc214e7eafcdd64efbda4870, type: 3}
+  worldPrefab: {fileID: 5504498090299749409, guid: 2d451203294d1b34d99b1208857cdb57, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 113bbdc66bdf4951a7c7f41f5793ffdc, type: 2}
+  baitKind: 0

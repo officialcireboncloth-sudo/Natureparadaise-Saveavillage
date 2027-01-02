@@ -3,18 +3,62 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Egg
+  m_EditorClassIdentifier: 
   itemId: item.egg
-  inventoryIllustration: {fileID: 21300000, guid: c12da3a2f7df41643ba93ff25fbb4406, type: 3}
-  icon: {fileID: 21300000, guid: c12da3a2f7df41643ba93ff25fbb4406, type: 3}
   itemName: Egg
+  icon: {fileID: 21300000, guid: c12da3a2f7df41643ba93ff25fbb4406, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: c12da3a2f7df41643ba93ff25fbb4406, type: 3}
+  inventoryDescription: 
   buyPrice: 0
   sellPrice: 100
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 7
-  maxStack: 32
-  canDropToWorld: 1
-  worldPrefab: {fileID: 321993839436385943, guid: 9bc6b880096b1874e93dd7190661154b, type: 3}
-  worldScale: {x: 0.85, y: 0.85, z: 0.85}
-  refrigeratorCategory: 4
+  feedKind: 0
   isAnimalProduct: 1
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
+  maxStack: 32
+  equippedTool: 0
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
+  fertilizerLevel: 0
+  requiredVillageLevel: 1
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 0
+  cropBoosterPercent: 0
+  canDropToWorld: 1
+  canPlaceInWorld: 0
+  worldPrefab: {fileID: 8022239976675728846, guid: d58ac48aeca265948b0cb34d9718d78d, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
+  isEdible: 0
+  foodPreparation: 0
+  healthRestore: 0
+  staminaRestore: 0
+  hungerRestore: 0
+  refrigeratorCategory: 4
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

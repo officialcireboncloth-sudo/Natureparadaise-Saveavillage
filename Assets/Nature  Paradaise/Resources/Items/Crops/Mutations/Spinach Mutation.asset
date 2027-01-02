@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Bayam Mutasi
   icon: {fileID: 21300000, guid: 1f8d0ec7e8e24d4db8b966897825dcbb, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 1f8d0ec7e8e24d4db8b966897825dcbb, type: 3}
-  inventoryDescription: Hasil panen Bayam. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Bayam Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: df4f748f790640379a406beac7e26209, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: ba3664f4dc82494c958352c68c24f744, type: 3}
+  worldPrefab: {fileID: 6578263338155219402, guid: b4fb605e93079ac438e3e74d83a830a2, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: df4f748f790640379a406beac7e26209, type: 2}
+  baitKind: 0

@@ -120,7 +120,7 @@ public sealed class AnimalManureSystem : MonoBehaviour
         if(target==null || distance>radius) return;
         bool hasFork=HasPitchfork(playerInventory);
         string id=nearest.id;
-        WorldInteractionPrompt.Request(this,target.transform,hasFork?"E: Serok kotoran · 1 detik → Compost x1":"Pilih Garpu untuk menyerok kotoran",distance,.65f,
+        WorldInteractionPrompt.Request(this,target.transform,hasFork?"E: serok kotoran — Dapat 1 kompos":"Kotoran hewan\nPilih garpu untuk menyeroknya",distance,.65f,
             hasFork?()=>TryCollect(id,playerInventory):null);
         if(hasFork && PlayerInteractionTarget.PressPrompt(this, target.transform, KeyCode.E))
             TryCollect(nearest.id,playerInventory);

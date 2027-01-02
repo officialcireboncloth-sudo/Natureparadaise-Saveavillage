@@ -37,7 +37,7 @@ public sealed class GameplayInfoPanel : MonoBehaviour
     int interactionFrame = -10;
     float interactionHeight = 54;
     const float Duration = 2.5f, Fade = .5f, Width = 640;
-    static readonly Color PickupPaper = new(.87f,.91f,.70f,.96f), PickupCount = new(1f,.97f,.88f,1f);
+    static readonly Color PickupPaper = new(.962f, .849f, .796f,.96f), PickupCount = new(1.000f, .940f, .882f,1f);
     const float PickupIcon = 60, PickupRow = 68, PickupEnter = .22f;
 
     public static RectTransform ActionRoot => Ensure().actionRoot;

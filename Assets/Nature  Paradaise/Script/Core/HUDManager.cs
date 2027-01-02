@@ -16,7 +16,7 @@ public sealed class PlayerStatusEffectIconEntry
 /// Menyatukan tampilan gold, jumlah item utama, waktu, HP, dan stamina.
 /// Dapat membangun visual runtime untuk menjaga kompatibilitas SampleScene lama.
 /// </summary>
-public class HUDManager : MonoBehaviour
+public sealed partial class HUDManager : MonoBehaviour
 {
     // =====================================================
     // TEXT UI
@@ -101,9 +101,12 @@ public class HUDManager : MonoBehaviour
         animalContextVisible=visible;
         ApplyContextVisibility();
     }
+    bool pauseVisible;
+    /// <summary>The pause board shows the money and the time itself and lies over the bars.</summary>
+    public void SetPauseVisible(bool visible){pauseVisible=visible;ApplyContextVisibility();}
     void ApplyContextVisibility()
     {
-        bool visible=animalContextVisible||modalContextVisible||MiningContextActive();
+        bool visible=pauseVisible||animalContextVisible||modalContextVisible||MiningContextActive();
         foreach(var root in new[] {runtimeHudRoot,timePanelRoot,goldPillRoot})
         {
             if(root==null) continue;
@@ -192,6 +195,7 @@ public class HUDManager : MonoBehaviour
 
     void Update()
     {
+        UpdateFriends();
         ApplyContextVisibility();
         if(housingDebugSuppressed!=HousingContextActive())ApplyDebugClueVisibility();
         if (!housingDebugSuppressed&&GameplayInput.GetKeyDown(debugCluesToggleKey))
@@ -547,7 +551,7 @@ public class HUDManager : MonoBehaviour
     /// <summary>The lettering of the plain HUD: Noto Sans JP Medium in cream with a soft shadow.</summary>
     public static void HudLettering(TMP_Text text, float pixels)
     {
-        if (hudFont == null) hudFont = Resources.Load<TMP_FontAsset>("UI/Fonts/NotoSansJP HUD SDF");
+        if (hudFont == null) hudFont = GameLook.Font;
         if (hudFont != null) { text.font = hudFont; text.fontSharedMaterial = hudFont.material; }
         text.enableAutoSizing = false;
         text.fontSize = pixels * HudUnit;
@@ -609,7 +613,7 @@ public class HUDManager : MonoBehaviour
         timeOfDayText.characterSpacing = -1f;
         weatherStatusText = GameplayHUDStyle.Text("Current Weather Name", timePanelRoot, "Memuat...", 20f, Vector2.zero, Vector2.zero);
         PlaceLine(weatherStatusText, timePanelRoot, 21f, 46.8f, true, 200f);
-        PlaceLine(clock, timePanelRoot, 18.6f, 81.8f, true, 320f);
+        PlaceLine(clock, timePanelRoot, 18.6f, 81.8f, true, 320f);
         clock.characterSpacing = 2.5f;
         if (weatherArtwork == null)
             weatherArtwork = Resources.Load<WeatherForecastTVTheme>("UI/WeatherForecastTVTheme");
@@ -668,7 +672,7 @@ public class HUDManager : MonoBehaviour
         AddSolidImage(fill, fillColor, fillSprite);
 
         valueText = GameplayHUDStyle.Text("Value", row, "", 20f, Vector2.zero, Vector2.zero);
-        PlaceLine(valueText, row, 17.8f, y + 6.6f, false, 120f);
+        PlaceLine(valueText, row, 17.8f, y + 6.6f, false, 120f);
         valueText.characterSpacing = objectName == "HealthBar" ? 0f : 5f;
         valueText.rectTransform.anchoredPosition += new Vector2(218.8f * HudUnit, 0f);
         return fill;
@@ -681,6 +685,7 @@ public class HUDManager : MonoBehaviour
         grid.pivot = new Vector2(0f, 1f);
         grid.anchoredPosition = new Vector2(38f, -136f);
         grid.sizeDelta = new Vector2(100f, 306f);
+        effectGrid = grid;
 
         for (int index = 0; index < 6; index++)
         {

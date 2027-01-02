@@ -183,8 +183,8 @@ public class FarmingTool : MonoBehaviour
         if (!HUDManager.FarmingDebugCluesEnabled)
         {
             string label = snapshot.CropState == CropLifecycleState.HarvestReady
-                ? $"{cropName}\n{handHarvestKey} - Panen dengan tangan"
-                : cropName;
+                ? $"{cropName}\nBintang: {snapshot.StarsSoFar}\n{handHarvestKey}: panen"
+                : snapshot.CropState == CropLifecycleState.Dead ? cropName : $"{cropName}\nBintang: {snapshot.StarsSoFar}";
             WorldInteractionPrompt.Request(this, promptPosition, label,
                 Vector3.Distance(transform.position, promptPosition), cropView != null ? cropView.transform : null);
             return;
@@ -257,11 +257,20 @@ public class FarmingTool : MonoBehaviour
     {
         return TryGetCurrentTile(out FieldArea field, out int x, out int z) &&
             Mathf.Abs(field.transform.InverseTransformPoint(worldPosition).y) <= Mathf.Max(1f, field.CellSize) &&
-            field.WorldToGrid(worldPosition, out int targetX, out int targetZ) && x == targetX && z == targetZ;
+            field.WorldToGrid(worldPosition, out int targetX, out int targetZ) && (x == targetX && z == targetZ ||
+            FarmPlacement.TryTree(field, x, z, out WorldTree tree) && (tree.transform.position - worldPosition).sqrMagnitude < .01f);
     }
 
-    public bool CanPlantTreeAt(FieldArea field, int x, int z) =>
-        field != null && field.isActiveAndEnabled && field.CanPlaceFarmItem(x, z) && !HasBlockingObject(field, x, z);
+    /// <summary>A tree takes 3 x 3 plots; each of them has to be free, and the next tree one plot further.</summary>
+    public bool CanPlantTreeAt(FieldArea field, int x, int z)
+    {
+        if (field == null || FarmPlacement.TreeTooNear(field, x, z)) return false;
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (!TreePlotFree(field, x + dx, z + dz)) return false;
+        return true;
+    }
+
+    bool TreePlotFree(FieldArea field, int x, int z) =>
+        field != null && field.isActiveAndEnabled && field.CanPlaceFarmItem(x, z) && !HasBlockingObject(field, x, z) && !FieldOvergrowth.Blocks(field, x, z);
 
     public void SetUpgradeTier(int tier)
     {
@@ -280,6 +289,20 @@ public class FarmingTool : MonoBehaviour
         if (facing.sqrMagnitude < 0.001f)
             facing = Vector3.forward;
         facing.Normalize();
+
+        // The plot under the cursor, when the mouse is in use and the plot is near enough to step up to.
+        if (ToolPointer.TryGround(transform, out Vector3 pointed))
+        {
+            Vector3 away = pointed - transform.position; away.y = 0f;
+            if (away.sqrMagnitude <= ToolPointer.Reach * ToolPointer.Reach &&
+                FieldArea.TryGetAt(pointed, out FieldArea under, out int underX, out int underZ) && under.isActiveAndEnabled &&
+                Mathf.Abs(under.transform.InverseTransformPoint(transform.position).y) <= Mathf.Max(1f, under.CellSize))
+            {
+                currentField = under; currentX = underX; currentZ = underZ;
+                return;
+            }
+            if (away.sqrMagnitude > .04f) facing = away.normalized;
+        }
 
         IReadOnlyList<FieldArea> areas = FieldArea.ActiveAreas;
         FieldArea bestField = null;
@@ -397,13 +420,16 @@ public class FarmingTool : MonoBehaviour
 
     IEnumerator HarvestActionRoutine(FieldArea field, int x, int z)
     {
-        actionBusy = true;
+        actionBusy = true; movement?.SetWorkPace(true);
         playerStatus?.AcquireActivity(this, PlayerMovementState.ToolAction);
         movement?.AcquireMovementLock(this);
-        if (pickupImpactDelay > 0f) yield return new WaitForSeconds(pickupImpactDelay);
+        if (pickupImpactDelay > 0f) yield return new WaitForSeconds(pickupImpactDelay/PlayerController.WorkPace);
 
+        ItemSO picked = field != null && field.TryGetSnapshot(x, z, out FieldTileSnapshot ripe) && ripe.Crop != null ? ripe.Crop.produceItem : null;
+        ItemSO rare = picked != null && field.TryGetSnapshot(x, z, out FieldTileSnapshot held) ? held.Crop.mutationProduceItem : null; int rareBefore = rare != null ? playerInv.GetCount(rare) : 0;
         if (field != null && field.TryHarvest(x, z, playerInv, out CropGrade grade))
         {
+            HarvestShow.Begin(rare != null && playerInv.GetCount(rare) > rareBefore ? rare : picked, field.GridToWorld(x, z), transform);
             FarmActionEffects.Burst(FarmEffect.Harvest,field.GridToWorld(x,z)+field.transform.up*.3f);
             SpendStamina(StaminaBalance.Current.Cost("harvest"));
             ShowFeedback($"Panen berhasil - {(int)grade + 1} bintang");
@@ -412,10 +438,10 @@ public class FarmingTool : MonoBehaviour
             ShowFeedback("Tanaman belum matang atau inventory penuh");
 
         float remaining = Mathf.Max(0f, pickupActionDuration - pickupImpactDelay);
-        if (remaining > 0f) yield return new WaitForSeconds(remaining);
+        if (remaining > 0f) yield return new WaitForSeconds(remaining/PlayerController.WorkPace);
         movement?.ReleaseMovementLock(this);
         playerStatus?.ReleaseActivity(this);
-        actionBusy = false;
+        if (actionBusy) movement?.SetWorkPace(false); actionBusy = false;
     }
 
     bool TryUseHandHarvest()
@@ -444,10 +470,12 @@ public class FarmingTool : MonoBehaviour
         if (currentField == null)
             return;
 
-        if (currentField.IsSoilLocked)
-        { ShowFeedback("Field sedang dalam penyuburan"); return; }
+        if (currentField.IsSoilLocked && !(watering && FarmPlacement.TryTree(currentField, currentX, currentZ, out _)))
+        { ShowFeedback($"{currentField.SoilDisplayName} sedang dipulihkan, {currentField.SoilSnapshot.RemainingDays} hari lagi"); return; }
         if (!watering && currentField.UsesFieldSoil)
-        { ShowFeedback("Gunakan Terra melalui Pemindai Tanah untuk menyuburkan field"); return; }
+        { ShowFeedback("Masukkan pupuk tanah ke Stasiun Tanah"); return; }
+        if (watering && FarmPlacement.TryTree(currentField, currentX, currentZ, out WorldTree thirsty) && thirsty.WateredToday)
+        { ShowFeedback("Pohon ini sudah disiram hari ini"); return; }
 
         if (watering && currentField.TryGetSnapshot(currentX, currentZ, out FieldTileSnapshot waterTarget) &&
             waterTarget.WateredToday)
@@ -506,8 +534,8 @@ public class FarmingTool : MonoBehaviour
 
     IEnumerator FertilizerActionRoutine(FieldArea field,int x,int z,ItemSO fertilizer,int slot,float cost)
     {
-        actionBusy=true;movement?.AcquireMovementLock(this);playerStatus?.AcquireActivity(this,PlayerMovementState.ToolAction);
-        yield return new WaitForSeconds(.62f);
+        actionBusy=true; movement?.SetWorkPace(true);movement?.AcquireMovementLock(this);playerStatus?.AcquireActivity(this,PlayerMovementState.ToolAction);
+        yield return new WaitForSeconds(.62f/PlayerController.WorkPace);
         var stack=playerInv!=null?playerInv.GetSlot(slot):null;
         bool success=field!=null&&fertilizer!=null&&stack?.item==fertilizer&&stack.count>0&&HasStamina(cost)&&
             field.CanFertilize(x,z)&&playerInv.RemoveFromSlot(slot,1);
@@ -524,13 +552,13 @@ public class FarmingTool : MonoBehaviour
                 ShowFeedback($"Tanah sudah dipupuk dengan {fertilizer.itemName}. Siap ditanami");
             }
         }
-        yield return new WaitForSeconds(.33f);
-        movement?.ReleaseMovementLock(this);playerStatus?.ReleaseActivity(this);actionBusy=false;
+        yield return new WaitForSeconds(.33f/PlayerController.WorkPace);
+        movement?.ReleaseMovementLock(this);playerStatus?.ReleaseActivity(this);if (actionBusy) movement?.SetWorkPace(false); actionBusy=false;
     }
 
     IEnumerator WateringActionRoutine(FieldArea field, int x, int z, float staminaCost)
     {
-        actionBusy = true;
+        actionBusy = true; movement?.SetWorkPace(true);
         playerStatus?.AcquireActivity(this, PlayerMovementState.ToolAction);
         movement?.AcquireMovementLock(this);
         var timing = WateringActionProfile.Current;
@@ -588,13 +616,13 @@ public class FarmingTool : MonoBehaviour
         {
             if(completed && committed) FarmActionEffects.StopPour(this); else FarmActionEffects.Cancel(this);
             RestoreWateringAnimator(); held?.EndWorkAction();
-            movement?.ReleaseMovementLock(this); playerStatus?.ReleaseActivity(this); actionBusy = false;
+            movement?.ReleaseMovementLock(this); playerStatus?.ReleaseActivity(this); if (actionBusy) movement?.SetWorkPace(false); actionBusy = false;
         }
     }
 
     bool CanWaterTarget(FieldArea field,int x,int z) => wateringCan != null && !wateringCan.IsEmpty &&
-        field != null && field.TryGetSnapshot(x,z,out var tile) && !tile.WateredToday &&
-        (tile.State == TileState.Hoed || tile.State == TileState.Planted);
+        field != null && (FarmPlacement.TryTree(field,x,z,out var tree) ? !tree.WateredToday :
+            field.TryGetSnapshot(x,z,out var tile) && !tile.WateredToday && (tile.State == TileState.Hoed || tile.State == TileState.Planted));
 
     bool CommitWateringContact(FieldArea field,int x,int z,float staminaCost)
     {
@@ -641,7 +669,7 @@ public class FarmingTool : MonoBehaviour
             return;
         }
 
-        bool treeTarget=WorldTree.TryFindFruitTree(currentField.GridToWorld(currentX,currentZ),currentField.CellSize*.45f,out var tree);
+        bool treeTarget=WorldTree.TryFruitTreeOn(currentField,currentX,currentZ,out var tree);
         bool applied=treeTarget?tree.TryApplyQualityFertilizer(booster.cropBoosterLevel,Mathf.Max(1,booster.cropBoosterDurationDays)):
             currentField.TryApplyCropBooster(currentX,currentZ,booster.cropBoosterLevel,Mathf.Max(1,booster.cropBoosterDurationDays));
         if (!applied)
@@ -694,7 +722,7 @@ public class FarmingTool : MonoBehaviour
 
     void AddTarget(int x, int z)
     {
-        bool valid = currentField.CanHoe(x, z) && !HasBlockingObject(currentField, x, z);
+        bool valid = currentField.CanHoe(x, z) && !HasBlockingObject(currentField, x, z) && !FieldOvergrowth.Blocks(currentField, x, z);
         hoeTargets.Add(new HoeTileTarget(currentField, x, z, valid));
     }
 
@@ -738,7 +766,10 @@ public class FarmingTool : MonoBehaviour
         if (holdingTree)
         {
             hoeTargets.Clear();
-            hoeTargets.Add(new HoeTileTarget(currentField, currentX, currentZ, CanPlantTreeAt(currentField, currentX, currentZ)));
+            // All nine plots, the ones in the way in red; all of them when another tree is too near.
+            bool apart = !FarmPlacement.TreeTooNear(currentField, currentX, currentZ);
+            for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (currentX + dx >= 0 && currentZ + dz >= 0 && currentX + dx < currentField.Columns && currentZ + dz < currentField.Rows)
+                hoeTargets.Add(new HoeTileTarget(currentField, currentX + dx, currentZ + dz, apart && TreePlotFree(currentField, currentX + dx, currentZ + dz)));
         }
         else if (selectedTool == PlayerToolType.Seed)
         {
@@ -756,9 +787,9 @@ public class FarmingTool : MonoBehaviour
             hoeTargets.Clear();
             bool valid = currentField.TryGetSnapshot(currentX, currentZ, out FieldTileSnapshot snapshot) &&
                          (selectedTool == PlayerToolType.WateringCan
-                             ? snapshot.State == TileState.Hoed || snapshot.State == TileState.Planted
+                             ? snapshot.State == TileState.Hoed || snapshot.State == TileState.Planted || FarmPlacement.TryTree(currentField, currentX, currentZ, out _)
                              : selectedTool == PlayerToolType.CropBooster
-                                   ? WorldTree.TryFindFruitTree(currentField.GridToWorld(currentX,currentZ),currentField.CellSize*.45f,out var fruitTree)
+                                   ? WorldTree.TryFruitTreeOn(currentField,currentX,currentZ,out var fruitTree)
                                        ? fruitTree.CanApplyQualityFertilizer : snapshot.State == TileState.Planted
                                  : currentField.CanFertilize(currentX, currentZ));
             hoeTargets.Add(new HoeTileTarget(currentField, currentX, currentZ, valid));
@@ -843,10 +874,10 @@ public class FarmingTool : MonoBehaviour
     IEnumerator HoeActionRoutine(List<HoeTileTarget> pendingTargets,Vector3 effectPosition,
         HoeUpgradeTier activeTier)
     {
-        actionBusy = true;
+        actionBusy = true; movement?.SetWorkPace(true);
         playerStatus?.AcquireActivity(this, PlayerMovementState.ToolAction);
         movement?.AcquireMovementLock(this);
-        if (hoeImpactDelay > 0f) yield return new WaitForSeconds(hoeImpactDelay);
+        if (hoeImpactDelay > 0f) yield return new WaitForSeconds(hoeImpactDelay/PlayerController.WorkPace);
 
         int changed=0;
         for(int i=0;i<pendingTargets.Count;i++)
@@ -869,10 +900,10 @@ public class FarmingTool : MonoBehaviour
         }
 
         float remaining=Mathf.Max(0f,actionLockDuration-hoeImpactDelay);
-        if(remaining>0f) yield return new WaitForSeconds(remaining);
+        if(remaining>0f) yield return new WaitForSeconds(remaining/PlayerController.WorkPace);
         movement?.ReleaseMovementLock(this);
         playerStatus?.ReleaseActivity(this);
-        actionBusy = false;
+        if (actionBusy) movement?.SetWorkPace(false); actionBusy = false;
     }
 
     IEnumerator ControllerRumbleRoutine()
@@ -936,7 +967,7 @@ public class FarmingTool : MonoBehaviour
         HideIndicators();
         movement?.ReleaseMovementLock(this);
         playerStatus?.ReleaseActivity(this);
-        actionBusy = false;
+        if (actionBusy) movement?.SetWorkPace(false); actionBusy = false;
         movement?.CancelToolAnimation();
         if (Gamepad.current != null) Gamepad.current.SetMotorSpeeds(0f, 0f);
     }

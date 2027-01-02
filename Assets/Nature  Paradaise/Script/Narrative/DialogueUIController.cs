@@ -28,7 +28,7 @@ public sealed class DialogueUIController : MonoBehaviour
     DialogueSpeakerSO lastCounterpart;
     string playerEmotion, npcEmotion;
     int openedFrame, focusedChoice, layoutWidth, layoutHeight;
-    Color Ink => theme != null ? theme.textColor : new(.19f, .16f, .12f, 1);
+    Color Ink => theme != null ? theme.textColor : new(.181f, .160f, .150f, 1);
     Color Sage => theme != null ? theme.accentColor : new(.40f, .48f, .34f, 1);
 
     public static void EnsurePresenter()
@@ -110,7 +110,7 @@ public sealed class DialogueUIController : MonoBehaviour
         for (int i = 0; i < choiceMarkers.Count; i++) choiceMarkers[i].SetActive(i == focusedChoice);
         for (int i = 0; i < choicePool.Count; i++)
         {
-            choicePool[i].targetGraphic.color = i == focusedChoice ? Sage : new Color(.88f, .88f, .79f, 1);
+            choicePool[i].targetGraphic.color = i == focusedChoice ? Sage : new Color(.957f, .844f, .792f, 1);
             choicePool[i].GetComponentInChildren<TMP_Text>().color = i == focusedChoice ? Color.white : Ink;
         }
         Canvas.ForceUpdateCanvases();
@@ -122,7 +122,7 @@ public sealed class DialogueUIController : MonoBehaviour
         choicePool.Clear(); choiceMarkers.Clear();
         if (panelRoot != null) panelRoot.SetActive(false);
         if (emotionText != null) emotionText.gameObject.SetActive(false);
-        theme = Resources.Load<DialogueTheme>("UI/DialogueTheme");
+        theme = GameLook.Theme(Resources.Load<DialogueTheme>("UI/DialogueTheme"));
         runtimeCanvas = new GameObject("Dialogue Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var ownerScene = gameObject.scene;
         if (ownerScene.IsValid() && ownerScene.isLoaded && runtimeCanvas.scene != ownerScene)
@@ -133,7 +133,7 @@ public sealed class DialogueUIController : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.matchWidthOrHeight = .5f;
         if (EventSystem.current == null) new GameObject("EventSystem_Dialogue", typeof(EventSystem), typeof(StandaloneInputModule));
         var backdrop = Rect("Dialogue Backdrop", runtimeCanvas.transform, 0, 0, 1, 1).gameObject.AddComponent<Image>();
-        backdrop.color = new(.025f, .04f, .025f, .20f); backdrop.raycastTarget = true;
+        backdrop.color = new(.037f, .033f, .031f, .20f); backdrop.raycastTarget = true;
         safeArea = Rect("Safe Area", runtimeCanvas.transform, 0, 0, 1, 1);
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
         playerPortrait = Portrait("Player Portrait", out playerFrame, out playerFallback);
@@ -145,13 +145,13 @@ public sealed class DialogueUIController : MonoBehaviour
         }
         else
         {
-            var art = GameplayHUDStyle.Surface((RectTransform)panelRoot.transform, theme != null ? theme.panelColor : new(.97f, .94f, .86f, 1), 24);
-            art.borderWidth = 3; art.borderColor = new(.55f, .60f, .45f, 1); art.raycastTarget = true;
+            var art = GameplayHUDStyle.Surface((RectTransform)panelRoot.transform, theme != null ? theme.panelColor : new(1.000f, .912f, .856f, 1), 24);
+            art.borderWidth = 3; art.borderColor = new(.625f, .551f, .517f, 1); art.raycastTarget = true;
         }
         var shadow = panelRoot.AddComponent<Shadow>(); shadow.effectColor = new(0, 0, 0, .18f); shadow.effectDistance = new(0, -4);
         var tab = Rect("Speaker Name Tab", panelRoot.transform, .035f, .89f, .31f, 1.09f);
         GameplayHUDStyle.Surface(tab, Sage, 24);
-        GameplayHUDStyle.Icon(tab, MainMenuIcon.Kind.Sprout, new(.94f, .94f, .84f, 1), new(.04f, .2f), new(.17f, .8f));
+        GameplayHUDStyle.Icon(tab, MainMenuIcon.Kind.Sprout, new(1.000f, .901f, .845f, 1), new(.04f, .2f), new(.17f, .8f));
         speakerNameText = Text(tab, "", 30, .21f, .08f, .95f, .92f); speakerNameText.color = Color.white; speakerNameText.fontStyle = FontStyles.Bold;
         roleText = Text(panelRoot.transform, "", 18, .35f, .88f, .96f, 1); roleText.alignment = TextAlignmentOptions.MidlineRight;
         bodyViewport = Rect("Dialogue Text Viewport", panelRoot.transform, .04f, .28f, .96f, .81f);
@@ -167,7 +167,7 @@ public sealed class DialogueUIController : MonoBehaviour
         choicesRoot = Rect("Choices", viewport, 0, 1, 1, 1); choicesRoot.pivot = new(.5f, 1); scroll.content = choicesRoot;
         continueButton = Button(panelRoot.transform, "Lanjut  >", .79f, .035f, .965f, .22f, Continue);
         hintText = Text(panelRoot.transform, "", 18, .04f, .055f, .77f, .19f);
-        hintText.color = new(.37f, .41f, .31f, 1);
+        hintText.color = new(.426f, .375f, .352f, 1);
         Button(safeArea, "Tutup", .88f, .92f, .97f, .985f, Close);
         Layout(); runtimeCanvas.SetActive(false);
     }
@@ -178,7 +178,7 @@ public sealed class DialogueUIController : MonoBehaviour
         imageRect.pivot = new(.5f, 0); imageRect.offsetMin = imageRect.offsetMax = Vector2.zero;
         var image = imageRect.gameObject.AddComponent<Image>(); image.preserveAspect = true; image.raycastTarget = false;
         fallback = Rect(name + " Fallback", frame, .2f, .05f, .8f, .85f).gameObject;
-        GameplayHUDStyle.Icon(fallback.transform, MainMenuIcon.Kind.People, new(.56f, .61f, .48f, 1), Vector2.zero, Vector2.one);
+        GameplayHUDStyle.Icon(fallback.transform, MainMenuIcon.Kind.People, new(.639f, .563f, .528f, 1), Vector2.zero, Vector2.one);
         return image;
     }
     void Layout()

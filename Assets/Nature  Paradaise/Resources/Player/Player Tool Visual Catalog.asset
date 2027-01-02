@@ -24,6 +24,9 @@ MonoBehaviour:
     twoHandsDuringAction: 0
     twoHandsWhileCarrying: 0
     secondHandGrip: {x: 0, y: 0, z: 0.24999999}
+    handleRadius: 0.007
+    handleMiddle: {x: 0.002, y: 0.041, z: 0}
+    handleAlong: {x: 0, y: 0, z: 1}
     carryDirection: {x: 0, y: -0.75, z: 0.66}
     actionPlaneNormal: {x: 0, y: 0, z: 0}
     levelVisuals:
@@ -108,13 +111,13 @@ MonoBehaviour:
     prefab: {fileID: 107354788297997195, guid: 696529b51c109594e985f235839a7fc0, type: 3}
     handPosition: {x: 0, y: 0, z: 0}
     handEuler: {x: 358.53345, y: 249.55649, z: 321.44977}
-    carryHandEuler: {x: 4.0532966, y: 209.71823, z: 352.81616}
+    carryHandEuler: {x: 322.92, y: 250.84, z: 343.44}
     scale: 0.46743312
     workGrip: 1
     twoHandsDuringAction: 1
     twoHandsWhileCarrying: 1
     secondHandGrip: {x: 0, y: 0, z: -0.23001762}
-    carryDirection: {x: 0.55, y: 0.3, z: 0.78}
+    carryDirection: {x: 0.05, y: -0.5, z: 0.85}
     actionPlaneNormal: {x: 0.6811477, y: -0.7305319, z: 0.048590064}
     levelVisuals:
     - level: 2
@@ -125,13 +128,13 @@ MonoBehaviour:
     prefab: {fileID: 673933910155355174, guid: 58b04ec475c4a1145a97f6a241a20694, type: 3}
     handPosition: {x: 0, y: 0, z: 0}
     handEuler: {x: 358.6698, y: 270.16702, z: 0.0778369}
-    carryHandEuler: {x: 24.815022, y: 218.75456, z: 348.91907}
+    carryHandEuler: {x: 322.92, y: 250.84, z: 343.44}
     scale: 0.50000006
     workGrip: 1
     twoHandsDuringAction: 1
     twoHandsWhileCarrying: 1
     secondHandGrip: {x: 0, y: 0, z: -0.21296887}
-    carryDirection: {x: 0.3, y: 0.6, z: 0.75}
+    carryDirection: {x: 0.05, y: -0.5, z: 0.85}
     actionPlaneNormal: {x: 1, y: 0, z: 0}
     levelVisuals:
     - level: 2
@@ -148,7 +151,7 @@ MonoBehaviour:
     twoHandsDuringAction: 0
     twoHandsWhileCarrying: 0
     secondHandGrip: {x: 0, y: 0, z: -0.22000001}
-    carryDirection: {x: 0.1, y: 0.2, z: 1}
+    carryDirection: {x: 0.1, y: -0.5, z: 0.85}
     actionPlaneNormal: {x: 0, y: 0, z: 0}
     levelVisuals:
     - level: 2

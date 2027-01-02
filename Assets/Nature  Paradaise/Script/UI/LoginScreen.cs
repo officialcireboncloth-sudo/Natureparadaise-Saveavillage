@@ -469,9 +469,20 @@ public sealed class LoginScreen : MonoBehaviour
         switchLink.button.onClick.AddListener(LinkClicked);
         SetLink(LinkText(), true);
         y += 40;
-        ConnectStyle.Label("Server", content, "Server: " + OnlineConfig.BaseUrl, 13, Pad, y, CardWidth - Pad * 2, 22, ConnectStyle.Muted,
-            false, false, TextAlignmentOptions.Center);
-        y += 22 + 28;
+        if (Debug.isDebugBuild)
+        {
+            // Test builds only: the address of the server to play on, e.g. the computer on the same Wi-Fi.
+            var server = ConnectStyle.Input("Server Field", content, Pad, y, CardWidth - Pad * 2, 34, "Alamat server", fontSize: 14);
+            server.SetTextWithoutNotify(OnlineConfig.BaseUrl);
+            server.onEndEdit.AddListener(typed => { OnlineConfig.Use(typed); server.SetTextWithoutNotify(OnlineConfig.BaseUrl); });
+            y += 34 + 22;
+        }
+        else
+        {
+            ConnectStyle.Label("Server", content, "Server: " + OnlineConfig.BaseUrl, 13, Pad, y, CardWidth - Pad * 2, 22, ConnectStyle.Muted,
+                false, false, TextAlignmentOptions.Center);
+            y += 22 + 28;
+        }
         cardRect.sizeDelta = new Vector2(CardWidth, y);
     }
 

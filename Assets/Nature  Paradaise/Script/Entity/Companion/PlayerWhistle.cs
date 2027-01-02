@@ -211,7 +211,7 @@ public sealed class PlayerWhistle : MonoBehaviour
     {
         nextWhistleTime = Time.unscaledTime + cooldown;
         if (hasTrigger) animator.SetTrigger(whistleTrigger);
-        GameAudio.PlayOneShot(audioSource, whistleClip != null ? whistleClip : GetFallbackWhistle(), GameAudioBus.Main);
+        GameAudio.PlayOneShot(audioSource, whistleClip != null ? whistleClip : HuntSounds.Recorded("Pemain/Siulan") is { } recorded ? recorded : GetFallbackWhistle(), GameAudioBus.Main);
     }
 
     IEnumerable<PersonalAnimal> Callable()
@@ -241,8 +241,8 @@ public sealed class PlayerWhistle : MonoBehaviour
     const float RowHeight = 62f;
     const float RowGap = 2f;
     const float CardPad = 12f;
-    static readonly Color CardColor = ConnectStyle.Paper, RowColor = new(1f, 1f, 1f, 0f), PickColor = ConnectStyle.GreenWash;
-    static readonly Color LightText = ConnectStyle.Ink, MutedText = ConnectStyle.Muted, DarkText = ConnectStyle.Ink;
+    static readonly Color CardColor = ConnectStyle.Paper, RowColor = new(1f, 1f, 1f, 0f), PickColor = GameLook.Bright;
+    static readonly Color LightText = ConnectStyle.Ink, MutedText = ConnectStyle.Muted, DarkText = GameLook.Brown;
 
     bool SlotToAnimal(int slot, out PersonalAnimal animal)
     {
@@ -327,7 +327,7 @@ public sealed class PlayerWhistle : MonoBehaviour
         card.anchorMin = card.anchorMax = new Vector2(1f, 0.5f);
         card.pivot = new Vector2(1f, 0.5f);
         card.anchoredPosition = new Vector2(-36f, 40f);
-        MainMenuRoundedImage surface = GameplayHUDStyle.HudCard(card, 20f, CardColor);
+        MainMenuRoundedImage surface = GameplayHUDStyle.HudCard(card, 26f, CardColor);
         surface.raycastTarget = false;
 
         RectTransform header = NewRect("Header", card);
@@ -384,7 +384,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             root.anchorMax = new Vector2(1f, 1f);
             root.pivot = new Vector2(0.5f, 1f);
             root.sizeDelta = new Vector2(-2f * CardPad, RowHeight);
-            MainMenuRoundedImage back = GameplayHUDStyle.Surface(root, RowColor, 13f);
+            MainMenuRoundedImage back = GameplayHUDStyle.Surface(root, RowColor, 18f);
             back.raycastTarget = false;
 
             RectTransform keyRect = NewRect("Key", root);
@@ -425,7 +425,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             detail.textWrappingMode = TextWrappingModes.NoWrap;
             RectTransform health = NewRect("Health", root);
             PlaceLeft(health, 100f, -20f, 150f, 5f);
-            GameplayHUDStyle.Surface(health, new Color(.20f, .22f, .14f, .14f), 2.5f).raycastTarget = false;
+            GameplayHUDStyle.Surface(health, new Color(.50f, .43f, .38f, .40f), 2.5f).raycastTarget = false;
             RectTransform healthFill = NewRect("Fill", health);
             healthFill.anchorMin = Vector2.zero; healthFill.anchorMax = Vector2.one;
             healthFill.offsetMin = healthFill.offsetMax = Vector2.zero;
@@ -453,7 +453,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             row.back.SetVerticesDirty();
             row.keyBack.color = Color.clear;
             row.key.text = (i + 1).ToString();
-            row.key.color = picked ? ConnectStyle.GreenDeep : MutedText;
+            row.key.color = picked ? GameLook.Action : MutedText;
 
             string title, detail;
             float health = -1f;
@@ -482,7 +482,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             }
             row.picture.sprite = art;
             row.picture.enabled = art != null;
-            row.picture.color = art != null && paintedSprites.Contains(art) ? Color.white : DarkText;
+            row.picture.color = art != null && paintedSprites.Contains(art) ? Color.white : GameLook.Cream;
             row.name.text = title;
             row.health.gameObject.SetActive(health >= 0f);
             if (health >= 0f)
@@ -495,7 +495,7 @@ public sealed class PlayerWhistle : MonoBehaviour
             row.detail.rectTransform.anchoredPosition = new Vector2(100f, health >= 0f ? -5f : -11f);
             row.name.color = picked ? DarkText : LightText;
             row.detail.text = detail;
-            row.detail.color = picked ? ConnectStyle.GreenDeep : MutedText;
+            row.detail.color = picked ? GameLook.BrownSoft : MutedText;
         }
 
         float listHeight = Mathf.Max(1, count) * (RowHeight + RowGap) - RowGap;

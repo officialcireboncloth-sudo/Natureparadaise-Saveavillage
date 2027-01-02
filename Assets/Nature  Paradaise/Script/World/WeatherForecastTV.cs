@@ -44,7 +44,7 @@ public sealed class WeatherForecastTV : MonoBehaviour
         }
 
         if (!isOpen)
-            WorldInteractionPrompt.Request(this, transform, isRadio ? "E: Radio — Ramalan cuaca" : "E: TV — Ramalan cuaca", PlayerInteractionTarget.SurfaceDistance(player.transform, transform), promptHeight);
+            WorldInteractionPrompt.Request(this, transform, isRadio ? "E: mendengar ramalan cuaca" : "E: menonton ramalan cuaca", PlayerInteractionTarget.SurfaceDistance(player.transform, transform), promptHeight);
 
         if (!isOpen && PlayerInteractionTarget.PressPrompt(this, interactKey))
             OpenTV();

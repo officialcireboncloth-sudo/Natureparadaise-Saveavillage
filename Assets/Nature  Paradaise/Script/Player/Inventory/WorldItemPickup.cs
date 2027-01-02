@@ -131,6 +131,7 @@ public sealed class WorldItemPickup : MonoBehaviour
         FishSizeCm = itemFishSizeCm;
         FishWeightKg = itemFishWeightKg;
         this.onCollected = onCollected;
+        SwimmingCatch.Begin(this, itemData);
         persistLoosePickup = onCollected == null && GetComponentInParent<PlacedWorldItem>() == null;
         if(persistLoosePickup && string.IsNullOrEmpty(pickupId))pickupId=System.Guid.NewGuid().ToString("N");
     }
@@ -142,8 +143,31 @@ public sealed class WorldItemPickup : MonoBehaviour
         foreach(var pickup in Active)
             if(pickup!=null && pickup.persistLoosePickup && pickup.item!=null && pickup.GetComponentInParent<PlacedWorldItem>()==null)
                 result.Add(new LoosePickupSaveData{id=pickup.pickupId,itemId=pickup.item.Id,assetName=pickup.item.name,itemName=pickup.item.itemName,
-                    amount=pickup.amount,qualityStars=pickup.qualityStars,fishSizeCm=pickup.fishSizeCm,fishWeightKg=pickup.fishWeightKg,position=pickup.transform.position});
+                    amount=pickup.amount,qualityStars=pickup.qualityStars,fishSizeCm=pickup.fishSizeCm,fishWeightKg=pickup.fishWeightKg,position=pickup.TryGetComponent(out SwimmingCatch fish)?fish.Home:pickup.transform.position});
         return result;
+    }
+
+    /// <summary>On a visit: something fell or was moved in the owner's game.</summary>
+    public static WorldItemPickup Echo(LoosePickupSaveData saved)
+    {
+        if(saved==null)return null;
+        foreach(var one in Active)
+            if(one!=null && one.persistLoosePickup && one.pickupId==saved.id && one.amount==saved.amount){if(!one.TryGetComponent(out SwimmingCatch fish)||!fish.Swims)one.VisualAnchor.position=saved.position;return null;}
+        EchoGone(saved.id);
+        var pickup=WorldGatherable.SpawnLoosePickup(ItemCatalog.Resolve(saved.itemId,saved.assetName,saved.itemName),saved.amount,saved.position,saved.qualityStars,saved.fishSizeCm,saved.fishWeightKg);
+        if(pickup!=null)pickup.pickupId=saved.id;
+        return pickup;
+    }
+
+    public static void EchoGone(string id)
+    {
+        for(int i=Active.Count-1;i>=0;i--)
+        {
+            var one=Active[i];
+            if(one==null || !one.persistLoosePickup || one.pickupId!=id)continue;
+            one.gameObject.SetActive(false);Object.Destroy(one.gameObject);
+            return;
+        }
     }
 
     /// <summary>Replaces only saved runtime drops, preserving legacy saves without this section and avoiding duplicate pickup roots.</summary>
@@ -161,6 +185,9 @@ public sealed class WorldItemPickup : MonoBehaviour
             if(pickup!=null)pickup.pickupId=saved.id;
         }
     }
+
+    /// <summary>Another picture stands for the thing now; marks and prompts follow it.</summary>
+    public void ShownBy(Renderer picture) => clueRenderer = picture;
 
     /// <summary>Menentukan root yang ikut dihapus ketika trigger pickup berada pada child.</summary>
     public void SetDestroyTarget(GameObject target)
@@ -196,7 +223,7 @@ public sealed class WorldItemPickup : MonoBehaviour
         WorldInteractionPrompt.Request(
             this,
             transform,
-            $"{pickupKey} - Ambil {item?.itemName ?? "item"}",
+            $"{pickupKey}: ambil {item?.itemName ?? "barang"}",
             distance,
             promptHeight
         );

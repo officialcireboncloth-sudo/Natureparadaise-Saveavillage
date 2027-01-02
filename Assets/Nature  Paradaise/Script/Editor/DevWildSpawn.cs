@@ -31,7 +31,7 @@ internal static class DevWildSpawn
     }
 
     /// <summary>Ticked, and no automatic test wants to start at home.</summary>
-    internal static bool Wins => Enabled && !DevHomeSpawn.Testing;
+    internal static bool Wins => Enabled && !DevHomeSpawn.Testing && !PulauPrototipe.IsOpen;
 
     [MenuItem(MenuPath)]
     static void Toggle() => Enabled = !Enabled;

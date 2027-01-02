@@ -11,14 +11,17 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Poultry Feed
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   itemId: item.poultry_feed
   itemName: Pakan Unggas
   icon: {fileID: 21300000, guid: 08835ae4403a2f191b399f0518312ed3, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 08835ae4403a2f191b399f0518312ed3, type: 3}
-  inventoryDescription:
+  inventoryDescription: 
   buyPrice: 20
   sellPrice: 4
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 3
   feedKind: 2
   isAnimalProduct: 0
@@ -32,12 +35,15 @@ MonoBehaviour:
   fertilizerLevel: 0
   requiredVillageLevel: 1
   soilRestoreAmount: 0
+  soilRestorationDays: 0
   cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 0
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 0}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 6239793801625618631, guid: d1846bf73cd39a44d8b7aec75e332f82, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 0
@@ -55,3 +61,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
+  baitKind: 0

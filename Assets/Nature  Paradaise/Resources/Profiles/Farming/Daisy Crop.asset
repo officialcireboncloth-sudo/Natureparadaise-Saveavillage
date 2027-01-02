@@ -23,8 +23,6 @@ MonoBehaviour:
   minimumFertility: 35
   dailyFertilityUse: 3
   soilDepletionOnHarvest: 4
-  mutationChance: 0.01
-  fiveStarDoubleYieldChance: 0.2
   baseYield: 1
   windVulnerability: 1
   dryDaysBeforeWither: 3
@@ -35,6 +33,8 @@ MonoBehaviour:
   regrowsAfterHarvest: 0
   regrowDays: 3
   regrowStage: -1
+  mutationChance: 0.1
+  fiveStarDoubleYieldChance: 0.2
   qualityWeights:
   - 50
   - 30
@@ -48,34 +48,41 @@ MonoBehaviour:
   moistureWeight: 0.25
   fertilityWeight: 0.25
   healthWeight: 0.15
+  faceGameplayCamera: 1
+  modelFrontYaw: 180
   visualStages:
   - stageName: Seed
     startsOnDay: 0
-    modelPrefab: {fileID: 100, guid: ceccfd6ca9174305977aada7b3b00b99, type: 3}
-    scale: {x: 1.035439, y: 1.035439, z: 1.035439}
-    localOffset: {x: -0.01511, y: 0, z: -0.000326}
+    modelPrefab: {fileID: 5807498093873380493, guid: 17602ab0359ab6b40a7ce4ad188f7f34, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
     localEulerAngles: {x: 0, y: 0, z: 0}
   - stageName: Sprout
     startsOnDay: 1
-    modelPrefab: {fileID: 100, guid: a3046c765b364059b3dcabc58f6f77f0, type: 3}
-    scale: {x: 1.035439, y: 1.035439, z: 1.035439}
-    localOffset: {x: -0.0, y: 0, z: 0.003946}
+    modelPrefab: {fileID: 1916398793998808681, guid: 2f76dfc41a2592044a0b463488508aac, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
     localEulerAngles: {x: 0, y: 0, z: 0}
   - stageName: Young Plant
     startsOnDay: 2
-    modelPrefab: {fileID: 100, guid: 71ef7f59d6ea490ba67e558013a97eeb, type: 3}
-    scale: {x: 1.035439, y: 1.035439, z: 1.035439}
-    localOffset: {x: -0.007998, y: 0, z: 0.010865}
-    localEulerAngles: {x: 0, y: 180, z: 0}
+    modelPrefab: {fileID: 809837638239620238, guid: 7519ff94d2f687d4f9d03f0a7e0a53f3, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}
   - stageName: Bud Forming
     startsOnDay: 3
-    modelPrefab: {fileID: 100, guid: 523b81f2214647ce864a5649574616ea, type: 3}
-    scale: {x: 1.035439, y: 1.035439, z: 1.035439}
-    localOffset: {x: -0.022792, y: 0, z: 0.014807}
-    localEulerAngles: {x: 0, y: 180, z: 0}
+    modelPrefab: {fileID: 3075467157522471406, guid: 45d07edfbb787c64cbc90ce2059e3c03, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}
   - stageName: Harvest Ready
     startsOnDay: 4
-    modelPrefab: {fileID: 100, guid: 7f39bb8a343d40bd95f37a078b29000f, type: 3}
-    scale: {x: 1.035439, y: 1.035439, z: 1.035439}
-    localOffset: {x: -0.02136, y: 0, z: 0.014807}
-    localEulerAngles: {x: 0, y: 180, z: 0}
+    modelPrefab: {fileID: 7505851647294719085, guid: 0e0c062561e69a645bd3cec548c86bf4, type: 3}
+    scale: {x: 1, y: 1, z: 1}
+    localOffset: {x: 0, y: 0, z: 0}
+    soilBurialDepth: 0
+    localEulerAngles: {x: 0, y: 0, z: 0}

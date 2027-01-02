@@ -87,6 +87,37 @@ public sealed class WorldGatherable : MonoBehaviour
         : ToolProgression.HitDamage(hammerDamagePerHit, hammerLevel);
     public bool Sized => sized;
 
+    // Fallen wood is chopped with the axe; litter is picked up. Both go straight into the bag and never come back by themselves.
+    bool debris, choppable;
+    public bool CanAxe => choppable && !depleted;
+    public bool IsLitter => debris && !choppable;
+    public void OnceOnly() => canRespawn = false;
+
+    /// <summary>Makes fallen wood (for the axe) or litter (to pick up) of an inactive object with a collider and its model as a child.</summary>
+    public static WorldGatherable CreateDebris(GameObject thing, string id, ItemSO gives, int amount, bool forAxe, Transform visual, float height)
+    {
+        var made = thing.AddComponent<WorldGatherable>();
+        made.gatherableId = id;
+        made.kind = GatherableKind.Weed;
+        made.debris = true;
+        made.choppable = forAxe;
+        made.canPullByHand = !forAxe;
+        made.canCutWithSickle = made.canBreakWithHammer = made.canRespawn = false;
+        made.visualRoot = visual;
+        made.promptHeight = height;
+        if (gives != null) made.drops.Add(new GatherableDrop { item = gives, minimumAmount = amount, maximumAmount = amount, chance = 1f });
+        return made;
+    }
+
+    /// <summary>The axe splits fallen wood with one blow.</summary>
+    public bool Chop(PlayerGatheringTool player, Vector3 point)
+    {
+        if (!CanAxe) return false;
+        FarmActionEffects.Burst(FarmEffect.Axe, point, sound: true);
+        Deplete(player, false);
+        return true;
+    }
+
     /// <summary>Makes a breakable rock of an inactive object that has a collider and its model as the child "visual".</summary>
     public static WorldGatherable CreateRock(GameObject rock, string id, GatherableRockSize size, Transform visual, float height)
     {
@@ -143,12 +174,12 @@ public sealed class WorldGatherable : MonoBehaviour
         return transform.position;
     }
 
-    public void ConfigureRuntimeGrass(string id, ItemSO grassItem)
+    public void ConfigureRuntimeGrass(string id, ItemSO grassItem, bool byHand = false)
     {
         var balance=Resources.Load<WildGrassBalance>("Wild Grass Balance");
         gatherableId = id;
         kind = GatherableKind.Grass;
-        canPullByHand = false;
+        canPullByHand = byHand;
         canCutWithSickle = true;
         canBreakWithHammer = false;
         maximumDurability = currentDurability = 1;
@@ -190,7 +221,7 @@ public sealed class WorldGatherable : MonoBehaviour
 
     void ConfigureInteractionCollision()
     {
-        if(kind==GatherableKind.Rock)return;
+        if(kind==GatherableKind.Rock||choppable)return;
         interactionCollider ??= GetComponent<Collider>();
         if(interactionCollider is MeshCollider mesh&&!mesh.convex)
         {
@@ -341,7 +372,7 @@ public sealed class WorldGatherable : MonoBehaviour
             GatherableDrop drop = drops[i];
             if (drop == null || drop.item == null || UnityEngine.Random.value > drop.chance) continue;
             int amount = UnityEngine.Random.Range(Mathf.Max(1, drop.minimumAmount), Mathf.Max(drop.minimumAmount, drop.maximumAmount) + 1);
-            if (offerFirstDropToHands && !handsUsed && player != null && player.TryCarry(drop.item, amount))
+            if (offerFirstDropToHands && !debris && !handsUsed && player != null && player.TryCarry(drop.item, amount))
                 handsUsed = true;
             else if (drop.item == AnimalCareCatalog.Load()?.fodder)
                 PlacedWorldItem.Spawn(drop.item, amount, transform.position + Vector3.up * 0.35f, Quaternion.identity, false);
@@ -365,6 +396,15 @@ public sealed class WorldGatherable : MonoBehaviour
         }
     }
 
+    /// <summary>The thing itself lies on the ground instead of the plain ball that only catches the player.</summary>
+    static void ShowDropped(ItemSO item, Transform drop)
+    {
+        if (item.worldPrefab == null && !JunkModels.Has(item)) return; drop.GetComponent<MeshRenderer>().enabled = false;
+        var holder = new GameObject("ItemVisual").transform; holder.SetParent(drop, false); HeldItemVisuals.NormalizeAnchor(holder); GameObject model = HeldItemVisuals.Create(item, holder, item.itemName); HarvestShow.FaceIfGrown(item, holder);
+        float floor = Physics.Raycast(drop.position + Vector3.up * .1f, Vector3.down, out RaycastHit hit, 2.5f, ~0, QueryTriggerInteraction.Ignore) ? hit.point.y : drop.position.y - .19f, low = float.PositiveInfinity; foreach (Renderer part in model.GetComponentsInChildren<Renderer>()) if (part.enabled) low = Mathf.Min(low, part.bounds.min.y);
+        if (!float.IsInfinity(low)) holder.position += Vector3.up * (floor - low);
+    }
+
     /// <summary>Membuat pickup fisik sementara untuk drop resource.</summary>
     public static WorldItemPickup SpawnLoosePickup(ItemSO item, int amount, Vector3 position,
         int qualityStars = 0, float fishSizeCm = 0f, float fishWeightKg = 0f)
@@ -385,6 +425,7 @@ public sealed class WorldGatherable : MonoBehaviour
         drop.transform.localScale = Vector3.one * 0.38f;
         WorldItemPickup pickup = drop.AddComponent<WorldItemPickup>();
         pickup.Initialize(item, amount, false, qualityStars, fishSizeCm, fishWeightKg);
+        ShowDropped(item, drop.transform);
         return pickup;
     }
 

@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Mawar Mutasi
   icon: {fileID: 21300000, guid: 47d4b307a67c47a493898ec32e54700b, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 47d4b307a67c47a493898ec32e54700b, type: 3}
-  inventoryDescription: Hasil panen Mawar. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Mawar Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 7ab4c5e8a2cf49c7a9fcfdc45dabfee1, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: 96df8da3aa6e436faafb7573a486c0bc, type: 3}
+  worldPrefab: {fileID: 6827432540000792852, guid: cb8a8510d99907644a94470312302035, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 7ab4c5e8a2cf49c7a9fcfdc45dabfee1, type: 2}
+  baitKind: 0

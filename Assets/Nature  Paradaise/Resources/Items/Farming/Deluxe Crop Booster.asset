@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
   m_Name: Deluxe Crop Booster
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   itemId: item.deluxe_crop_booster
   itemName: Pupuk Premium
   icon: {fileID: 21300000, guid: da248c2f2f994d739d35934dbb707b79, type: 3}
@@ -20,6 +20,9 @@ MonoBehaviour:
     Menyumbang bagian pupuk dari kualitas panen (maks. 40%).
   buyPrice: 1000
   sellPrice: 0
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 3
   feedKind: 0
   isAnimalProduct: 0
@@ -40,8 +43,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 0}
-  worldScale: {x: 0.3, y: 0.3, z: 0.3}
+  worldPrefab: {fileID: 8831002497896527714, guid: 5335ea1800501ae4599decca1f0f94fc, type: 3}
+  worldScale: {x: 1, y: 1, z: 1}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 0
@@ -59,3 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
+  baitKind: 0

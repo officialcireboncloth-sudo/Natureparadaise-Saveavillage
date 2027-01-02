@@ -36,6 +36,10 @@ public sealed class PlayerToolVisualCatalog : ScriptableObject
         public bool twoHandsWhileCarrying;
         [Tooltip("Titik genggaman tangan kiri pada prefab, dalam meter sebelum scale.")]
         public Vector3 secondHandGrip=new(0f,0f,.25f);
+        [Tooltip("Jari-jari gagang utama dalam meter. Nol = diukur sendiri dari mesh; isi bila mesh gagangnya terputus-putus.")]
+        public float handleRadius;
+        [Tooltip("Tengah gagang dari pivot (sebelum scale) dan arahnya; hanya dipakai bila handleRadius diisi.")]
+        public Vector3 handleMiddle, handleAlong=Vector3.forward;
         [Tooltip("Arah gagang saat membawa, relatif arah player.")]
         public Vector3 carryDirection=new(0f,-.75f,.66f);
         [Tooltip("Normal bidang ayunan relatif player. Nol memakai arah target lama; diisi oleh kalibrasi clip untuk kapak/palu agar muka alat tidak berputar miring saat benturan.")]

@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b55c10e2725161542914225fad98164a, type: 3}
+  m_Name: Papaya Fruit Mutation
+  m_EditorClassIdentifier: 
+  itemId: item.papaya_fruit_mutation
+  itemName: Pepaya Mutasi
+  icon: {fileID: 21300000, guid: 06f4c3215a1c461491249b6972bb9ddb, type: 3}
+  inventoryIllustration: {fileID: 21300000, guid: 06f4c3215a1c461491249b6972bb9ddb, type: 3}
+  inventoryDescription: 'Pepaya Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
+  buyPrice: 0
+  sellPrice: 65
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: a2d67e3d6483485d9870f3c83bd75269, type: 2}
+  countsAs: {fileID: 0}
+  category: 2
+  feedKind: 0
+  isAnimalProduct: 0
+  isKeyItem: 0
+  isNotSellable: 0
+  requiresSellConfirmation: 0
+  maxStack: 16
+  equippedTool: 0
+  animalMedicineLevel: 0
+  seedCrop: {fileID: 0}
+  fertilizerLevel: 0
+  requiredVillageLevel: 1
+  soilRestoreAmount: 0
+  soilRestorationDays: 0
+  cropBoosterLevel: 1
+  cropBoosterDurationDays: 1
+  isMutatedCrop: 1
+  cropBoosterPercent: 0
+  canDropToWorld: 1
+  canPlaceInWorld: 0
+  worldPrefab: {fileID: 9134629996575900538, guid: a53b8b7d9aeb75545a16454559f5fab5, type: 3}
+  worldScale: {x: 0.31192812, y: 0.31192812, z: 0.31192812}
+  sprinklerLevel: 0
+  treeDefinition: {fileID: 0}
+  isEdible: 0
+  foodPreparation: 1
+  healthRestore: 0
+  staminaRestore: 0
+  hungerRestore: 0
+  refrigeratorCategory: 2
+  storageDestination: 0
+  increasesStaminaTier: 0
+  fishingBaitLevel: 0
+  baitBiteSpeedBonus: 0
+  baitUncommonWeightMultiplier: 1
+  baitRareWeightMultiplier: 1
+  baitLegendaryWeightMultiplier: 1
+  baitJunkReduction: 0
+  requiredFishingLevel: 1
+  baitKind: 0

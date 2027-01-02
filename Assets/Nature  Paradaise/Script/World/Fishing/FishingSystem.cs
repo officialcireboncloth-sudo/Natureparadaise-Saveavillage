@@ -281,6 +281,9 @@ public sealed class FishingSystem : MonoBehaviour
         if (animator == null && movement != null) animator = movement.CharacterAnimator;
         // Source khusus fishing agar loop reel tidak menghentikan footstep/tool audio player.
         audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        if (castSound == null) castSound = HuntSounds.Recorded("Fishing/Lempar");
+        if (reelSound == null) reelSound = HuntSounds.Recorded("Fishing/Gulung Senar");
         ui = GetComponent<FishingMinigameUI>();
         if (ui == null) ui = gameObject.AddComponent<FishingMinigameUI>();
         ui.Bind(this);
@@ -314,7 +317,7 @@ public sealed class FishingSystem : MonoBehaviour
         if (State == FishingState.Idle && selectedItem != null && selectedItem.IsFishingBait &&
             !WorldInteractionPrompt.IsSuppressed)
         {
-            string action = EquippedBait == selectedItem ? "F: Lepas bait" : $"F: Pasang {selectedItem.itemName}";
+            string action = EquippedBait == selectedItem ? "F: lepas umpan" : $"F: pasang {selectedItem.itemName}";
             WorldInteractionPrompt.Request(this, transform, action, 0f, 1.9f);
             if (hotbar.IsUsePressed(PlayerToolType.None, this)) ToggleBait(selectedItem);
             return;
@@ -334,8 +337,8 @@ public sealed class FishingSystem : MonoBehaviour
             if(State==FishingState.Catching&&!catchSplashShown&&catchContact)
             {
                 catchSplashShown=true;
-                FarmActionEffects.Burst(FarmEffect.FishCatch,catchSplashPoint,sound:catchSound==null);WaterRipples.Emit(catchSplashPoint,1f);
-                GameAudio.PlayOneShot(audioSource,catchSound,GameAudioBus.Main);
+                FarmActionEffects.Burst(FarmEffect.FishCatch,catchSplashPoint,sound:false);WaterRipples.Emit(catchSplashPoint,1f);
+                GameAudio.PlayOneShot(audioSource,catchSound!=null?catchSound:HuntSounds.Recorded("Fishing/Ikan Terangkat"),GameAudioBus.Main,.8f);
             }
             if (State == FishingState.Catching && stateTimer <= 0f)
             {
@@ -375,9 +378,9 @@ public sealed class FishingSystem : MonoBehaviour
                 CastPower = Mathf.Clamp01(chargeElapsed / chargeDuration);
                 UpdateCastPreview();
                 SetFloatIfPresent("CastPower", CastPower);
-                string release = chargeWithTouch || chargeWithMouse ? "Lepas untuk lempar" : $"Lepas {reelKey} untuk lempar";
+                string release = chargeWithTouch || chargeWithMouse ? "Lepas untuk melempar" : $"Lepas {reelKey}: melempar";
                 WorldInteractionPrompt.Request(this, transform,
-                    $"<color=#C4E295>{release}</color> · Kekuatan {Mathf.RoundToInt(CastPower * 100f)}%",
+                    $"{release}\nKekuatan {Mathf.RoundToInt(CastPower * 100f)}%",
                     0f, 1.9f, holdToAct: true);
                 bool held = chargeWithTouch ? WorldInteractionPrompt.IsHeldFor(this) :
                     chargeWithMouse ? GameplayInput.GetMouseButton(0) : GameplayInput.GetKey(reelKey);
@@ -417,14 +420,14 @@ public sealed class FishingSystem : MonoBehaviour
 
     string CastPrompt(FishingSpot spot)
     {
-        string input = Application.isMobilePlatform ? "Tahan untuk lempar" : $"Tahan {reelKey} atau klik tahan";
+        string input = Application.isMobilePlatform ? "Tahan untuk melempar" : $"Tahan {reelKey}: melempar kail";
         string bait = EquippedBait != null ? $"Umpan: {EquippedBaitLabel}" :
-            HasAnyBait ? "Tanpa umpan (pilih umpan di hotbar, tekan F untuk pasang)" : "Tanpa umpan · ikan kecil saja";
-        string action = $"<color=#C4E295>{input}</color> · <color=#BAC7D1>{bait}</color>";
+            HasAnyBait ? "Tanpa umpan, pilih umpan di tas" : "Tanpa umpan, hanya ikan kecil";
+        string action = $"{input}\n{bait}";
         string hint = spot.GetLegendaryHint(TimeManager.Instance != null ? TimeManager.Instance.day : 1);
         return string.IsNullOrEmpty(hint)
             ? $"{spot.LocationName}\n{action}"
-            : $"{spot.LocationName}\n{action}\n<color=#EED29C>Petunjuk Legendary</color> · {hint}";
+            : $"{spot.LocationName}\n{action}\n<color=#F5C261>Ikan legendaris</color>: {hint}";
     }
 
     // Sesajen legendary: with the wanted item selected and facing its water, F drops it in. Valid until the day ends.
@@ -436,7 +439,7 @@ public sealed class FishingSystem : MonoBehaviour
         int day = TimeManager.Instance != null ? TimeManager.Instance.day : 1;
         FishDefinitionSO wanted = spot.LegendaryWanting(item, day);
         if (wanted == null) return false;
-        WorldInteractionPrompt.Request(this, transform, $"F: Cemplungkan {item.itemName} sebagai sesajen", 0f, 1.9f);
+        WorldInteractionPrompt.Request(this, transform, $"F: persembahkan {item.itemName}", 0f, 1.9f);
         if (!hotbar.IsUsePressed(PlayerToolType.None, this)) return true;
         if (!inventory.Remove(item, 1)) return true;
         FishingOffering.Give(wanted.fishId, day);

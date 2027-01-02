@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Kembang Kol Mutasi
   icon: {fileID: 21300000, guid: 331f096f67a7468c8be0fafa6cd9536c, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: 331f096f67a7468c8be0fafa6cd9536c, type: 3}
-  inventoryDescription: Mutasi langka dengan peluang 1 persen setiap panen. Harga jual 3x hasil normal pada bintang yang sama.
+  inventoryDescription: 'Kembang Kol Mutasi: warnanya lain dari yang biasa. Hadiah
+    langka dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 603fc7bc2bd7404e9018e81fcad77602, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,8 +43,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: b169574dd3f34b61ac2caf14746f04ed, type: 3}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 705626646682290641, guid: fb6a81c174236de4fa65faf6165d5ab5, type: 3}
+  worldScale: {x: 0.53284794, y: 0.53284794, z: 0.53284794}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 1
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 603fc7bc2bd7404e9018e81fcad77602, type: 2}
+  baitKind: 0

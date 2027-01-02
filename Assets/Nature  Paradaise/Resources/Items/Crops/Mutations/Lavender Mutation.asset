@@ -16,9 +16,13 @@ MonoBehaviour:
   itemName: Lavender Mutasi
   icon: {fileID: 21300000, guid: b71d7e7f21bd46c3a47a21551a05a9d3, type: 3}
   inventoryIllustration: {fileID: 21300000, guid: b71d7e7f21bd46c3a47a21551a05a9d3, type: 3}
-  inventoryDescription: Hasil panen Lavender. Mutasi langka; harga mengikuti aturan mutasi.
+  inventoryDescription: 'Lavender Mutasi: warnanya lain dari yang biasa. Hadiah langka
+    dari panen bintang 5. Harga jual 3x.'
   buyPrice: 0
   sellPrice: 12
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 11400000, guid: 96f725acc7e94f52916eb776f583fe34, type: 2}
+  countsAs: {fileID: 0}
   category: 2
   feedKind: 0
   isAnimalProduct: 0
@@ -39,7 +43,7 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 100, guid: fa39973f872d4b87a68de5daf97165d6, type: 3}
+  worldPrefab: {fileID: 6579417854765043224, guid: 1d73cec478c5add4a9bc12af688fed7b, type: 3}
   worldScale: {x: 0.4, y: 0.4, z: 0.4}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
@@ -58,4 +62,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
-  mutationSourceItem: {fileID: 11400000, guid: 96f725acc7e94f52916eb776f583fe34, type: 2}
+  baitKind: 0

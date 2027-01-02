@@ -100,7 +100,7 @@ public class CropDataSO : ScriptableObject
     public int regrowStage = -1;
 
     [Header("Harvest Quality")]
-    [Range(0f,1f)] public float mutationChance=.01f;
+    [Range(0f,1f)] public float mutationChance=.10f;
     [Range(0f,1f)] public float fiveStarDoubleYieldChance=.20f;
     [Tooltip("Bobot relatif bintang 1-5 sebelum bonus tier booster; bukan persentase final.")]
     public float[] qualityWeights = { 50f, 30f, 14f, 5f, 1f };

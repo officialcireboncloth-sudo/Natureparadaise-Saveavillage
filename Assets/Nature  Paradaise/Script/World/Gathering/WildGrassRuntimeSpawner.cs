@@ -9,7 +9,7 @@ public static class WildGrassRuntimeSpawner
         ItemSO grassItem = Resources.Load<ItemSO>("Items/Materials/Grass");
         foreach (FieldArea field in FieldArea.ActiveAreas)
         {
-            if (field == null || field.transform.Find("WildGrass_Test_Runtime") != null) continue;
+            if (field == null || field.name.StartsWith("Petak Ladang") || field.transform.Find("WildGrass_Test_Runtime") != null) continue;
             Transform root = new GameObject("WildGrass_Test_Runtime").transform;
             root.SetParent(field.transform, false);
             int[,] points =

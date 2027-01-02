@@ -19,6 +19,9 @@ MonoBehaviour:
   inventoryDescription: 
   buyPrice: 0
   sellPrice: 0
+  sellPricesByStars: 
+  mutationSourceItem: {fileID: 0}
+  countsAs: {fileID: 0}
   category: 6
   feedKind: 0
   isAnimalProduct: 0
@@ -39,8 +42,8 @@ MonoBehaviour:
   cropBoosterPercent: 0
   canDropToWorld: 1
   canPlaceInWorld: 0
-  worldPrefab: {fileID: 0}
-  worldScale: {x: 0.4, y: 0.4, z: 0.4}
+  worldPrefab: {fileID: 114288002580761214, guid: 3677e54c857c47d438b882dec94c8d05, type: 3}
+  worldScale: {x: 0.62, y: 0.62, z: 0.62}
   sprinklerLevel: 0
   treeDefinition: {fileID: 0}
   isEdible: 0
@@ -58,3 +61,4 @@ MonoBehaviour:
   baitLegendaryWeightMultiplier: 1
   baitJunkReduction: 0
   requiredFishingLevel: 1
+  baitKind: 0

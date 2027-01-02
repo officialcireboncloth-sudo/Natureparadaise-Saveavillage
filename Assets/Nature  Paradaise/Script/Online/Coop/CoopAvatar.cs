@@ -100,9 +100,15 @@ public sealed class CoopPuppet
 public sealed class CoopAvatar : MonoBehaviour
 {
     CoopPuppet body, mount;
-    Transform hand;
+    Transform hand, head;
+    string look;
+    float headSize = .4f;
     GameObject held;
     PlayerToolType heldTool;
+    ToolGrasp grasp;
+    Vector3 heldPlace;
+    PlayerToolVisualCatalog.Entry heldEntry;
+    Quaternion heldTurn;
     string mountId;
     CoopPlate plate;
     float health = -1f, energy = 1f;
@@ -113,24 +119,56 @@ public sealed class CoopAvatar : MonoBehaviour
     public Transform Feet { get; private set; }
     public bool Outside => placed && !away;
     public bool Riding => mountId != null;
+    /// <summary>0..1; health below 0: their game does not tell.</summary>
+    public float Health => health;
+    public float Energy => energy;
     public bool Awake => health != 0f;
     public Vector3 Position => body != null ? body.Rig.transform.position : transform.position;
 
-    public static CoopAvatar Create(PlayerController like, string name, int portrait, bool owner)
+    public static CoopAvatar Create(PlayerController like, string name)
     {
         if (like == null || like.CharacterAnimator == null) return null;
         var go = new GameObject("Pemain " + name);
         DontDestroyOnLoad(go);
         var avatar = go.AddComponent<CoopAvatar>();
         avatar.body = new CoopPuppet(CoopPuppet.Lookalike(like.CharacterAnimator, go.transform));
+        // Until they tell, they look like the plain player, not like this one.
+        PlayerLook.Put(avatar.body.Rig.gameObject, null); if (PlayerLook.Current != null) avatar.body.Rig.transform.localScale /= PlayerLook.Current.Scale;
         avatar.hand = avatar.body.Rig.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name is "mixamorig:RightHand" or "RightHand");
+        avatar.head = avatar.body.Rig.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name is "mixamorig:Head" or "Head");
+        avatar.headSize = HeadSize(like.CharacterAnimator);
         avatar.Feet = new GameObject("Tempat").transform;
         avatar.Feet.SetParent(go.transform, false);
-        avatar.plate = new CoopPlate(name, portrait, owner);
+        avatar.plate = new CoopPlate(name);
         return avatar;
     }
 
-    /// <summary>"body;tool,level,indoors,health,energy;mount id;mount"</summary>
+    /// <summary>From the neck to the top of the hair, measured on the skin itself: the farthest point that hangs on the head.</summary>
+    static float HeadSize(Animator like)
+    {
+        Transform head = like.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name is "mixamorig:Head" or "Head");
+        if (head == null) return .4f;
+        float size = 0f;
+        var mesh = new Mesh();
+        foreach (var skin in like.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            if (skin.sharedMesh == null || !skin.bones.Any(b => b != null && (b == head || b.IsChildOf(head)))) continue;
+            skin.BakeMesh(mesh, true);
+            foreach (Vector3 point in mesh.vertices) size = Mathf.Max(size, skin.transform.TransformPoint(point).y - head.position.y);
+        }
+        Destroy(mesh);
+        return size > .05f && size < 1.5f ? size : .4f;
+    }
+
+    /// <summary>What they chose at their own character screen; empty: the plain player.</summary>
+    void Dress(string text)
+    {
+        if (text == look) return; look = text; CharacterLook chosen = null;
+        if (text != "") try { chosen = JsonUtility.FromJson<CharacterLook>(text); } catch (System.ArgumentException) { }
+        PlayerLook.Put(body.Rig.gameObject, chosen);
+    }
+
+    /// <summary>"body;tool,level,indoors,health,energy;mount id;mount;look", the last three only when there is something to tell</summary>
     public void Show(string message)
     {
         var part = message.Split(';');
@@ -140,7 +178,9 @@ public sealed class CoopAvatar : MonoBehaviour
         away = tool[2] == "1";
         if (tool.Length > 4) { health = float.Parse(tool[3], CultureInfo.InvariantCulture); energy = float.Parse(tool[4], CultureInfo.InvariantCulture); }
         Hold((PlayerToolType)int.Parse(tool[0], CultureInfo.InvariantCulture), int.Parse(tool[1], CultureInfo.InvariantCulture));
-        Ride(part.Length > 3 ? part[2] : null, part.Length > 3 ? part[3] : null);
+        bool rides = part.Length > 3 && part[2] != "";
+        Ride(rides ? part[2] : null, rides ? part[3] : null);
+        if (part.Length > 4) Dress(part[4]);
         if (!placed || (place - body.Rig.transform.position).sqrMagnitude > 64f)
         {
             placed = true;
@@ -166,6 +206,7 @@ public sealed class CoopAvatar : MonoBehaviour
         Vector3 scale = hand.lossyScale;
         held.transform.localPosition = hand.InverseTransformVector(hand.rotation * (PlayerHeldTools.PalmOffset(hand) + entry.handPosition));
         held.transform.localRotation = Quaternion.Euler(entry.workGrip ? entry.carryHandEuler : entry.handEuler);
+        heldEntry = entry; heldPlace = held.transform.localPosition; heldTurn = held.transform.localRotation; grasp = new ToolGrasp(hand, 1f);
         held.transform.localScale = new Vector3(entry.scale / Mathf.Max(.0001f, scale.x), entry.scale / Mathf.Max(.0001f, scale.y), entry.scale / Mathf.Max(.0001f, scale.z));
     }
 
@@ -207,8 +248,16 @@ public sealed class CoopAvatar : MonoBehaviour
     void LateUpdate()
     {
         bool visible = placed && body.Rig.gameObject.activeSelf && !WorldInteractionPrompt.IsSuppressed;
+        if (held != null && grasp != null && body.Rig.gameObject.activeSelf)
+        {
+            held.transform.SetLocalPositionAndRotation(heldPlace, heldTurn);
+            grasp.Hold(held.transform, Vector3.zero, 1f, true, heldEntry);
+        }
         // Silent for a while: their game is paused or the connection hesitates.
-        plate?.Show(Camera.main, Position + Vector3.up * (mount != null ? 1.5f : 2.05f), visible, health, energy, Time.unscaledTime - heardAt > 6f);
+        // Above the head as it is seen: from a high camera the hair reaches farther up the screen than the crown does.
+        Camera view = Camera.main;
+        Vector3 over = head != null && view != null ? head.position + view.transform.up * headSize : Position + Vector3.up * 2.4f;
+        plate?.Show(view, over, visible, Time.unscaledTime - heardAt > 6f);
     }
 
     void OnDestroy() => plate?.Drop();
@@ -216,6 +265,7 @@ public sealed class CoopAvatar : MonoBehaviour
 
 public sealed partial class CoopSession
 {
+    float nextLook;
     void SendMove(float now)
     {
         if (peers.Count == 0 || link.Busy) return;
@@ -239,6 +289,8 @@ public sealed partial class CoopSession
         if (text == lastMove && now < nextBeat) return;
         lastMove = text;
         nextBeat = now + 2f;
+        // How the player looks, every few seconds: someone may have just come.
+        if (now >= nextLook) { nextLook = now + 5f; string look = ""; if (PlayerLook.Current != null) { var shown = PlayerLook.Current.Copy(); shown.playerName = shown.farmName = ""; look = JsonUtility.ToJson(shown); } text += (rig != null ? ";" : ";;;") + look; }
         link.Send("*", "mv", text);
     }
 
@@ -250,7 +302,7 @@ public sealed partial class CoopSession
         if (peer.body == null)
         {
             if (player == null) player = FindFirstObjectByType<PlayerController>();
-            peer.body = CoopAvatar.Create(player, peer.name, peer.avatar, peer.id == hostId);
+            peer.body = CoopAvatar.Create(player, peer.name);
         }
         if (peer.body != null) peer.body.Show(payload);
     }
