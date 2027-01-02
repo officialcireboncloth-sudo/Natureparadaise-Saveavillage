@@ -13,7 +13,6 @@ public sealed class FootprintTrail : MonoBehaviour
     public int LivePrints { get { int n = 0; for (int i = 0; i < Max; i++) if (prints[i].life > 0f) n++; return n; } }
 
     static readonly bool Mobile = Application.isMobilePlatform;
-    static readonly bool Linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
     static readonly int Max = Mobile ? 28 : 48;
     const float WalkStep = .5f, RunStep = .8f, SandLife = 14f, SnowLife = 30f, FadeTime = 5f;
     // Prints are a shadowed hollow: a darker, slightly cooler shade of the ground, never opaque.
@@ -22,6 +21,7 @@ public sealed class FootprintTrail : MonoBehaviour
     struct Print { public Vector3 a, b, c, d; public float life, maxLife; public Color color; }
 
     PlayerController movement;
+    bool useLinearColorSpace;
     Transform leftFoot, rightFoot;
     readonly Print[] prints = new Print[Max];
     int next;
@@ -37,6 +37,7 @@ public sealed class FootprintTrail : MonoBehaviour
 
     void Awake()
     {
+        useLinearColorSpace = QualitySettings.activeColorSpace == ColorSpace.Linear;
         movement = GetComponent<PlayerController>();
         lastPos = transform.position;
     }
@@ -130,7 +131,7 @@ public sealed class FootprintTrail : MonoBehaviour
                 any = true;
                 Color c = p.color;
                 c.a *= Mathf.Clamp01(p.life / FadeTime);
-                if (Linear) { float a = c.a; c = c.linear; c.a = a; }
+                if (useLinearColorSpace) { float a = c.a; c = c.linear; c.a = a; }
                 verts[v] = p.a; verts[v + 1] = p.b; verts[v + 2] = p.c; verts[v + 3] = p.d;
                 colors[v] = colors[v + 1] = colors[v + 2] = colors[v + 3] = c;
             }

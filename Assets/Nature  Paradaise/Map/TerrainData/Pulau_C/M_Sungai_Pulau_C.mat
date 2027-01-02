@@ -58,7 +58,7 @@ Material:
     - _RippleColor: {r: 0.72, g: 0.95, b: 0.94, a: 1}
     - _ShallowColor: {r: 0.32, g: 0.78, b: 0.7, a: 1}
     - _ShoreMapRange: {r: 12, g: 36, b: 0, a: 4}
-    - _ShoreMapRect: {r: -208.5, g: -5.193207, b: 0.0011984659, a: 0.0007267442}
+    - _ShoreMapRect: {r: -208.5, g: 95, b: 0.0013426424, a: 0.00078369904}
     - _SkyColor: {r: 0.7, g: 0.88, b: 0.97999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

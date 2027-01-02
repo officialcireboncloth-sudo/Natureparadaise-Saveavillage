@@ -1,0 +1,3454 @@
+{
+ "items": [
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "Lampu Jalan Kayu",
+   "x": 399.35359305342996,
+   "y": 19.79617056211128,
+   "z": 375.6062280446583,
+   "yaw": -134.61119519010285,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 399.27819898491725,
+   "y": 19.892102332251156,
+   "z": 373.87428816855606,
+   "yaw": -110.32530863987456,
+   "size": [
+    1.0498707560215172,
+    1.0498707560215172,
+    1.0498707560215172
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "Lampu Jalan Kayu",
+   "x": 382.92575452906243,
+   "y": 21.718692538103504,
+   "z": 367.6816194032337,
+   "yaw": 57.08780177981042,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 381.21842742327914,
+   "y": 21.768810215202816,
+   "z": 367.98217581034817,
+   "yaw": -53.966874558675045,
+   "size": [
+    1.0359441866924326,
+    1.0359441866924326,
+    1.0359441866924326
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "Lampu Jalan Kayu",
+   "x": 350.9267124266742,
+   "y": 23.946107673866695,
+   "z": 360.27256633971353,
+   "yaw": 61.60024368288495,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "Lampu Jalan Kayu",
+   "x": 335.62247231016204,
+   "y": 23.979779524356257,
+   "z": 351.300861956168,
+   "yaw": 66.0984964692722,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 333.98328790733177,
+   "y": 24.204964438965835,
+   "z": 351.8651087935698,
+   "yaw": 168.88967934596144,
+   "size": [
+    1.1986671693755402,
+    1.1986671693755402,
+    1.1986671693755402
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Simpang utama ke utara",
+   "key": "Lampu Jalan Kayu",
+   "x": 292.91286396596826,
+   "y": 27.121338652352033,
+   "z": 315.2271743662925,
+   "yaw": -118.24272568273203,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Sisi utara alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 321.7837781112269,
+   "y": 26.51029347997483,
+   "z": 312.48709337044255,
+   "yaw": -23.85170036155519,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Sisi utara alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 334.58235914899655,
+   "y": 25.911678139561072,
+   "z": 286.95158892925645,
+   "yaw": -39.345738888240746,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Sisi utara alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 349.53798083622195,
+   "y": 25.009642825578634,
+   "z": 278.4948986588839,
+   "yaw": -71.80730868778345,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Sisi utara alun-alun",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 350.37608372119143,
+   "y": 25.004663225054703,
+   "z": 276.97737318818963,
+   "yaw": -147.1920955691506,
+   "size": [
+    1.076955991174313,
+    1.076955991174313,
+    1.076955991174313
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 386.08579639391866,
+   "y": 23.207435251809393,
+   "z": 286.4009308226495,
+   "yaw": -109.01423078614388,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 387.67094977659843,
+   "y": 23.33250975190002,
+   "z": 285.6990841489531,
+   "yaw": -39.55114576891041,
+   "size": [
+    0.8831688831264052,
+    0.8831688831264052,
+    0.8831688831264052
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 390.10512968917425,
+   "y": 22.217812347840812,
+   "z": 306.51421698982915,
+   "yaw": -25.740765068773133,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 388.14781588661504,
+   "y": 24.458805501724687,
+   "z": 323.30361536900756,
+   "yaw": 154.8059339268069,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "Lampu Jalan Kayu",
+   "x": 379.05224361031685,
+   "y": 24.15885366454088,
+   "z": 341.2868514625686,
+   "yaw": 151.04882135887328,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "Lampu Jalan Kayu",
+   "x": 427.99070670598417,
+   "y": 22.09485814586419,
+   "z": 268.48054178422916,
+   "yaw": 160.74331069920817,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 428.68583922304083,
+   "y": 21.977396589868526,
+   "z": 270.0686509693076,
+   "yaw": -112.26368360698915,
+   "size": [
+    1.1644288821017263,
+    1.1644288821017263,
+    1.1644288821017263
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "Lampu Jalan Kayu",
+   "x": 408.1901886147638,
+   "y": 21.43337793020152,
+   "z": 317.06778836295047,
+   "yaw": -0.9803201734477396,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 406.9886329260021,
+   "y": 21.634770747403362,
+   "z": 318.3174138775765,
+   "yaw": -63.404199744209926,
+   "size": [
+    1.1830124077653106,
+    1.1830124077653106,
+    1.1830124077653106
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "Lampu Jalan Kayu",
+   "x": 405.1856226540303,
+   "y": 21.952086507649938,
+   "z": 334.5156796526887,
+   "yaw": 133.36956636234646,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "Lampu Jalan Kayu",
+   "x": 444.58957306487855,
+   "y": 19.801880826770187,
+   "z": 291.9525568773075,
+   "yaw": 134.55761885721265,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "Lampu Jalan Kayu",
+   "x": 458.1580967671751,
+   "y": 19.997281221320723,
+   "z": 281.4720758876261,
+   "yaw": -58.39943902880116,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "Lampu Jalan Kayu",
+   "x": 450.12162396966363,
+   "y": 18.433971604115545,
+   "z": 174.56168773372812,
+   "yaw": -45.25036629905402,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "Lampu Jalan Kayu",
+   "x": 439.41096134796396,
+   "y": 21.96908492917537,
+   "z": 191.89391825261256,
+   "yaw": -164.7559852240476,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "Lampu Jalan Kayu",
+   "x": 439.85161431980634,
+   "y": 22.484361108836286,
+   "z": 212.00283961715047,
+   "yaw": -27.14378019376456,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "Lampu Jalan Kayu",
+   "x": 429.93061831099175,
+   "y": 22.80815671031517,
+   "z": 242.96511394070228,
+   "yaw": 150.00811412083883,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "Lampu Jalan Kayu",
+   "x": 410.55436115815843,
+   "y": 23.633160248031604,
+   "z": 246.20812548419875,
+   "yaw": 53.12114992016967,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Putaran bawah kebun",
+   "key": "Lampu Jalan Kayu",
+   "x": 419.8401829268119,
+   "y": 24.868970514880225,
+   "z": 169.23531199187673,
+   "yaw": -175.3807740599917,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "Lampu Jalan Kayu",
+   "x": 397.80054756193516,
+   "y": 25.70148508314607,
+   "z": 195.14935004212563,
+   "yaw": 130.04597378178096,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 397.5875409037317,
+   "y": 25.85943400895293,
+   "z": 196.86979421836645,
+   "yaw": -87.56414543644364,
+   "size": [
+    1.1989001060518367,
+    1.1989001060518367,
+    1.1989001060518367
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "Lampu Jalan Kayu",
+   "x": 382.5129560429825,
+   "y": 25.698405996165963,
+   "z": 208.71124810872726,
+   "yaw": -16.83117617548969,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "Lampu Jalan Kayu",
+   "x": 404.2517515122424,
+   "y": 24.871491887918786,
+   "z": 230.69886231662767,
+   "yaw": -129.79983723541432,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 405.9828007665945,
+   "y": 24.869163386622457,
+   "z": 230.6052221596063,
+   "yaw": -166.19794888800863,
+   "size": [
+    1.0203845281673116,
+    1.0203845281673116,
+    1.0203845281673116
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "Lampu Jalan Kayu",
+   "x": 391.55891325329014,
+   "y": 22.744363816866016,
+   "z": 270.69824041476676,
+   "yaw": 99.55897713291944,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Akses kandang sapi dari barat",
+   "key": "Lampu Jalan Kayu",
+   "x": 372.0178424719904,
+   "y": 26.364066512500845,
+   "z": 231.41569381656046,
+   "yaw": 155.47288618969037,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Kandang ke jembatan barat",
+   "key": "Lampu Jalan Kayu",
+   "x": 355.5444900038725,
+   "y": 25.78327875567024,
+   "z": 260.1833238715528,
+   "yaw": 60.774331308378606,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Simpang kebun ke arena",
+   "key": "Lampu Jalan Kayu",
+   "x": 353.79438654253664,
+   "y": 23.806281546792608,
+   "z": 219.87494486191045,
+   "yaw": -15.04062769472637,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Simpang kebun ke arena",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 352.32524095387805,
+   "y": 23.98309463470169,
+   "z": 220.7952226674263,
+   "yaw": -88.2667834363288,
+   "size": [
+    1.2001718851741594,
+    1.2001718851741594,
+    1.2001718851741594
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Simpang kebun ke arena",
+   "key": "Lampu Jalan Kayu",
+   "x": 356.3336528679103,
+   "y": 26.316892410680087,
+   "z": 235.1455407445503,
+   "yaw": 161.230327031114,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Akses hunian sebelah lapangan tanah",
+   "key": "Lampu Jalan Kayu",
+   "x": 459.7956941816267,
+   "y": 21.609142988735865,
+   "z": 231.6231952955915,
+   "yaw": 159.68497751234366,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "Lampu Jalan Kayu",
+   "x": 340.8104481420117,
+   "y": 24.81626971879292,
+   "z": 211.00949309675661,
+   "yaw": -129.18158674439968,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "Lampu Jalan Kayu",
+   "x": 338.89952160071084,
+   "y": 29.136847123511735,
+   "z": 245.25253902952,
+   "yaw": 154.09686860326258,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "Lampu Jalan Kayu",
+   "x": 311.7147545808185,
+   "y": 31.269386675348752,
+   "z": 250.53833962356717,
+   "yaw": -136.92188838670893,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Turunan bukit utara ke simpang timur",
+   "key": "Lampu Jalan Kayu",
+   "x": 267.84249398535815,
+   "y": 34.7755232945933,
+   "z": 285.40132723510294,
+   "yaw": -84.92854183281298,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Turunan bukit utara ke simpang timur",
+   "key": "Lampu Jalan Kayu",
+   "x": 280.7389048795436,
+   "y": 31.94371829577157,
+   "z": 295.1836925621765,
+   "yaw": 51.047963324320186,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "Lampu Jalan Kayu",
+   "x": 259.9203098977803,
+   "y": 32.05283636109984,
+   "z": 308.54879075305496,
+   "yaw": 15.765570069929502,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 259.1297613241375,
+   "y": 31.961346954260176,
+   "z": 310.0916235219289,
+   "yaw": 138.49721847664054,
+   "size": [
+    0.8744146151013733,
+    0.8744146151013733,
+    0.8744146151013733
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "Lampu Jalan Kayu",
+   "x": 253.94948227861633,
+   "y": 33.57353299519579,
+   "z": 323.6388111344039,
+   "yaw": -21.66422464888982,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 252.383992130492,
+   "y": 33.747451024324114,
+   "z": 324.38348596016726,
+   "yaw": 17.970408861141244,
+   "size": [
+    1.020890261335637,
+    1.020890261335637,
+    1.020890261335637
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "Lampu Jalan Kayu",
+   "x": 258.06111710611907,
+   "y": 33.48928593616077,
+   "z": 338.8522098989432,
+   "yaw": 165.04224991339916,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Kaki bukit bunga menuju jalur utara",
+   "key": "Lampu Jalan Kayu",
+   "x": 271.86560740688924,
+   "y": 31.7360995242124,
+   "z": 347.55537212300305,
+   "yaw": 72.18201361621384,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Kaki bukit bunga menuju jalur utara",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 272.71361666435337,
+   "y": 31.685281965305105,
+   "z": 349.0673841266774,
+   "yaw": 166.47498111303096,
+   "size": [
+    1.006391494929839,
+    1.006391494929839,
+    1.006391494929839
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Kaki bukit bunga menuju jalur utara",
+   "key": "Lampu Jalan Kayu",
+   "x": 289.2078624772368,
+   "y": 30.26029369659684,
+   "z": 348.2229623909658,
+   "yaw": -25.142898248630345,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Kaki bukit bunga ke teluk",
+   "key": "Lampu Jalan Kayu",
+   "x": 298.05738123297596,
+   "y": 18.890996786331574,
+   "z": 375.9795789725424,
+   "yaw": 174.42767890591261,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Kaki bukit bunga ke teluk",
+   "key": "Lampu Jalan Kayu",
+   "x": 294.8741607784199,
+   "y": 17.8824249670786,
+   "z": 392.1119907433609,
+   "yaw": 161.14947099612573,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Kaki bukit bunga ke teluk",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 295.58053357864753,
+   "y": 17.9441918483839,
+   "z": 393.6951323880341,
+   "yaw": 46.40582148002881,
+   "size": [
+    0.8739853916893562,
+    0.8739853916893562,
+    0.8739853916893562
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Kaki bukit bunga ke teluk",
+   "key": "Lampu Jalan Kayu",
+   "x": 264.5488473624341,
+   "y": 20.53296951747408,
+   "z": 409.4737648186628,
+   "yaw": -101.94942035396708,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "Lampu Jalan Kayu",
+   "x": 321.3537796419321,
+   "y": 24.524581250721273,
+   "z": 362.6387654444182,
+   "yaw": -121.14103224012774,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "Lampu Jalan Kayu",
+   "x": 322.45083499851626,
+   "y": 20.838534550891023,
+   "z": 392.61292061706104,
+   "yaw": 150.37214413086198,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "Lampu Jalan Kayu",
+   "x": 309.3311338133899,
+   "y": 18.87254271979317,
+   "z": 406.47137959196203,
+   "yaw": 115.13868263466843,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "Lampu Jalan Kayu",
+   "x": 292.09756927379345,
+   "y": 20.08303208750019,
+   "z": 408.0405223318329,
+   "yaw": -10.036743524227674,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "Lampu Jalan Kayu",
+   "x": 380.3632111500444,
+   "y": 21.24139363006205,
+   "z": 402.6591299158452,
+   "yaw": 69.92463870567781,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 381.1510065477659,
+   "y": 21.067618891258057,
+   "z": 404.20337031530664,
+   "yaw": 82.67885703314181,
+   "size": [
+    0.9172209026142216,
+    0.9172209026142216,
+    0.9172209026142216
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "Lampu Jalan Kayu",
+   "x": 395.06844012868373,
+   "y": 21.246204366633666,
+   "z": 396.43592971256913,
+   "yaw": 141.10751137350354,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Akses pesisir sebelah tenggara",
+   "key": "Lampu Jalan Kayu",
+   "x": 366.24316725971465,
+   "y": 19.66179033752895,
+   "z": 409.70555409462946,
+   "yaw": 123.0910840502667,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "Lampu Jalan Kayu",
+   "x": 385.2150875629266,
+   "y": 19.642483470930568,
+   "z": 417.4474546145353,
+   "yaw": -7.1753852586675,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 383.8856968955843,
+   "y": 19.6334581272808,
+   "z": 418.56011828949875,
+   "yaw": -97.41255145202994,
+   "size": [
+    0.883983823819953,
+    0.883983823819953,
+    0.883983823819953
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "Lampu Jalan Kayu",
+   "x": 399.30641061120747,
+   "y": 17.85233314338889,
+   "z": 428.5070270963276,
+   "yaw": -65.76357604438255,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "9a57057cbea8565d812b19fcf23ab8f5"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 399.98007866201493,
+   "y": 17.907861080593637,
+   "z": 426.90969452064985,
+   "yaw": 90.76871279502764,
+   "size": [
+    0.9623811659902379,
+    0.9623811659902379,
+    0.9623811659902379
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Signpost_01A",
+   "x": 412.71799182148015,
+   "y": 18.465786336886293,
+   "z": 384.7397848019503,
+   "yaw": -121.40154807683514,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Signpost_01A",
+   "x": 386.06080958870683,
+   "y": 21.87347938839216,
+   "z": 360.76390590172934,
+   "yaw": -121.17312303902452,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Sisi utara alun-alun",
+   "key": "TFP_Signpost_01A",
+   "x": 319.7896755798072,
+   "y": 23.90503461897084,
+   "z": 327.73845332412805,
+   "yaw": 146.64701384016712,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Signpost_01A",
+   "x": 426.69283659435104,
+   "y": 21.742603970918747,
+   "z": 272.7334416543112,
+   "yaw": 155.58565805503122,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Signpost_01A",
+   "x": 406.83957355276317,
+   "y": 22.02717584687345,
+   "z": 323.7021801630028,
+   "yaw": -26.720994401672467,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Signpost_01A",
+   "x": 412.37539654365736,
+   "y": 24.017689670524117,
+   "z": 241.4177718202033,
+   "yaw": -129.07917783866804,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Putaran bawah kebun",
+   "key": "TFP_Signpost_01A",
+   "x": 414.0776106223649,
+   "y": 24.991942964152763,
+   "z": 173.51963023645487,
+   "yaw": -6.838089799533338,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Signpost_01A",
+   "x": 372.7861125899484,
+   "y": 23.600006391723948,
+   "z": 257.78445651576544,
+   "yaw": -47.64748999040902,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Simpang kebun ke arena",
+   "key": "TFP_Signpost_01A",
+   "x": 354.03435605677925,
+   "y": 23.322793757910084,
+   "z": 215.9995644685225,
+   "yaw": -20.439565740962685,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Akses hunian sebelah lapangan tanah",
+   "key": "TFP_Signpost_01A",
+   "x": 455.35193585460104,
+   "y": 21.663038893094548,
+   "z": 230.25754270890397,
+   "yaw": -21.50679752174208,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalur pulau kecil barat laut",
+   "key": "TFP_Signpost_01A",
+   "x": 345.7099858112856,
+   "y": 17.137944074950397,
+   "z": 177.35199455913917,
+   "yaw": -126.85243258931978,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Turunan bukit utara ke simpang timur",
+   "key": "TFP_Signpost_01A",
+   "x": 267.8091504732263,
+   "y": 34.699475561369916,
+   "z": 290.06653337882994,
+   "yaw": 95.99720450503376,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "TFP_Signpost_01A",
+   "x": 254.0299249368082,
+   "y": 33.71015285672001,
+   "z": 344.9150177021343,
+   "yaw": 129.61114004424567,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "TFP_Signpost_01A",
+   "x": 332.83962362383824,
+   "y": 24.477479258342306,
+   "z": 366.88939360445454,
+   "yaw": -61.496572762648576,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Signpost_01A",
+   "x": 299.81296197699874,
+   "y": 19.873274137434855,
+   "z": 402.3584726759919,
+   "yaw": -100.09128060944202,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Signpost_01A",
+   "x": 260.2762526137715,
+   "y": 22.61259934640831,
+   "z": 417.09699265194354,
+   "yaw": 143.29330019851636,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Akses pesisir sebelah tenggara",
+   "key": "TFP_Signpost_01A",
+   "x": 373.8828351507186,
+   "y": 21.24426664456506,
+   "z": 399.73552830399274,
+   "yaw": 163.07692825789073,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "TFP_Signpost_01A",
+   "x": 406.8429698569903,
+   "y": 18.151081973338968,
+   "z": 424.1067755405566,
+   "yaw": -26.527418109411347,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "274ee913f1534d444b168d0387ca7186"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_MailBox_01A",
+   "x": 343.1920461063348,
+   "y": 24.008745226225876,
+   "z": 355.2951999440747,
+   "yaw": 150.71637950074359,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_MailBox_01A",
+   "x": 329.0833767383844,
+   "y": 23.767065389372792,
+   "z": 348.5380738650132,
+   "yaw": 156.52851329194186,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Simpang utara alun-alun ke rumah",
+   "key": "TFP_MailBox_01A",
+   "x": 322.13872005030964,
+   "y": 28.467292262676686,
+   "z": 280.6638232123566,
+   "yaw": -35.26166957217293,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_MailBox_01A",
+   "x": 375.97107526077605,
+   "y": 22.604232190555713,
+   "z": 283.0237436848422,
+   "yaw": 99.49738448198158,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_MailBox_01A",
+   "x": 393.025080408077,
+   "y": 22.93414048197519,
+   "z": 312.86437690071466,
+   "yaw": -115.17719269546544,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_MailBox_01A",
+   "x": 380.8702416789354,
+   "y": 24.31806766137699,
+   "z": 338.22229054104486,
+   "yaw": -118.06624154683779,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_MailBox_01A",
+   "x": 423.80472999815925,
+   "y": 22.22093848701282,
+   "z": 264.72501079257415,
+   "yaw": 72.54989424675902,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_MailBox_01A",
+   "x": 437.2488933723255,
+   "y": 22.57087157440336,
+   "z": 216.84089206646033,
+   "yaw": 65.0681599841022,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Putaran bawah kebun",
+   "key": "TFP_MailBox_01A",
+   "x": 414.6352016587855,
+   "y": 24.84735615620519,
+   "z": 169.21699869599374,
+   "yaw": 97.57792966739223,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jalur rumah utara ke bukit bunga",
+   "key": "TFP_MailBox_01A",
+   "x": 258.2358644383841,
+   "y": 32.65848024992651,
+   "z": 313.29967050216374,
+   "yaw": 64.04069832492047,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "TFP_MailBox_01A",
+   "x": 335.51053115285805,
+   "y": 24.391581873163037,
+   "z": 371.446624506618,
+   "yaw": -149.98411177407527,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_MailBox_01A",
+   "x": 358.6810194589701,
+   "y": 21.943080345630953,
+   "z": 390.1962489064139,
+   "yaw": 129.92315324869034,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "TFP_MailBox_01A",
+   "x": 390.85624522066246,
+   "y": 19.989681065204334,
+   "z": 411.6706868273068,
+   "yaw": -96.08227856889498,
+   "size": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "tag": "",
+   "guid": "a0d94c473ac33df498617c1e28a6c238"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 327.5405682385796,
+   "y": 22.98507182123711,
+   "z": 339.2829320908211,
+   "yaw": -131.82970068098697,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 365.90963665590704,
+   "y": 22.826708885902423,
+   "z": 351.14107765102045,
+   "yaw": -37.01459491700095,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 364.68696357882067,
+   "y": 22.78865702471567,
+   "z": 352.1979932325917,
+   "yaw": -68.24872962519927,
+   "size": [
+    1.0589515671509941,
+    1.0589515671509941,
+    1.0589515671509941
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 363.7694109838962,
+   "y": 22.809786745446043,
+   "z": 352.0196754388993,
+   "yaw": -71.00463123349682,
+   "size": [
+    1.1658806530535204,
+    1.1658806530535204,
+    1.1658806530535204
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 422.37763644423325,
+   "y": 21.425381355533222,
+   "z": 280.9930277730981,
+   "yaw": -43.52045176095685,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 421.53617091544606,
+   "y": 21.265162171372047,
+   "z": 282.3728595613473,
+   "yaw": 35.536783414096824,
+   "size": [
+    1.201164649697827,
+    1.201164649697827,
+    1.201164649697827
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 399.50994354669587,
+   "y": 21.952757885886143,
+   "z": 346.55146259690895,
+   "yaw": -24.25875456189815,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 399.1707654058668,
+   "y": 21.79668158850447,
+   "z": 348.1316392290561,
+   "yaw": 61.6907382085179,
+   "size": [
+    1.0096521802135308,
+    1.0096521802135308,
+    1.0096521802135308
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 463.46507930481357,
+   "y": 20.03946253590639,
+   "z": 276.44025470107323,
+   "yaw": 134.18337944541676,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 464.36115213287314,
+   "y": 19.898605243762102,
+   "z": 275.09524411122146,
+   "yaw": 6.410351415037776,
+   "size": [
+    1.2185216664885723,
+    1.2185216664885723,
+    1.2185216664885723
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 441.5658797916488,
+   "y": 22.38248611295784,
+   "z": 202.94318911656424,
+   "yaw": 11.912917720644593,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 441.5593537225669,
+   "y": 22.332077642145034,
+   "z": 204.55934424848144,
+   "yaw": -118.22798326740902,
+   "size": [
+    0.9738693955926248,
+    0.9738693955926248,
+    0.9738693955926248
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 435.47533463441954,
+   "y": 22.794381019864602,
+   "z": 233.16477330941305,
+   "yaw": -28.06356044758648,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 435.032047354299,
+   "y": 22.69428675464342,
+   "z": 234.71896003798955,
+   "yaw": 137.89958369097465,
+   "size": [
+    1.1575507437090171,
+    1.1575507437090171,
+    1.1575507437090171
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 408.79127030994425,
+   "y": 25.185478614350643,
+   "z": 183.16153713251288,
+   "yaw": -44.04247660687225,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 387.41304033367925,
+   "y": 26.331823153231145,
+   "z": 230.10827421085628,
+   "yaw": -27.60460370075926,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 386.37962353549636,
+   "y": 26.298536448177384,
+   "z": 231.35087218334516,
+   "yaw": 83.21698949578511,
+   "size": [
+    0.920311159547792,
+    0.920311159547792,
+    0.920311159547792
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 403.5505764472795,
+   "y": 24.21009936998748,
+   "z": 258.5139270333429,
+   "yaw": -15.036524814669027,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 327.499622360493,
+   "y": 31.238880136626857,
+   "z": 258.5895384782049,
+   "yaw": -66.73037536903279,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 326.13766608672677,
+   "y": 31.288074369577064,
+   "z": 260.4597189797471,
+   "yaw": -151.52957166050066,
+   "size": [
+    1.0199839921198914,
+    1.0199839921198914,
+    1.0199839921198914
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 309.7898111206503,
+   "y": 18.82410634311013,
+   "z": 400.38486390823164,
+   "yaw": -53.73749944239502,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 307.48729013962503,
+   "y": 18.765318745823627,
+   "z": 400.6104678353659,
+   "yaw": -138.82098184709807,
+   "size": [
+    0.9721467241152406,
+    0.9721467241152406,
+    0.9721467241152406
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 275.10380365008024,
+   "y": 22.07912255187618,
+   "z": 419.3626129715856,
+   "yaw": -93.03547038435494,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 273.054109808652,
+   "y": 22.067200113292895,
+   "z": 420.4355785611602,
+   "yaw": -173.3442088102228,
+   "size": [
+    1.2236078915398467,
+    1.2236078915398467,
+    1.2236078915398467
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Gang hunian sebelah timur pasar",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 340.9946995770956,
+   "y": 24.24702777247887,
+   "z": 368.05174391120454,
+   "yaw": 63.50984430387232,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Gang hunian sebelah timur pasar",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 342.25716200162094,
+   "y": 24.089700761124323,
+   "z": 369.06079724312593,
+   "yaw": 117.12010430754592,
+   "size": [
+    0.8725594936618498,
+    0.8725594936618498,
+    0.8725594936618498
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 392.8331058221507,
+   "y": 21.337567706595596,
+   "z": 385.90547449438753,
+   "yaw": -177.059203290931,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Akses pesisir sebelah tenggara",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 369.85334167326,
+   "y": 20.478393868081895,
+   "z": 408.1004895738969,
+   "yaw": -44.0208616181297,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "TFP_Wooden_Bench_01A",
+   "x": 391.59217476885857,
+   "y": 19.14850149138173,
+   "z": 424.8190787354483,
+   "yaw": 46.89397806351116,
+   "size": [
+    1.19,
+    1.19,
+    1.19
+   ],
+   "tag": "",
+   "guid": "e54cbacab834b7542a91a4f429b7aebb"
+  },
+  {
+   "group": "Jalan utama dermaga selatan",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 410.4224182411225,
+   "y": 18.53653215807865,
+   "z": 383.008941599156,
+   "yaw": -123.63160327655152,
+   "size": [
+    1.0,
+    1.0,
+    0.9739643330137595
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Sisi utara alun-alun",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 336.88359879053905,
+   "y": 25.842662642700773,
+   "z": 284.70264178885,
+   "yaw": 121.8959777283214,
+   "size": [
+    1.0,
+    1.0,
+    1.135920330276583
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jembatan tengah arah alun-alun",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 384.203333677593,
+   "y": 24.440921706488393,
+   "z": 331.6115476819602,
+   "yaw": -26.663751410647215,
+   "size": [
+    1.0,
+    1.0,
+    1.0044009631140125
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 396.9516115559134,
+   "y": 21.865174738159457,
+   "z": 352.46617298990725,
+   "yaw": -24.171322615274182,
+   "size": [
+    1.0,
+    1.0,
+    0.9855892044064488
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 397.06727364752084,
+   "y": 21.679143564145377,
+   "z": 354.54911302458765,
+   "yaw": 171.98622497103227,
+   "size": [
+    1.1107004019955848,
+    1.1107004019955848,
+    1.1107004019955848
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jembatan bawah menuju permukiman",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 392.1106572844411,
+   "y": 21.80383951684933,
+   "z": 361.5362763915333,
+   "yaw": -31.137991034891918,
+   "size": [
+    1.0,
+    1.0,
+    1.0365417371410721
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Akses pantai dari permukiman tengah",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 412.0481533348221,
+   "y": 21.123658132420463,
+   "z": 333.9180252279958,
+   "yaw": 61.19532219106204,
+   "size": [
+    1.0,
+    1.0,
+    0.9500876158962349
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses pantai dari permukiman tengah",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 413.16187418206084,
+   "y": 20.899039980138394,
+   "z": 335.617107429542,
+   "yaw": -17.95691865857623,
+   "size": [
+    1.0001669613774853,
+    1.0001669613774853,
+    1.0001669613774853
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 438.84032637758423,
+   "y": 19.609391882045546,
+   "z": 292.28358364394586,
+   "yaw": 139.4430032077252,
+   "size": [
+    1.0,
+    1.0,
+    0.9725453323256689
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 439.2854314720534,
+   "y": 19.65511649707589,
+   "z": 290.2976912503301,
+   "yaw": 85.78364822157538,
+   "size": [
+    1.1557086476558518,
+    1.1557086476558518,
+    1.1557086476558518
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 450.3134405406459,
+   "y": 20.014036823371644,
+   "z": 284.2507120051072,
+   "yaw": 99.09099226685849,
+   "size": [
+    1.0,
+    1.0,
+    0.8969173549192282
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 452.0847422815447,
+   "y": 19.921987077580418,
+   "z": 283.96728104541853,
+   "yaw": 107.98339171112153,
+   "size": [
+    1.0,
+    1.0,
+    0.8777842475503042
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 466.402140637554,
+   "y": 19.9283384282348,
+   "z": 274.0077927330337,
+   "yaw": 141.13254118253352,
+   "size": [
+    1.0,
+    1.0,
+    0.9209805479303671
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 467.5580098190645,
+   "y": 19.90741697727512,
+   "z": 272.57364242225776,
+   "yaw": 145.65446666096815,
+   "size": [
+    1.0,
+    1.0,
+    0.930073097898185
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 467.29896234625437,
+   "y": 19.783903421720158,
+   "z": 271.31106790690006,
+   "yaw": 173.05382794192064,
+   "size": [
+    1.0017501227495063,
+    1.0017501227495063,
+    1.0017501227495063
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 475.180861529441,
+   "y": 19.837824014053353,
+   "z": 268.1390965374003,
+   "yaw": 144.29526304072357,
+   "size": [
+    1.0,
+    1.0,
+    0.8742213220005688
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 476.9608527957581,
+   "y": 19.696119048937334,
+   "z": 267.26098626058723,
+   "yaw": 88.46849271235165,
+   "size": [
+    0.8958206115008875,
+    0.8958206115008875,
+    0.8958206115008875
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Jalur kaki menuju muara dari barat",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 477.8819363436826,
+   "y": 19.67326250395234,
+   "z": 267.42006202160326,
+   "yaw": -152.58873632558235,
+   "size": [
+    1.2219363737219662,
+    1.2219363737219662,
+    1.2219363737219662
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 444.82141694211094,
+   "y": 22.366140560355326,
+   "z": 212.30531292636132,
+   "yaw": -26.602177483020593,
+   "size": [
+    1.0,
+    1.0,
+    1.031657120793635
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 436.19387003012406,
+   "y": 22.63134186891202,
+   "z": 219.40514332450977,
+   "yaw": -21.73160645510985,
+   "size": [
+    1.0,
+    1.0,
+    1.014243211496293
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 435.4428041794208,
+   "y": 22.642220682423343,
+   "z": 221.2894621022575,
+   "yaw": -21.723933756599862,
+   "size": [
+    1.0,
+    1.0,
+    0.9844201418183232
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 431.31855678298587,
+   "y": 22.78359204527375,
+   "z": 230.10043935760876,
+   "yaw": -28.054459856205764,
+   "size": [
+    1.0,
+    1.0,
+    1.0027622200913004
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 430.3753373889755,
+   "y": 22.801569048996036,
+   "z": 231.87031660050795,
+   "yaw": -27.557461900489404,
+   "size": [
+    1.0,
+    1.0,
+    1.0189069597472993
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 427.2425692852201,
+   "y": 22.88782938641271,
+   "z": 238.2251209889008,
+   "yaw": -26.74600289138233,
+   "size": [
+    1.0,
+    1.0,
+    0.9471385369273215
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 426.39007613653297,
+   "y": 22.948670807853567,
+   "z": 239.91673000518466,
+   "yaw": -30.125057777464004,
+   "size": [
+    1.0,
+    1.0,
+    0.9318772828938067
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur barat sepanjang tepi kebun",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 425.1367046615932,
+   "y": 22.991455300546296,
+   "z": 240.21716293581537,
+   "yaw": -69.6995180913105,
+   "size": [
+    1.119938534219702,
+    1.119938534219702,
+    1.119938534219702
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Putaran bawah kebun",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 419.0889954589299,
+   "y": 24.653047371591647,
+   "z": 173.6380006730535,
+   "yaw": 172.33581501519163,
+   "size": [
+    1.0,
+    1.0,
+    1.0730819553926552
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Putaran bawah kebun",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 420.30667838522453,
+   "y": 24.824877075851536,
+   "z": 171.90907620265304,
+   "yaw": 72.0471002435633,
+   "size": [
+    0.9893857528154767,
+    0.9893857528154767,
+    0.9893857528154767
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 413.9202880861274,
+   "y": 25.036090896732283,
+   "z": 185.53277351212154,
+   "yaw": -42.353127667531204,
+   "size": [
+    1.0,
+    1.0,
+    1.066334264631544
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 413.36133012941457,
+   "y": 25.142632216451528,
+   "z": 187.59461052073374,
+   "yaw": 36.776184976034685,
+   "size": [
+    0.9455836844443665,
+    0.9455836844443665,
+    0.9455836844443665
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 403.82347635611285,
+   "y": 25.44805395599258,
+   "z": 191.2962682058959,
+   "yaw": -61.8519742804827,
+   "size": [
+    1.0,
+    1.0,
+    0.9017217402888679
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 402.2333229785985,
+   "y": 25.532754206884093,
+   "z": 192.14704468865622,
+   "yaw": -58.22423484845612,
+   "size": [
+    1.0,
+    1.0,
+    0.9334159108615159
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 395.3018437839483,
+   "y": 25.93578483621251,
+   "z": 198.37209386822823,
+   "yaw": -43.578885912126644,
+   "size": [
+    1.0,
+    1.0,
+    0.9651201064691372
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 386.02516984423386,
+   "y": 26.365077065261854,
+   "z": 212.83327246000445,
+   "yaw": -6.0532253360998185,
+   "size": [
+    1.0,
+    1.0,
+    0.9001990247670316
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 392.0596802692415,
+   "y": 26.028458711540033,
+   "z": 231.70048240766852,
+   "yaw": -27.44208118504544,
+   "size": [
+    1.0,
+    1.0,
+    0.9640619352066947
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 391.1711010647618,
+   "y": 26.141279848908844,
+   "z": 233.41164828420537,
+   "yaw": -24.866741056430968,
+   "size": [
+    1.0,
+    1.0,
+    0.9686867103101664
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Akses kandang di atas petak sawah",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 381.81731678511875,
+   "y": 25.37840032469618,
+   "z": 242.45263095218115,
+   "yaw": -21.364869974795294,
+   "size": [
+    1.0,
+    1.0,
+    0.960349447407878
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 404.6863976947912,
+   "y": 24.208635974331784,
+   "z": 242.19679929805838,
+   "yaw": -35.88047486719618,
+   "size": [
+    1.0,
+    1.0,
+    0.9030479624605616
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 403.6278515946867,
+   "y": 24.24266111604336,
+   "z": 243.66017301791612,
+   "yaw": -34.33815098706142,
+   "size": [
+    1.0,
+    1.0,
+    1.0060834005384511
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 402.34686106046064,
+   "y": 24.207972442129098,
+   "z": 243.8025220650614,
+   "yaw": 96.94254383895907,
+   "size": [
+    1.1755559682949381,
+    1.1755559682949381,
+    1.1755559682949381
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 401.42495376701646,
+   "y": 24.269019042738822,
+   "z": 243.64829190492887,
+   "yaw": 144.4244961199444,
+   "size": [
+    1.0951189101536811,
+    1.0951189101536811,
+    1.0951189101536811
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 404.1391345706475,
+   "y": 24.23465063712794,
+   "z": 252.56766691939674,
+   "yaw": -8.033935348825699,
+   "size": [
+    1.0,
+    1.0,
+    0.9321894047675329
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 403.87856974139555,
+   "y": 24.23074493693166,
+   "z": 254.41374771806193,
+   "yaw": -8.431094446933574,
+   "size": [
+    1.0,
+    1.0,
+    1.0699294186478365
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Putaran kandang ayam",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 404.72030417048927,
+   "y": 24.0318574387291,
+   "z": 255.38980260938632,
+   "yaw": -47.4052413807184,
+   "size": [
+    1.0566115808827847,
+    1.0566115808827847,
+    1.0566115808827847
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Penghubung rumah di kelokan sungai",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 413.40921402953995,
+   "y": 23.029166808726995,
+   "z": 252.77811823520713,
+   "yaw": 17.224468183046564,
+   "size": [
+    1.0,
+    1.0,
+    1.046941602798489
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Penghubung rumah di kelokan sungai",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 413.06612924917255,
+   "y": 22.850792786221632,
+   "z": 254.95870282560108,
+   "yaw": 11.895296412768241,
+   "size": [
+    0.9437010718873097,
+    0.9437010718873097,
+    0.9437010718873097
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Akses lapangan bawah dari barat",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 443.33551468204337,
+   "y": 22.627923753686336,
+   "z": 220.04673361160522,
+   "yaw": 20.87355637947952,
+   "size": [
+    1.0,
+    1.0,
+    1.0520062855899832
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Akses lapangan bawah dari barat",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 444.08518866757777,
+   "y": 22.61521973597502,
+   "z": 222.01265777471434,
+   "yaw": 18.10691779330012,
+   "size": [
+    1.0,
+    1.0,
+    1.0080160335760773
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Akses lapangan bawah dari barat",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 444.7117536748042,
+   "y": 22.59741272144958,
+   "z": 223.92885233360056,
+   "yaw": 19.16793473056313,
+   "size": [
+    1.0,
+    1.0,
+    1.0391920628038886
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses lapangan bawah dari barat",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 445.5901356910865,
+   "y": 22.44912406572025,
+   "z": 223.51648302072252,
+   "yaw": 7.3698608639587535,
+   "size": [
+    1.0190331525434615,
+    1.0190331525434615,
+    1.0190331525434615
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Akses lapangan bawah dari barat",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 437.0790535504339,
+   "y": 21.681059849740485,
+   "z": 238.63846642506783,
+   "yaw": -21.61632333188506,
+   "size": [
+    1.0,
+    1.0,
+    0.9968074192522436
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 328.2574006384014,
+   "y": 31.032359553127854,
+   "z": 252.04294720191368,
+   "yaw": -58.54261888507427,
+   "size": [
+    1.0,
+    1.0,
+    0.8773082859045198
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Keliling arena berkuda",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 318.51226798509356,
+   "y": 31.074580259548064,
+   "z": 254.67696988357153,
+   "yaw": -101.88334198622928,
+   "size": [
+    1.0,
+    1.0,
+    0.8764252015764895
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalur punggung utara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 276.67600995430786,
+   "y": 34.80515291906883,
+   "z": 257.34698706157775,
+   "yaw": -25.12207294970147,
+   "size": [
+    1.0,
+    1.0,
+    0.8647499536871285
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur punggung utara",
+   "key": "TFP_Flowers_Patch_01C",
+   "x": 276.7886673111049,
+   "y": 34.6870955292338,
+   "z": 259.317633281223,
+   "yaw": 6.461701797519379,
+   "size": [
+    1.1024249382705975,
+    1.1024249382705975,
+    1.1024249382705975
+   ],
+   "tag": "",
+   "guid": "779102cfc8ddf9148ab7867e2bc55f47"
+  },
+  {
+   "group": "Jalur punggung utara",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 275.4846506444335,
+   "y": 35.67115743306509,
+   "z": 272.5382527782663,
+   "yaw": -20.52789452974561,
+   "size": [
+    1.0,
+    1.0,
+    1.1452614172879447
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Kaki bukit bunga menuju jalur utara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 274.24668320353953,
+   "y": 31.52370861950925,
+   "z": 348.5375659422542,
+   "yaw": 65.25899653614809,
+   "size": [
+    1.0,
+    1.0,
+    0.904425789736146
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Kaki bukit bunga menuju jalur utara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 275.88949830722424,
+   "y": 31.415799544289158,
+   "z": 349.29460132561803,
+   "yaw": 60.451957020367495,
+   "size": [
+    1.0,
+    1.0,
+    0.8440095302798262
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Kaki bukit bunga menuju jalur utara",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 276.22168740013046,
+   "y": 31.384061990588602,
+   "z": 350.5399327700754,
+   "yaw": -0.05200459989795099,
+   "size": [
+    1.0853131848750721,
+    1.0853131848750721,
+    1.0853131848750721
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 319.56493383352336,
+   "y": 24.465662171090898,
+   "z": 367.2173492740328,
+   "yaw": 59.39109231292895,
+   "size": [
+    1.0,
+    1.0,
+    0.9983355925573201
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 336.25981679326924,
+   "y": 24.158196616642176,
+   "z": 357.86211961573514,
+   "yaw": 172.50201177942893,
+   "size": [
+    1.0,
+    1.0,
+    0.8827168443652483
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 335.55277704233725,
+   "y": 24.200228736578467,
+   "z": 355.9999777577447,
+   "yaw": -122.40742435264048,
+   "size": [
+    1.033897943467988,
+    1.033897943467988,
+    1.033897943467988
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Teluk ke jalan lapangan",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 334.77288642875953,
+   "y": 24.300507414290404,
+   "z": 355.4847393363772,
+   "yaw": 115.00655193753256,
+   "size": [
+    1.0184929263004534,
+    1.0184929263004534,
+    1.0184929263004534
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Akses bangunan aula",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 318.5775426619136,
+   "y": 22.6681564502434,
+   "z": 343.4530516947488,
+   "yaw": -21.36533399028052,
+   "size": [
+    1.0,
+    1.0,
+    1.0535770105899551
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses bangunan aula",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 314.8801556561627,
+   "y": 22.606730409051814,
+   "z": 351.8867911601039,
+   "yaw": -24.965104580552705,
+   "size": [
+    1.0,
+    1.0,
+    0.9945321599741956
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 313.207357559855,
+   "y": 18.75563743239862,
+   "z": 404.20746550148124,
+   "yaw": -55.56223327403209,
+   "size": [
+    1.0,
+    1.0,
+    1.1303867413752524
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 300.25924171610586,
+   "y": 20.043871525108685,
+   "z": 408.56849910562363,
+   "yaw": -99.2184559790819,
+   "size": [
+    1.0,
+    1.0,
+    1.1267447848033842
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 298.150178933515,
+   "y": 19.910924526327474,
+   "z": 409.22168355433377,
+   "yaw": -104.54630905298927,
+   "size": [
+    0.9459828763589424,
+    0.9459828763589424,
+    0.9459828763589424
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalan keliling lapangan timur",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 297.6110797655833,
+   "y": 19.958507602433812,
+   "z": 409.98527512522446,
+   "yaw": -67.87121005936616,
+   "size": [
+    1.1166585330118333,
+    1.1166585330118333,
+    1.1166585330118333
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 284.8052758275286,
+   "y": 21.71235893590721,
+   "z": 418.61767985657946,
+   "yaw": -86.17463499648599,
+   "size": [
+    1.0,
+    1.0,
+    1.0686892618539954
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 282.9229243283133,
+   "y": 21.667508755701302,
+   "z": 419.72055750216714,
+   "yaw": 136.0806344680392,
+   "size": [
+    1.0596306800448143,
+    1.0596306800448143,
+    1.0596306800448143
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 282.5700854847493,
+   "y": 21.596729802484738,
+   "z": 420.5861236466486,
+   "yaw": -66.53686697374098,
+   "size": [
+    1.1160041137990082,
+    1.1160041137990082,
+    1.1160041137990082
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 271.235876690774,
+   "y": 22.095643235032046,
+   "z": 418.5274526073766,
+   "yaw": -102.86134084280083,
+   "size": [
+    1.0,
+    1.0,
+    1.1461304125584615
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Fence_01A_Module_3",
+   "x": 269.00112500895744,
+   "y": 22.111331177906017,
+   "z": 418.0172128490434,
+   "yaw": -110.34426030622275,
+   "size": [
+    1.0,
+    1.0,
+    1.0797502522908196
+   ],
+   "tag": "",
+   "guid": "e5c813eb00436a048b146184e85d0edc"
+  },
+  {
+   "group": "Jalur pendek tanjung timur",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 267.8969684797804,
+   "y": 22.147572404269884,
+   "z": 418.68207250271166,
+   "yaw": 157.53088482521034,
+   "size": [
+    0.9757433706826315,
+    0.9757433706826315,
+    0.9757433706826315
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 359.7132638625018,
+   "y": 22.14640402933695,
+   "z": 383.3610684642463,
+   "yaw": 30.411546761767678,
+   "size": [
+    1.0,
+    1.0,
+    0.8753745750888088
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 361.39112980468803,
+   "y": 22.110519391415377,
+   "z": 384.38186224075616,
+   "yaw": 59.20209304087532,
+   "size": [
+    0.9722684062056932,
+    0.9722684062056932,
+    0.9722684062056932
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 388.851652344138,
+   "y": 21.418837341142584,
+   "z": 396.13473667532725,
+   "yaw": 131.40055199856934,
+   "size": [
+    1.0,
+    1.0,
+    0.9085448552544783
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 390.2146598733866,
+   "y": 21.395544392962176,
+   "z": 394.93306055787747,
+   "yaw": 136.41089879040092,
+   "size": [
+    1.0,
+    1.0,
+    0.864138806233576
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Flowers_Patch_01A",
+   "x": 390.17425889649616,
+   "y": 21.283800987263266,
+   "z": 393.64481843736354,
+   "yaw": -46.01472284873956,
+   "size": [
+    0.8919072993610982,
+    0.8919072993610982,
+    0.8919072993610982
+   ],
+   "tag": "",
+   "guid": "a7a4ac787d13f2a43bd45ee56313f967"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 390.1470467471962,
+   "y": 21.241485505329116,
+   "z": 381.7489897733784,
+   "yaw": -115.96635294766493,
+   "size": [
+    1.0,
+    1.0,
+    0.9145730742627992
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Fence_01A_Module_2",
+   "x": 384.7677999189108,
+   "y": 21.252016054352616,
+   "z": 374.48834924949136,
+   "yaw": -113.94479647347826,
+   "size": [
+    1.0,
+    1.0,
+    1.003066839658509
+   ],
+   "tag": "",
+   "guid": "c592496b0352bc5488b04101b795923e"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 382.93432028789965,
+   "y": 21.259847167414065,
+   "z": 373.6741473200185,
+   "yaw": -110.89572092555235,
+   "size": [
+    1.0,
+    1.0,
+    1.1174932383326304
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Loop taman tenggara",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 382.5213505316946,
+   "y": 21.184922130223377,
+   "z": 372.45322308794675,
+   "yaw": -75.36964371922824,
+   "size": [
+    0.9232510599987352,
+    0.9232510599987352,
+    0.9232510599987352
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Gang pesisir tenggara",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 387.6622285632983,
+   "y": 19.01714836959064,
+   "z": 428.5311845210164,
+   "yaw": 49.83813113706615,
+   "size": [
+    1.0,
+    1.0,
+    1.1596980548727562
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses rumah tepi lapangan",
+   "key": "TFP_Fence_01A_Module_1",
+   "x": 375.67100864770396,
+   "y": 21.08231387266285,
+   "z": 402.47428934549157,
+   "yaw": -4.339108985843277,
+   "size": [
+    1.0,
+    1.0,
+    0.8724577278358485
+   ],
+   "tag": "",
+   "guid": "8f419151dedb10446a80a4b4b0d0238e"
+  },
+  {
+   "group": "Akses rumah tepi lapangan",
+   "key": "TFP_Flowers_Patch_02D",
+   "x": 374.6131024441069,
+   "y": 20.864318238921598,
+   "z": 404.13359922001706,
+   "yaw": 88.32503681662469,
+   "size": [
+    1.0740924572352042,
+    1.0740924572352042,
+    1.0740924572352042
+   ],
+   "tag": "",
+   "guid": "c8dfc50fa34855b4cb99f6f173086513"
+  },
+  {
+   "group": "Jalan utama ke dermaga timur",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 361.04051433596686,
+   "y": 23.651983773442748,
+   "z": 364.7491976432043,
+   "yaw": 65.5142321232524,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Simpang kedua jembatan",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 407.2711774570481,
+   "y": 19.158961836490178,
+   "z": 303.9246946517249,
+   "yaw": 33.31669327426215,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Simpang kedua jembatan",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 400.96163988509596,
+   "y": 20.297964200471917,
+   "z": 306.60880645639253,
+   "yaw": 8.944122402741828,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Sisi barat alun-alun ke permukiman",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 387.6467541531827,
+   "y": 24.328901986500433,
+   "z": 327.1410876117672,
+   "yaw": 148.943166636954,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Sisi barat alun-alun ke permukiman",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 387.1465995506515,
+   "y": 23.97991288157436,
+   "z": 332.1600778882746,
+   "yaw": -52.73733016038297,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Sisi barat alun-alun ke permukiman",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 389.6216301258493,
+   "y": 23.180314009351953,
+   "z": 337.2895838228969,
+   "yaw": -60.78045823002437,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur permukiman barat bawah",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 430.1459396677455,
+   "y": 21.980047032134387,
+   "z": 250.35186177148182,
+   "yaw": -23.805882984802825,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur permukiman barat bawah",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 430.9305274537396,
+   "y": 21.73102794736732,
+   "z": 252.92210982234252,
+   "yaw": -120.1887017630078,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Jalur permukiman barat bawah",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 428.6690278847663,
+   "y": 22.09695835528253,
+   "z": 256.7064187726322,
+   "yaw": -122.64560051879863,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Akses kandang arena dari utara",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 306.4858162266937,
+   "y": 29.85712081691824,
+   "z": 243.39304024669715,
+   "yaw": 62.92759157949417,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Arena ke jalan ternak",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 343.35197332787885,
+   "y": 29.169253999131932,
+   "z": 245.6254731237999,
+   "yaw": -20.819431209163188,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  },
+  {
+   "group": "Kaki lapangan ke dermaga",
+   "key": "TFP_Flowers_Patch_02B",
+   "x": 325.12164101205497,
+   "y": 20.45525257625259,
+   "z": 398.35859204438015,
+   "yaw": -12.09141514744983,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "tag": "",
+   "guid": "0fa32564ed9ee574e9b478fca601ed57"
+  }
+ ]
+}

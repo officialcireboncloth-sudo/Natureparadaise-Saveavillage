@@ -10,7 +10,7 @@ public sealed partial class TerrainLayerVegetation
 {
     void UpdatePaintInEditor()
     {
-        if (!Application.IsPlaying(gameObject) && HasTreePaintRules())
+        if (this != null && !Application.IsPlaying(gameObject) && HasTreePaintRules())
             ProcessPendingPaint();
     }
 
