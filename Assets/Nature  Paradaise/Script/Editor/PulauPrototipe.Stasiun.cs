@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The soil station beside the yard: a cabinet with a dial, gears, a jar and a funnel that takes the fertilizer for one batch of the fields.
+// The soil station beside the yard: a blue machine with a slanting screen, two jars behind a window, and an arm with a drill over a tray of soil that takes the fertilizer for one batch of the fields.
 // "request-stasiun" in Temp/WaterPreview makes it and puts it in the scene of the island (stasiun.txt); "hanya-menu" with "stasiun" tries it out.
 internal static partial class PulauPrototipe
 {
@@ -20,53 +20,6 @@ internal static partial class PulauPrototipe
 
     sealed partial class Craft
     {
-        static Vector3 OnDial(float part, float r, float z) { float a = Mathf.Lerp(SoilStationShow.Low, SoilStationShow.High, part) * Mathf.Deg2Rad; return V(-Mathf.Sin(a) * r, .78f + Mathf.Cos(a) * r, z); }
-        void Coin(Vector3 c, float r, float z, int tone, float shade = .3f, int n = 28) => Face(Vector3.forward, tone, Enumerable.Range(0, n).Select(i => { float a = i * Mathf.PI * 2f / n; return (c + V(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z), shade); }).ToArray());
-        void Rim(Vector3 c, float r, float wide, float deep, int tone, int n = 28) { for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2f / n, b = (i + 1.06f) * Mathf.PI * 2f / n; Vector3 p = c + V(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f), q = c + V(Mathf.Cos(b) * r, Mathf.Sin(b) * r, 0f); Beam(p, q, wide, deep, Vector3.forward, tone, .28f); } }
-
-        public void StationBody()
-        {
-            // A foot of stones, four posts and painted boards between them.
-            Box(V(0f, .07f, 0f), V(.68f, 0f, 0f), V(0f, .09f, 0f), V(0f, 0f, .46f), Tone.Stone, .4f); Box(V(0f, .18f, 0f), V(.6f, 0f, 0f), V(0f, .04f, 0f), V(0f, 0f, .4f), Tone.Stone2, .3f);
-            for (int i = 0; i < 9; i++) Ball(V(-.64f + i * .16f, .05f, .46f), .07f + .02f * R(), i % 2 == 0 ? Tone.Stone2 : Tone.Stone, 7);
-            foreach (int s in new[] { -1, 1 })
-            {
-                foreach (int f in new[] { -1, 1 }) Beam(V(s * .52f, .2f, f * .32f), V(s * .52f, 1.2f, f * .32f), .11f, .11f, Vector3.forward * f, Tone.Timber, .3f);
-                for (int k = 0; k < 6; k++) Box(V(s * .51f, .29f + k * .155f, 0f), V(.025f, 0f, 0f), V(0f, .072f, 0f), V(0f, 0f, .28f), Tone.Plank, .24f + .12f * R());
-            }
-            for (int k = 0; k < 6; k++) { Box(V(0f, .29f + k * .155f, .3f), V(.47f, 0f, 0f), V(0f, .074f, 0f), V(0f, 0f, .025f), Tone.RoofTeal, .22f + .1f * R()); Box(V(0f, .29f + k * .155f, -.3f), V(.47f, 0f, 0f), V(0f, .072f, 0f), V(0f, 0f, .025f), Tone.Plank, .3f); }
-            foreach (int f in new[] { -1, 1 }) { Beam(V(-.6f, 1.2f, f * .33f), V(.6f, 1.2f, f * .33f), .1f, .12f, Vector3.forward * f, Tone.Timber, .24f); Beam(V(-.56f, .24f, f * .33f), V(.56f, .24f, f * .33f), .08f, .1f, Vector3.forward * f, Tone.Timber, .34f); }
-            Box(V(0f, 1.26f, 0f), V(.62f, 0f, 0f), V(0f, .03f, 0f), V(0f, 0f, .42f), Tone.Plank, .22f);
-            // The dial.
-            Vector3 c = V(0f, .78f, 0f); Coin(c, .29f, .345f, Tone.Timber, .3f); Coin(c, .265f, .36f, Tone.Chalk, .2f); Rim(c + Vector3.forward * .36f, .275f, .05f, .05f, Tone.Brass);
-            foreach (var (a, b, tone) in new[] { (0f, .05f, Tone.RoofRed), (.06f, .36f, Tone.CoralOrange), (.37f, .61f, Tone.Yellow), (.62f, 1f, Tone.Leaf2) }) { int n = Mathf.Max(1, Mathf.RoundToInt((b - a) * 16f)); for (int i = 0; i < n; i++) { float u = Mathf.Lerp(a, b, i / (float)n), w = Mathf.Lerp(a, b, (i + 1f) / n); Face(Vector3.forward, tone, (OnDial(u, .165f, .366f), .3f), (OnDial(w, .165f, .366f), .3f), (OnDial(w, .235f, .366f), .22f), (OnDial(u, .235f, .366f), .22f)); } }
-            // A leaf under the middle of the dial.
-            Face(Vector3.forward, Tone.Leaf, (V(0f, .58f, .367f), .4f), (V(-.05f, .625f, .367f), .3f), (V(-.02f, .67f, .367f), .2f), (V(.035f, .655f, .367f), .2f), (V(.04f, .61f, .367f), .3f));
-            // Funnel of brass over the boards, with the dark inside.
-            Round(V(0f, 1.27f, 0f), Tone.Brass, 22, .2f, 0f, .2f, .07f, .24f, .09f, .41f, .3f, .44f, .3f, .44f, .35f, .4f, .35f, .36f, .28f); Disc(V(0f, 1.56f, 0f), .375f, .375f, 0f, Tone.Coffee, 22); Round(V(0f, 1.27f, 0f), Tone.Timber, 18, .27f, 0f, .27f, .05f, .2f, .06f);
-            // A pipe that goes down into the fields, and a small chimney.
-            Vector3[] pipe = { V(.3f, .34f, .3f), V(.3f, .34f, .5f), V(.3f, .31f, .58f), V(.3f, .22f, .62f), V(.3f, -.1f, .63f) }; Tube(pipe, new[] { .065f, .065f, .065f, .065f, .065f }, 12, Tone.Brass, .25f, .4f); Rim(V(.3f, .34f, .34f), .07f, .03f, .04f, Tone.Timber, 12);
-            for (int i = 0; i < 6; i++) { float a = i * 1.05f; Ball(V(.3f + Mathf.Cos(a) * .12f, .02f, .63f + Mathf.Sin(a) * .11f), .055f, Tone.Coffee, 6); }
-            Tube(new[] { V(-.4f, 1.27f, -.28f), V(-.4f, 1.62f, -.28f), V(-.4f, 1.72f, -.28f) }, new[] { .07f, .07f, .1f }, 12, Tone.Brass, .35f, .2f);
-            // Holder of the jar on the side.
-            foreach (float y in new[] { .3f, 1.06f }) { Box(V(-.63f, y, .08f), V(.1f, 0f, 0f), V(0f, .025f, 0f), V(0f, 0f, .1f), Tone.Timber, .3f); Round(V(-.7f, y - .02f, .08f), Tone.Brass, 16, .001f, 0f, .125f, 0f, .135f, .02f, .135f, .06f, .125f, .08f, .001f, .08f); }
-        }
-        public void StationJar() { Round(Vector3.zero, Tone.White, 16, .11f, 0f, .11f, .7f); }
-        public void StationJuice() { Round(Vector3.zero, Tone.Leaf2, 14, .09f, 0f, .09f, .98f, .07f, 1f, .001f, 1f); }
-        public void StationLid()
-        {
-            // The hinge is the origin; the lid lies towards the front.
-            Round(V(0f, .0f, .43f), Tone.RoofTeal, 22, .46f, 0f, .46f, .03f, .4f, .07f, .2f, .13f, .001f, .15f); Round(V(0f, 0f, .43f), Tone.Brass, 22, .47f, -.01f, .475f, .005f, .475f, .03f, .455f, .035f); Disc(V(0f, -.005f, .43f), .45f, .45f, 0f, Tone.Timber, 22);
-            Ball(V(0f, .17f, .43f), .05f, Tone.Brass, 10, 1f);
-            foreach (int s in new[] { -1, 1 }) { Vector3 root = V(0f, .2f, .43f), tip = root + V(s * .2f, .16f, .02f), low = root + V(s * .13f, .03f, .06f), top = root + V(s * .07f, .16f, -.03f); foreach (Vector3 n in new[] { V(0f, .5f, 1f), V(0f, -.5f, -1f) }) { Face(n, Tone.Leaf2, (root, .4f), (low, .2f), (tip, .15f), (top, .2f)); } }
-        }
-        public void StationNeedle() { Beam(V(0f, -.05f, 0f), V(0f, .17f, 0f), .028f, .012f, Vector3.forward, Tone.Dark, .2f); Coin(Vector3.zero, .038f, .012f, Tone.Brass, .2f, 14); }
-        public void StationGear(float r, int teeth, int tone)
-        {
-            Rim(Vector3.zero, r * .8f, r * .34f, .05f, tone, 18); for (int i = 0; i < teeth; i++) { Quaternion q = Quaternion.Euler(0f, 0f, i * 360f / teeth); Box(q * V(0f, r, 0f), q * V(r * .13f, 0f, 0f), q * V(0f, r * .16f, 0f), V(0f, 0f, .025f), tone, .25f); }
-            for (int i = 0; i < 3; i++) { Vector3 way = Quaternion.Euler(0f, 0f, i * 60f) * Vector3.up * r * .75f; Beam(-way, way, r * .17f, .035f, Vector3.forward, tone, .3f); } Coin(Vector3.zero, r * .25f, .035f, Tone.Brass, .2f, 12);
-        }
-        public void StationLamp() { Ball(Vector3.zero, .065f, Tone.White, 12, 1f); }
         /// <summary>A full little sack, tied at the top; its foot is the origin.</summary>
         public void Sack(int tone) { Round(Vector3.zero, tone, 16, .001f, 0f, .12f, 0f, .165f, .04f, .18f, .12f, .172f, .22f, .13f, .3f, .06f, .345f, .05f, .36f, .085f, .41f, .1f, .44f, .06f, .43f, .001f, .42f); Round(V(0f, .335f, 0f), Tone.Rope, 14, .055f, 0f, .075f, .01f, .075f, .03f, .055f, .04f); }
         /// <summary>A cream badge with a leaf on all four sides.</summary>
@@ -80,30 +33,73 @@ internal static partial class PulauPrototipe
         EditorUtility.SetDirty(m); AssetDatabase.SaveAssetIfDirty(m); return m;
     }
 
+    /// <summary>How big the station stands on the island, against the size it was modelled in.</summary>
+    const float StationSize = 1.13f, StationLow = .9f;
+    /// <summary>Turned a little, so that one sees its side as well.</summary>
+    static readonly Quaternion StationTurn = Quaternion.Euler(0f, 200f, 0f);
+    /// <summary>A place in the model (Blender: z up, the front at -y) as a place in the prefab.</summary>
+    static Vector3 Modelled(float x, float y, float z) => new(-x, z, -y);
+
+    static Material Painted(string name, Texture2D picture, bool sheer)
+    {
+        var m = Paint(name, picture, new Color(1.2f, 1.18f, 1.14f)); m.SetFloat("_Smoothness", sheer ? .15f : .34f); if (!sheer) { m.SetFloat("_SpecularHighlights", 1f); m.DisableKeyword("_SPECULARHIGHLIGHTS_OFF"); } else Sheer(m); EditorUtility.SetDirty(m); AssetDatabase.SaveAssetIfDirty(m); return m;
+    }
+    static void Sheer(Material m) { m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = 3000; }
+
+    static Mesh KeepMesh(string name, Vector3[] p, Vector3[] n, Vector2[] uv, int[] tri)
+    {
+        string path = $"{Home}/{name}.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(path); if (m == null) { m = new Mesh(); AssetDatabase.CreateAsset(m, path); } m.Clear(); m.name = name; m.vertices = p; m.normals = n; m.uv = uv; m.triangles = tri; m.RecalculateTangents(); m.RecalculateBounds(); EditorUtility.SetDirty(m); AssetDatabase.SaveAssetIfDirty(m); return m;
+    }
+    /// <summary>A flat piece of the sheet of stickers (in its pixels, 1024 wide), one wide and one high, seen from +z.</summary>
+    static Mesh Sticker(string name, float x, float y, float w, float h)
+    {
+        float a = x / 1024f, b = (x + w) / 1024f, c = 1f - (y + h) / 1024f, d = 1f - y / 1024f; return KeepMesh("Stasiun_Stiker_" + name, new[] { new Vector3(.5f, -.5f), new Vector3(.5f, .5f), new Vector3(-.5f, .5f), new Vector3(-.5f, -.5f) }, Enumerable.Repeat(Vector3.forward, 4).ToArray(), new[] { new Vector2(a, c), new Vector2(a, d), new Vector2(b, d), new Vector2(b, c) }, new[] { 0, 1, 2, 0, 2, 3 });
+    }
+    /// <summary>The same, bent around a jar of that radius.</summary>
+    static Mesh Label(string name, float x, float y, float w, float h, float radius, float high)
+    {
+        const int n = 12; var p = new List<Vector3>(); var q = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>(); for (int i = 0; i <= n; i++) { float u = i / (float)n, a = Mathf.Lerp(65f, -65f, u) * Mathf.Deg2Rad; Vector3 o = new(Mathf.Sin(a), 0f, Mathf.Cos(a)); for (int k = 0; k < 2; k++) { p.Add(o * radius + Vector3.up * (k - .5f) * high); q.Add(o); uv.Add(new Vector2((x + w * u) / 1024f, 1f - (y + h * (1 - k)) / 1024f)); } if (i < n) { int s = i * 2; tri.AddRange(new[] { s, s + 1, s + 3, s, s + 3, s + 2 }); } } return KeepMesh("Stasiun_Stiker_" + name, p.ToArray(), q.ToArray(), uv.ToArray(), tri.ToArray());
+    }
+    static Texture2D Skin(string file, int size) { string path = $"{Home}/{file}"; AssetDatabase.ImportAsset(path); var i = (TextureImporter)AssetImporter.GetAtPath(path); i.alphaIsTransparency = true; i.mipmapEnabled = true; i.anisoLevel = 4; i.maxTextureSize = size; i.textureCompression = TextureImporterCompression.CompressedHQ; i.SaveAndReimport(); return AssetDatabase.LoadAssetAtPath<Texture2D>(path); }
+
     static GameObject StationPrefab()
     {
-        HomePaint(); var root = new GameObject("StasiunTanah"); var box = root.AddComponent<BoxCollider>(); box.center = new Vector3(0f, .8f, 0f); box.size = new Vector3(1.3f, 1.6f, .9f); root.AddComponent<SoilScannerMachine>(); var show = root.AddComponent<SoilStationShow>();
-        var body = new GameObject("Rupa").transform; body.SetParent(root.transform, false); int seed = 300; GameObject Piece(string name, System.Action<Craft> make, Vector3 at, Transform under = null) { var c = new Craft(seed++); make(c); var go = Part(under != null ? under : body, name, c, "Stasiun_" + name.Replace(' ', '_')); go.transform.localPosition = at; return go; }
-        Piece("Badan", c => c.StationBody(), Vector3.zero); show.body = body; show.lid = Piece("Tutup", c => c.StationLid(), new Vector3(0f, 1.63f, -.43f)).transform; show.needle = Piece("Jarum", c => c.StationNeedle(), new Vector3(0f, .78f, .375f)).transform;
-        show.gear = Piece("Roda Besar", c => c.StationGear(.115f, 10, Tone.Brass), new Vector3(-.3f, .38f, .36f)).transform; show.pinion = Piece("Roda Kecil", c => c.StationGear(.075f, 7, Tone.Timber), new Vector3(-.12f, .345f, .36f)).transform;
-        show.juice = Piece("Sari", c => c.StationJuice(), new Vector3(-.7f, .34f, .08f)).transform; show.juice.GetComponent<Renderer>().sharedMaterial = Plain("M_Sari_Stasiun", new Color(.52f, .85f, .28f), false); var jar = Piece("Kaca", c => c.StationJar(), new Vector3(-.7f, .34f, .08f)); jar.GetComponent<Renderer>().sharedMaterial = Plain("M_Kaca_Stasiun", new Color(.85f, .96f, .97f, .26f), true); jar.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        var rod = new GameObject("Ruang Sari").transform; rod.SetParent(body, false); rod.localPosition = new Vector3(-.7f, .34f, .08f); rod.localScale = new Vector3(1f, .7f, 1f); show.juice.SetParent(rod, false); show.juice.localPosition = Vector3.zero; show.juice.gameObject.SetActive(false);
-        show.lamp = Piece("Lampu", c => c.StationLamp(), new Vector3(.4f, 1.36f, .26f)).GetComponent<Renderer>(); show.lamp.sharedMaterial = Plain("M_Lampu_Stasiun", Color.white, false);
-        Transform Spot(string name, Vector3 at) { var t = new GameObject(name).transform; t.SetParent(root.transform, false); t.localPosition = at; return t; }
-        show.funnel = Spot("Corong", new Vector3(0f, 1.6f, 0f)); show.chimney = Spot("Cerobong", new Vector3(-.4f, 2.0f, -.28f)); show.place = Spot("Tempat Berdiri", new Vector3(1.12f, 0f, .2f));
+        HomePaint(); const float K = StationSize; var root = new GameObject("StasiunTanah"); var box = root.AddComponent<BoxCollider>(); box.center = new Vector3(-.2f, .63f, 0f) * K; box.size = new Vector3(1f, 1.26f, .74f) * K; var low = root.AddComponent<BoxCollider>(); low.center = new Vector3(.42f, .12f, .05f) * K; low.size = new Vector3(.54f, .3f, .56f) * K; root.AddComponent<SoilScannerMachine>(); var show = root.AddComponent<SoilStationShow>();
+        string model = Home + "/Stasiun_Mesin.fbx"; AssetDatabase.ImportAsset(model); var import = (ModelImporter)AssetImporter.GetAtPath(model); import.materialImportMode = ModelImporterMaterialImportMode.None; import.importAnimation = false; import.importCameras = import.importLights = false; import.importNormals = ModelImporterNormals.Import; import.SaveAndReimport();
+        Texture2D skin = Skin("Stasiun_Mesin_Warna.png", 2048), stickers = Skin("Stasiun_Mesin_Stiker.png", 1024); Material paint = Painted("M_Stasiun_Mesin", skin, false), sheer = Painted("M_Stasiun_Stiker", stickers, true), lit = Plain("M_Stasiun_Nyala", Color.white, false), glow = Plain("M_Stasiun_Pendar", Color.white, true); lit.SetTexture("_BaseMap", stickers); glow.SetTexture("_BaseMap", stickers); lit.SetFloat("_AlphaClip", 1f); lit.SetFloat("_Cutoff", .5f); lit.EnableKeyword("_ALPHATEST_ON"); glow.renderQueue = 3010; foreach (var m in new[] { lit, glow }) { EditorUtility.SetDirty(m); AssetDatabase.SaveAssetIfDirty(m); }
+        var size = new GameObject("Ukuran").transform; size.SetParent(root.transform, false); size.localScale = new Vector3(K, K * StationLow, K); var body = new GameObject("Rupa").transform; body.SetParent(size, false); show.body = body; int seed = 300;
+        GameObject Piece(string name, System.Action<Craft> make, Vector3 at, Transform under) { var c = new Craft(seed++); make(c); var go = Part(under, name, c, "Stasiun_" + name.Replace(' ', '_')); go.transform.localPosition = at; return go; }
+        var shape = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(model), body); shape.name = "Mesin"; foreach (var r in shape.GetComponentsInChildren<Renderer>()) r.sharedMaterial = paint; Transform In(string name) => shape.GetComponentsInChildren<Transform>().First(t => t.name == name); show.drill = In("Bor"); show.sprout = In("Tunas"); show.sprout.gameObject.SetActive(false);
+
+        // Stickers, screen and lamps. The screen lies back by this much.
+        float lean = Mathf.Atan2(.205f, .35f); Vector3 n = new(0f, Mathf.Sin(lean), Mathf.Cos(lean)), up = new(0f, Mathf.Cos(lean), -Mathf.Sin(lean)); Quaternion slant = Quaternion.LookRotation(n, up); Vector3 glass = Modelled(.085f, -.185f, 1.215f) + n * .0775f;
+        Renderer Stick(string name, Mesh mesh, Vector3 at, Quaternion turn, Vector2 wide, Material look) { var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(body, false); go.transform.localPosition = at; go.transform.localRotation = turn; go.transform.localScale = new Vector3(wide.x, wide.y, 1f); go.GetComponent<MeshFilter>().sharedMesh = mesh; var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = look; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = look == sheer; return r; }
+        Vector3 OnGlass(float px, float py, float off) => glass - Vector3.right * (px / 640f - .5f) * .41f + up * (.5f - py / 400f) * .256f + n * off;
+        Stick("Layar", Sticker("Layar", 0, 0, 640, 400), glass, slant, new Vector2(.41f, .256f), lit); Stick("Plat Nama", Sticker("Plat", 0, 420, 1000, 410), Modelled(.185f, -.2745f, .775f), Quaternion.identity, new Vector2(.58f, .238f), sheer);
+        Stick("Label Daun", Label("Daun", 660, 0, 340, 180, .0755f, .094f), Modelled(.12f, -.17f, .3775f), Quaternion.identity, Vector2.one, sheer); Stick("Label Butir", Label("Butir", 660, 200, 340, 180, .0755f, .094f), Modelled(.31f, -.17f, .3775f), Quaternion.identity, Vector2.one, sheer);
+        var white = Sticker("Putih", 570, 870, 100, 100); show.bars = Enumerable.Range(0, 5).Select(i => { float high = 52f + i * 17f; return Stick("Batang " + (i + 1), white, OnGlass(372f + i * 50f, 344f - high * .5f, .002f), slant, new Vector2(36f / 640f * .41f, high / 400f * .256f), lit); }).ToArray();
+        var words = new GameObject("Angka", typeof(RectTransform)).AddComponent<TMPro.TextMeshPro>(); words.transform.SetParent(body, false); words.transform.localPosition = OnGlass(470f, 138f, .004f); words.transform.localRotation = Quaternion.LookRotation(-n, up); words.rectTransform.sizeDelta = new Vector2(.155f, .08f); words.font = GameLook.Font; words.fontSize = .92f; words.enableAutoSizing = true; words.fontSizeMin = .4f; words.fontSizeMax = .92f; words.fontStyle = TMPro.FontStyles.Bold; words.alignment = TMPro.TextAlignmentOptions.Center; words.textWrappingMode = TMPro.TextWrappingModes.NoWrap; words.color = Color.white; words.text = "25%"; words.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; show.number = words;
+        Vector3 warm = Modelled(.452f, -.1230778f, 1.2681404f), ready = Modelled(.452f, -.2143865f, 1.1201621f); show.orange = Stick("Lampu Oranye", Sticker("Oranye", 0, 850, 190, 150), warm - n * .0005f, slant, new Vector2(.082f, .064f), lit); show.green = Stick("Lampu Hijau", Sticker("Hijau", 210, 850, 150, 150), ready + n * .002f, slant, new Vector2(.086f, .086f), lit); var halo = Sticker("Pendar", 380, 850, 160, 160); show.orangeGlow = Stick("Pendar Oranye", halo, warm + n * .012f, slant, new Vector2(.24f, .2f), glow); show.greenGlow = Stick("Pendar Hijau", halo, ready + n * .014f, slant, new Vector2(.22f, .22f), glow);
+
+        // After dark the screen and the lamps shine on the ground before it. The lamp scheduler of the island switches it.
+        var shine = new GameObject("Cahaya").AddComponent<Light>(); shine.transform.SetParent(size, false); shine.transform.localPosition = Modelled(.12f, -.8f, 1.1f); shine.type = LightType.Point; shine.color = new Color(.86f, 1f, .70f); shine.intensity = 1.15f; shine.range = 4.6f; shine.shadows = LightShadows.None; shine.enabled = false;
+
+        Transform Spot(string name, Vector3 at) { var t = new GameObject(name).transform; t.SetParent(size, false); t.localPosition = at; return t; }
+        show.funnel = Spot("Baki", Modelled(-.42f, -.09f, .17f)); show.place = Spot("Tempat Berdiri", new Vector3(1.0f, 0f, .66f));
+        show.heap = Piece("Tumpukan", c => c.Ball(Vector3.zero, .5f, Tone.White, 14, 1f), Modelled(-.41f, -.07f, .165f), size).transform; show.heap.gameObject.SetActive(false);
         var sack = new GameObject("Karung Pupuk"); sack.transform.SetParent(root.transform, false); Piece("Lencana", c => c.SackBadge(), Vector3.zero, sack.transform); int[] bands = { Tone.Brown, Tone.Leaf2, Tone.Purple, Tone.Blue, Tone.Mustard }; for (int i = 0; i < 5; i++) { int tone = bands[i]; Piece("Pita " + (i + 1), c => c.Sack(tone), Vector3.zero, sack.transform); } sack.SetActive(false); show.bag = sack;
 
         // Little lumps for grains, steam and sparkles.
         var dust = new GameObject("Butiran"); dust.transform.SetParent(root.transform, false); var bits = dust.AddComponent<ParticleSystem>(); var main = bits.main; main.loop = false; main.playOnAwake = false; main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 240; main.gravityModifier = .35f; main.startSpeed = 0f; main.startRotation3D = true; var flow = bits.emission; flow.enabled = false; var form = bits.shape; form.enabled = false;
         var small = bits.sizeOverLifetime; small.enabled = true; small.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, .55f), new Keyframe(.25f, 1f), new Keyframe(.65f, .85f), new Keyframe(1f, 0f)));
         var lump = new Craft(399); lump.Ball(Vector3.zero, .5f, Tone.White, 8, 1f); var look = dust.GetComponent<ParticleSystemRenderer>(); look.renderMode = ParticleSystemRenderMode.Mesh; look.mesh = lump.Keep("Stasiun_Butir"); string mat = Home + "/M_Butir_Stasiun.mat"; var soft = AssetDatabase.LoadAssetAtPath<Material>(mat); if (soft == null) { soft = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(soft, mat); } look.sharedMaterial = soft; look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; show.bits = bits;
-        AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/SFX/Alat/{file}.wav"); show.open = Clip("Stasiun Buka"); show.pour = Clip("Pupuk"); show.turn = Clip("Stasiun Putar"); show.done = Clip("Stasiun Selesai");
+        AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/SFX/Alat/{file}.wav"); show.open = Clip("Stasiun Pintu"); show.pour = Clip("Pupuk"); show.turn = Clip("Stasiun Mesin"); show.done = Clip("Stasiun Denting");
         var made = PrefabUtility.SaveAsPrefabAsset(root, StationPath); Object.DestroyImmediate(root); return made;
     }
 
     static void SoilStation(Transform parent, StringBuilder log)
     {
-        var go = (GameObject)PrefabUtility.InstantiatePrefab(StationPrefab(), parent); go.name = "Stasiun Tanah"; go.transform.SetPositionAndRotation(InWorld(SoilSpot, High(SoilSpot)), Quaternion.Euler(0f, 180f, 0f)); log.AppendLine($"stasiun tanah di {go.transform.position}");
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(StationPrefab(), parent); go.name = "Stasiun Tanah"; go.transform.SetPositionAndRotation(InWorld(SoilSpot, High(SoilSpot)), StationTurn); log.AppendLine($"stasiun tanah di {go.transform.position}");
     }
 
     /// <summary>What each of the five soil fertilizers does.</summary>
@@ -128,7 +124,7 @@ internal static partial class PulauPrototipe
             var farm = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).First(t => t.name == "Betani"); foreach (var old in farm.Cast<Transform>().Where(t => t.name == "Stasiun Tanah").ToArray()) Object.DestroyImmediate(old.gameObject);
             var fields = farm.GetComponentsInChildren<FieldArea>(true).OrderBy(f => f.FieldNumber).ToArray(); int number = 0; for (int row = 0; row < 4; row++) for (int k = 0; k < 4; k++) { if (row == 3 && k == 0) continue; var f = fields[number++]; int batch = SoilBatch(row, k); Set(f, s => s.FindProperty("soilBatch").intValue = batch); EditorUtility.SetDirty(f); log.AppendLine($"{f.name} batch {batch}"); }
             // The ground is asked for its height, without measuring the island anew.
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(StationPrefab(), farm); go.name = "Stasiun Tanah"; Vector3 p = InWorld(SoilSpot, 0f); var land = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Terrain>()).First(); p.y = land.SampleHeight(p) + land.transform.position.y; go.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, 180f, 0f)); log.AppendLine($"stasiun di {p}");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(StationPrefab(), farm); go.name = "Stasiun Tanah"; Vector3 p = InWorld(SoilSpot, 0f); var land = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Terrain>()).First(); p.y = land.SampleHeight(p) + land.transform.position.y; go.transform.SetPositionAndRotation(p, StationTurn); log.AppendLine($"stasiun di {p}");
             foreach (var near in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Renderer>()).Where(r => !r.transform.IsChildOf(go.transform) && r.bounds.size.x < 12f && new Vector2(r.bounds.center.x - p.x, r.bounds.center.z - p.z).magnitude < 1.6f)) log.AppendLine($"   dekat: {near.name} {near.bounds.center - p}");
             EditorSceneManager.MarkSceneDirty(scene); if (unsaved) log.AppendLine("scene punya perubahan lain, belum disimpan"); else EditorSceneManager.SaveScene(scene); if (mine) EditorSceneManager.CloseScene(scene, true);
         }
@@ -163,6 +159,8 @@ internal static partial class PulauPrototipe
             Check("batch bertanaman tidak bisa dipulihkan", !parts[1][0].CanBeginSoilRestoration(out var why), why); bool dead = false; var five = parts[5][0]; for (int z = 0; z < five.Rows && !dead; z++) for (int x = 0; x < five.Columns && !dead; x++) if (five.TryHoe(x, z)) { dead = true; Check("tanah mati tetap bisa ditanami", five.CanPlant(x, z, crop) && five.TryPlant(x, z, crop)); }
             int day = TimeManager.Instance.day, one = heads[0].SoilSnapshot.Fertility, two = heads[1].SoilSnapshot.Fertility; for (int d = 1; d <= 14; d++) foreach (var f in FieldArea.ActiveAreas.ToArray()) f.AdvanceFieldSoilToDay(day + d);
             Check("batch 3 pulih jadi 100%", parts[3].All(f => !f.IsSoilLocked && f.SoilSnapshot.Percent == 100), heads[2].SoilSnapshot.Percent + "%"); Check("batch 1 dipakai, turun bersama", parts[1].All(f => f.SoilSnapshot.Fertility < one && f.SoilSnapshot.Fertility == parts[1][0].SoilSnapshot.Fertility), $"{one} jadi {heads[0].SoilSnapshot.Fertility}"); Check("batch 2 kosong, tetap", heads[1].SoilSnapshot.Fertility == two);
+            // At night it shines.
+            var lamp = machine.GetComponentInChildren<Light>(true); Check("siang cahaya mati", lamp != null && !lamp.enabled); TimeManager.Instance.SetClockSameDay(21); Stand(machine.transform.position + new Vector3(-1.9f, 0f, -1f), machine.transform.position); yield return 3.5f; Check("malam cahaya menyala", lamp.enabled && lamp.intensity > .5f, lamp.intensity.ToString("0.00")); TopDownCameraFollow.Near = 2.6f; yield return 2f; Photo("8_malam"); yield return .5f; TopDownCameraFollow.Near = 0f;
         }
     }
 }

@@ -2,41 +2,49 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-/// <summary>The soil station at work: the lid opens, the bag flies out of the farmer's hands and is emptied into the funnel, the gears turn,
-/// the jar fills with green and the hand of the dial climbs. Between times the dial shows how the fields are.</summary>
+/// <summary>The soil station at work: the bag is emptied into the tray, the drill comes down and works it into the soil, the orange lamp blinks and the number on the
+/// screen climbs; then the green one lights up and a seedling shows. Between times the screen tells how the fields are.</summary>
 [DisallowMultipleComponent]
 public sealed class SoilStationShow : MonoBehaviour
 {
-    public Transform body, lid, needle, gear, pinion, juice, funnel, chimney, place;
+    public Transform body, drill, sprout, heap, funnel, place;
+    public TMPro.TMP_Text number;
+    public Renderer[] bars;
+    public Renderer orange, green, orangeGlow, greenGlow;
     public GameObject bag;
-    public Renderer lamp;
     public ParticleSystem bits;
     public AudioClip open, pour, turn, done;
     static readonly Color Leaf = new(.50f, .78f, .33f), Fresh = new(.72f, .90f, .42f), Gold = new(1f, .84f, .38f), Steam = new(1f, .99f, .95f);
     /// <summary>Colour of the grains of each of the five bags.</summary>
     static readonly Color[] Grain = { new(.76f, .54f, .33f), new(.60f, .66f, .30f), new(.80f, .60f, .90f), new(.52f, .76f, .95f), new(1f, .86f, .42f) };
-    public const float Low = -112f, High = 112f;
+    static readonly Color Amber = new(1f, .74f, .22f), Off = new(.33f, .36f, .38f), Earth = new(.42f, .26f, .15f);
     public bool Playing { get; private set; }
-    AudioSource sound; MaterialPropertyBlock paint; float shown = -1f, nextLook; GameObject held; PlayerController holder; object keeper;
+    AudioSource sound; MaterialPropertyBlock paint; float shown = -1f, nextLook, grown, drillHome = float.NaN; int told = -1; bool sick, resting; GameObject held; PlayerController holder; object keeper;
 
     void Update()
     {
         // Told every frame that it stands, the body comes to rest instead of running on the spot.
         if (Playing && holder != null && keeper != null) holder.MoveForInteraction(keeper, Vector3.zero);
+        // At rest the drill hangs over the tray and the lamps breathe; a seedling stands there as long as a batch is resting.
+        if (!Playing) { float t = Time.time, beat = .5f + .5f * Mathf.Sin(t * 2.4f); Drill(.012f + .012f * Mathf.Sin(t * 1.3f)); Lamp(orange, orangeGlow, sick ? .75f + .25f * beat : .34f, Color.white, new Color(1f, .66f, .15f)); Lamp(green, greenGlow, .86f + .14f * beat, Leaf * 1.25f, new Color(.45f, 1f, .35f)); Sprout(Mathf.MoveTowards(grown, resting ? 1f : 0f, Time.deltaTime * 1.5f)); }
         if (Playing || Time.time < nextLook) return; nextLook = Time.time + 1f;
-        float sum = 0f, worst = 1f; int n = 0;
-        foreach (var f in FieldArea.ActiveAreas) if (f != null && f.UsesFieldSoil) { float part = f.SoilSnapshot.Percent / 100f; sum += part; if (!f.SoilSnapshot.IsRestoring) worst = Mathf.Min(worst, part); n++; }
-        if (n > 0) Dial(sum / n, SoilScannerUI.Tone(worst));
+        float sum = 0f; int n = 0; sick = resting = false;
+        foreach (var f in FieldArea.ActiveAreas) if (f != null && f.UsesFieldSoil) { var s = f.SoilSnapshot; sum += s.Percent / 100f; if (s.IsRestoring) resting = true; else if (s.Condition == FieldSoilCondition.Poor || s.IsDead) sick = true; n++; }
+        if (n > 0) Dial(sum / n);
     }
 
-    void Dial(float part, Color light)
+    /// <summary>What the screen says: the number and five bars.</summary>
+    void Dial(float part)
     {
-        shown = part; if (needle != null) needle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(Low, High, part)); Light(light);
+        shown = part; int percent = Mathf.RoundToInt(part * 100f); if (number != null && percent != told) { told = percent; number.text = percent + "%"; }
+        Color on = part >= .62f ? Leaf : part > .005f ? Amber : SoilScannerUI.Dead; if (bars != null) for (int i = 0; i < bars.Length; i++) Tint(bars[i], Color.Lerp(Off, on, Mathf.Clamp01(part * bars.Length - i + .25f)));
     }
-    void Light(Color c)
-    {
-        if (lamp == null) return; paint ??= new MaterialPropertyBlock(); paint.SetColor("_BaseColor", c); lamp.SetPropertyBlock(paint);
-    }
+    void Tint(Renderer r, Color c) { if (r == null) return; paint ??= new MaterialPropertyBlock(); paint.SetColor("_BaseColor", c); r.SetPropertyBlock(paint); }
+    void Lamp(Renderer lamp, Renderer glow, float power, Color tone, Color halo) { Color c = tone * power; c.a = 1f; Tint(lamp, c); halo.a = Mathf.Clamp01((power - .4f) * 1.25f); Tint(glow, halo); }
+    /// <summary>Above (+) or below its place.</summary>
+    void Drill(float up) { if (drill == null) return; if (float.IsNaN(drillHome)) drillHome = drill.localPosition.y; Vector3 p = drill.localPosition; p.y = drillHome + up; drill.localPosition = p; }
+    void Sprout(float k) { grown = k; if (sprout == null) return; sprout.gameObject.SetActive(k > .01f); sprout.localScale = new Vector3(k, Mathf.Max(.01f, k), k); sprout.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.9f) * 3f, 0f, Mathf.Cos(Time.time * 1.5f) * 3f); }
+    void Heap(float k) { if (heap == null) return; heap.gameObject.SetActive(k > .02f); heap.localScale = new Vector3(.25f + k * .1f, .09f * k, .22f + k * .08f); }
 
     void Sound(AudioClip clip, float volume)
     {
@@ -70,44 +78,43 @@ public sealed class SoilStationShow : MonoBehaviour
         float face = Quaternion.LookRotation(-transform.right * Mathf.Sign(transform.InverseTransformPoint(farmer.transform.position).x)).eulerAngles.y;
         for (float t = 0f; t < .55f; t += Time.deltaTime) { sack.SetPositionAndRotation(Hands() + Vector3.up * .02f * Mathf.Sin(t * 9f), Quaternion.Euler(0f, face, 0f)); sack.localScale = Vector3.one * Mathf.Max(.02f, Spring(t / .32f)); yield return null; }
 
-        // The lid opens and the bag goes up in a bow.
-        float seen = shown; Sound(open, .7f); for (float t = 0f; t < .42f; t += Time.deltaTime) { Lid(Spring(t / .4f)); sack.position = Hands(); Dial(Mathf.Lerp(seen, from, Soft(t / .4f)), SoilScannerUI.Tone(from)); yield return null; } Lid(1f);
-        Vector3 start = Hands(), over = funnel.position + Vector3.up * .52f + (farmer.transform.position - transform.position).normalized * .16f; farmer.SetHoldingItemAnimation(false); farmer.PlayPickUpWaistAnimation();
-        Vector3 axis = Vector3.Cross(Vector3.up, funnel.position - start).normalized; Quaternion up = Quaternion.Euler(0f, face, 0f), over_ = Quaternion.AngleAxis(128f, axis) * up;
-        for (float t = 0f; t < .6f; t += Time.deltaTime) { float k = Soft(t / .6f); sack.SetPositionAndRotation(Vector3.Lerp(start, over, k) + Vector3.up * .5f * Mathf.Sin(k * Mathf.PI), Quaternion.Slerp(up, over_, Soft((k - .45f) / .55f))); yield return null; }
+        // The drill makes room and the bag goes up in a bow.
+        float seen = shown; Sound(open, .6f); for (float t = 0f; t < .42f; t += Time.deltaTime) { Drill(.095f * Soft(t / .4f)); sack.position = Hands(); Dial(Mathf.Lerp(seen, from, Soft(t / .4f))); Lamp(green, greenGlow, .3f, Leaf * 1.25f, Color.green); Sprout(Mathf.Max(0f, grown - Time.deltaTime * 4f)); yield return null; } Sprout(0f);
+        Vector3 side = farmer.transform.position - transform.position; side.y = 0f; side.Normalize(); Vector3 start = Hands(), over = funnel.position + Vector3.up * .62f + side * .27f - Vector3.forward * .05f; farmer.SetHoldingItemAnimation(false); farmer.PlayPickUpWaistAnimation();
+        Vector3 axis = Vector3.Cross(Vector3.up, -side).normalized; Quaternion up = Quaternion.Euler(0f, face, 0f), over_ = Quaternion.AngleAxis(122f, axis) * up;
+        for (float t = 0f; t < .6f; t += Time.deltaTime) { float k = Soft(t / .6f); sack.SetPositionAndRotation(Vector3.Lerp(start, over, k) + Vector3.up * .34f * Mathf.Sin(k * Mathf.PI), Quaternion.Slerp(up, over_, Soft((k - .45f) / .55f))); yield return null; }
 
-        // Poured out, with a shake now and then.
-        Sound(pour, .85f); float next = 0f;
+        // Poured out onto the soil, with a shake now and then.
+        Sound(pour, .85f); float next = 0f; Tint(heap != null ? heap.GetComponent<Renderer>() : null, Grain[level - 1]);
         for (float t = 0f; t < 1.25f; t += Time.deltaTime)
         {
             float shake = Mathf.Sin(t * 26f) * .025f; sack.SetPositionAndRotation(over + Vector3.up * shake, Quaternion.AngleAxis(Mathf.Sin(t * 26f) * 5f, axis) * over_); sack.localScale = new Vector3(1f - t * .22f, 1f, 1f - t * .22f);
-            for (; next < t && t < 1.1f; next += .016f) { Vector3 mouth = sack.TransformPoint(0f, .44f, 0f); Throw(mouth + new Vector3(R(), 0f, R()) * .05f, (funnel.position - mouth) * 2.4f + new Vector3(R(), R(), R()) * .22f, Color.Lerp(Grain[level - 1], Fresh, level > 3 && R() > .2f ? .7f : R() > .6f ? .25f : 0f), .085f + .03f * (R() + 1f), .36f); }
-            Wobble(t * 20f, .012f); yield return null;
+            for (; next < t && t < 1.1f; next += .016f) { Vector3 mouth = sack.TransformPoint(0f, .44f, 0f); Throw(mouth + new Vector3(R(), 0f, R()) * .04f, (funnel.position - mouth) * 2.6f + new Vector3(R(), R(), R()) * .2f, Color.Lerp(Grain[level - 1], Fresh, level > 3 && R() > .2f ? .7f : R() > .6f ? .25f : 0f), .07f + .025f * (R() + 1f), .34f); }
+            Heap(Soft((t - .15f) / .95f)); yield return null;
         }
         for (int i = 0; i < 9; i++) Throw(sack.position, new Vector3(R(), .5f + R() * .5f, R()) * 1.3f, Steam, .13f + .05f * R(), .45f); Destroy(held); held = null; farmer.FaceTowardsInteraction(transform.position);
 
-        // The lid falls shut and the machine works.
-        for (float t = 0f; t < .24f; t += Time.deltaTime) { float k = t / .24f; Lid(1f - k * k); yield return null; } Lid(0f); Sound(open, .35f); Sound(turn, .9f); next = 0f;
-        for (float t = 0f; t < 1.9f; t += Time.deltaTime)
+        // The drill comes down three times and works it in; the orange lamp blinks and the number climbs.
+        Sound(turn, 1f); next = 0f; Vector3 tip = funnel.position; if (drill != null) { tip.x = drill.position.x; tip.z = drill.position.z; }
+        for (float t = 0f; t < 2.4f; t += Time.deltaTime)
         {
-            float k = t / 1.9f, pace = Mathf.Sin(k * Mathf.PI); gear.Rotate(0f, 0f, 420f * pace * Time.deltaTime, Space.Self); pinion.Rotate(0f, 0f, -640f * pace * Time.deltaTime, Space.Self); Juice(Soft(k * 1.1f));
-            Dial(Mathf.Lerp(from, to, Soft(k)) + Mathf.Sin(t * 31f) * .012f * pace, Color.Lerp(SoilScannerUI.Tone(from), SoilScannerUI.Tone(to), k)); Wobble(t * 24f, .022f * pace);
-            for (; next < t; next += .11f) Throw(chimney.position, new Vector3(R() * .18f, .85f, R() * .18f), Color.Lerp(Steam, Fresh, k * .6f), .19f + .07f * R(), .9f);
+            float k = t / 2.4f, down = .5f - .5f * Mathf.Cos(k * Mathf.PI * 6f); Drill(Mathf.Lerp(.095f, -.03f, down) + Mathf.Sin(t * 90f) * .004f * down); if (drill != null) drill.Rotate(0f, 1100f * Time.deltaTime, 0f, Space.World); Heap(1f - Soft(k * 1.15f));
+            Dial(Mathf.Lerp(from, to, Soft(k))); Lamp(orange, orangeGlow, Mathf.Repeat(t * 3.2f, 1f) < .55f ? 1.1f : .32f, Color.white, new Color(1f, .66f, .15f)); Wobble(t * 46f, .004f * down);
+            for (; next < t; next += .03f) if (down > .55f) { float a = R() * Mathf.PI; Throw(tip + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .05f, new Vector3(Mathf.Cos(a) * .55f, 1.0f + .35f * R(), Mathf.Sin(a) * .55f), R() > .25f ? Color.Lerp(Grain[level - 1], Fresh, k) : Earth, .05f + .02f * R(), .42f); }
             yield return null;
         }
-        body.localScale = Vector3.one; Dial(to, Leaf); Sound(done, .8f);
-        for (int i = 0; i < 34; i++) { float a = i * 2.4f; Throw(funnel.position + Vector3.up * .25f, new Vector3(Mathf.Cos(a) * (.7f + R() * .4f), 1.9f + R() * .7f, Mathf.Sin(a) * (.7f + R() * .4f)), i % 3 == 0 ? Gold : i % 3 == 1 ? Leaf : Fresh, .07f + .03f * R(), .85f + R() * .2f); }
-        for (float t = 0f; t < .95f; t += Time.deltaTime) { float hop = Mathf.Exp(-t * 6f) * Mathf.Sin(t * 22f) * .07f; body.localScale = new Vector3(1f - hop, 1f + hop, 1f - hop); Juice(1f - Soft((t - .3f) / .6f)); yield return null; }
+        body.localScale = Vector3.one; Heap(0f); Dial(to); Sound(done, .8f); Lamp(orange, orangeGlow, .34f, Color.white, Color.clear);
+        for (int i = 0; i < 30; i++) { float a = i * 2.4f; Throw(funnel.position + Vector3.up * .2f, new Vector3(Mathf.Cos(a) * (.6f + R() * .35f), 1.7f + R() * .6f, Mathf.Sin(a) * (.6f + R() * .35f)), i % 3 == 0 ? Gold : i % 3 == 1 ? Leaf : Fresh, .06f + .025f * R(), .8f + R() * .2f); }
+        for (float t = 0f; t < 1.25f; t += Time.deltaTime) { float hop = Mathf.Exp(-t * 6f) * Mathf.Sin(t * 22f) * .02f; body.localScale = new Vector3(1f - hop, 1f + hop, 1f - hop); Drill(Mathf.Lerp(.095f, .012f, Soft((t - .3f) / .7f))); Sprout(Spring(t / .5f)); Lamp(green, greenGlow, .95f + .35f * Mathf.Sin(t * 14f) * Mathf.Exp(-t * 1.5f), Leaf * 1.3f, new Color(.45f, 1f, .35f)); yield return null; }
+        resting = true;
         End(); finished?.Invoke();
     }
 
-    void Lid(float k) { if (lid != null) lid.localRotation = Quaternion.Euler(-108f * k, 0f, 0f); }
-    void Juice(float k) { if (juice != null) { juice.gameObject.SetActive(k > .01f); juice.localScale = new Vector3(1f, Mathf.Max(.01f, k), 1f); } }
     void Wobble(float phase, float much) { if (body != null) { float s = Mathf.Sin(phase) * much; body.localScale = new Vector3(1f - s * .6f, 1f + s, 1f - s * .6f); } }
 
     void End()
     {
-        Playing = false; TopDownCameraFollow.Near = 0f; if (held != null) Destroy(held); held = null; if (body != null) body.localScale = Vector3.one; Lid(0f); Juice(0f); nextLook = 0f;
+        Playing = false; TopDownCameraFollow.Near = 0f; if (held != null) Destroy(held); held = null; if (body != null) body.localScale = Vector3.one; Heap(0f); nextLook = 0f;
         if (holder != null) holder.SetHoldingItemAnimation(false); holder = null; keeper = null;
     }
     void OnDisable() { if (Playing) End(); }

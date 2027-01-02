@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>The soil station: every batch as a tile in the colour of its soil, and one card to choose a fertilizer and put it in.</summary>
+/// <summary>The soil station: a painting of the fields with a label on every batch in the colour of its soil, and one card to choose a fertilizer and put it in.</summary>
 [DefaultExecutionOrder(-9400)]
 public sealed class SoilScannerUI : MonoBehaviour
 {
@@ -23,12 +23,12 @@ public sealed class SoilScannerUI : MonoBehaviour
     public static Color Tone(float part) => part <= 0f ? Dead : part * FieldSoilState.MaximumFertility >= 49.5f ? Green : part * FieldSoilState.MaximumFertility >= 29.5f ? Yellow : Orange;
     static Color Tone(FieldSoilSnapshot s) => s.IsRestoring ? Rest : Tone(s.Fertility / (float)FieldSoilState.MaximumFertility);
 
-    sealed class Patch { public FieldArea head; public List<FieldArea> parts; public RectTransform rect; public MainMenuRoundedImage edge, fill; public SoilGauge dial; public TMP_Text big, small, word; public Color tone; public Vector2 middle; public float size, shown = -1f; }
+    sealed class Patch { public FieldArea head; public List<FieldArea> parts; public RectTransform rect, badge; public MainMenuRoundedImage fill, dot; public SoilFrame frame; public TMP_Text big, small; public float size; public Color tone; public Vector2 middle; }
     sealed class Choice { public ItemSO item; public RectTransform rect; public MainMenuRoundedImage edge, fill, tag; public Image picture; public TMP_Text count; }
     readonly List<FieldArea> heads = new(); readonly Dictionary<int, List<FieldArea>> parts = new(); readonly List<Patch> patches = new(); readonly List<Choice> choices = new();
     Inventory bag; PlayerController player; TimeManager clock; Canvas canvas; RectTransform map, medicine, resting;
     TMP_Text title, size, state, percent, kind, itemName, itemText, result, said, restText, restDays, summary; MainMenuRoundedImage pill; SoilGauge gauge; Button use; Image restPicture; MenuStage.Meter restBar;
-    float priorScale, shown = -1f, later; Color tone = Green; bool priorCursor, closing, dirty; CursorLockMode priorLock; int known;
+    RawImage ground; float priorScale, shown = -1f, later; Color tone = Green; bool priorCursor, closing, dirty; CursorLockMode priorLock; int known;
     FieldArea Head => heads.FirstOrDefault(f => f != null && f.BatchNumber == SelectedBatch);
 
     public static bool Show(SoilScannerMachine machine, Inventory source)
@@ -150,8 +150,10 @@ public sealed class SoilScannerUI : MonoBehaviour
         var safe = MenuStage.Open(gameObject, 720); canvas = GetComponent<Canvas>(); var sheet = MenuStage.Sheet("Soil Station", safe, CardX + CardW + 30, 1000);
         summary = MenuStage.Title(sheet, "Stasiun Tanah", null, MainMenuIcon.Kind.Leaf, MapX, 30);
 
-        // One tile for every batch. They know nothing of where the fields lie, so the farm may change its shape.
-        map = ConnectStyle.Px("Batches", sheet, MapX, MapY - 6, MapW, MapH + 12);
+        // A painting of the fields, not the farm itself: only the places of the batches are taken from it, so it follows when they change.
+        ConnectStyle.Fill(ConnectStyle.Px("Plan Shadow", sheet, MapX - 9, MapY, MapW + 18, MapH + 10), new Color(0, 0, 0, .22f), 38); ConnectStyle.Fill(ConnectStyle.Px("Plan Frame", sheet, MapX - 6, MapY - 6, MapW + 12, MapH + 12), GameLook.Bright, 36);
+        map = ConnectStyle.Px("Plan", sheet, MapX, MapY, MapW, MapH); ConnectStyle.Fill(map, new Color(.37f, .58f, .2f), 30); map.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+        ground = ConnectStyle.Stretch("Fields", map).gameObject.AddComponent<RawImage>(); ground.raycastTarget = false;
 
         var card = MenuStage.Card(sheet, CardX, MapY - 6, CardW, MapH + 12);
         title = MenuStage.Words(card, "", 38, 34, 24, 300, 50, GameLook.Brown); size = MenuStage.Words(card, "", 20, 34, 72, 400, 30, GameLook.BrownSoft);
@@ -190,18 +192,23 @@ public sealed class SoilScannerUI : MonoBehaviour
         foreach (var f in parts.Values.SelectMany(l => l)) f.SoilChanged += SoilChanged;
         // The one that needs help most is chosen first.
         if (Head == null && heads.Count > 0) SelectedBatch = heads.OrderBy(f => f.SoilSnapshot.IsRestoring).ThenBy(f => f.SoilSnapshot.Fertility).ThenBy(f => f.BatchNumber).First().BatchNumber;
-        const float w = 276, h = 400, gap = 18; int across = Mathf.Max(4, Mathf.CeilToInt(heads.Count / 2f)); float fit = Mathf.Min(1f, (MapW + gap) / (across * (w + gap))); int at = 0;
-        foreach (var head in heads)
+        ground.enabled = heads.Count > 0; if (heads.Count == 0) return;
+        // Where each batch lies, seen from above, stretched to fill the plan.
+        var basis = heads[0].transform; var places = new List<(Vector2 low, Vector2 high)>(); Vector2 min = Vector2.one * 1e9f, max = -min;
+        foreach (var head in heads) { Vector2 low = Vector2.one * 1e9f, high = -low; foreach (var f in parts[head.BatchNumber]) { Vector3 m = basis.InverseTransformPoint(f.transform.position); Vector2 half = new Vector2(f.Columns, f.Rows) * f.CellSize * .5f; low = Vector2.Min(low, new Vector2(m.x, m.z) - half); high = Vector2.Max(high, new Vector2(m.x, m.z) + half); } places.Add((low, high)); min = Vector2.Min(min, low); max = Vector2.Max(max, high); }
+        Vector2 span = Vector2.Max(max - min, Vector2.one); float sy = Mathf.Min((MapH - 96f) / span.y, (MapW - 96f) / span.x), sx = Mathf.Min((MapW - 96f) / span.x, sy * 1.5f); Vector2 corner = new((MapW - span.x * sx) * .5f, (MapH - span.y * sy) * .5f); var painted = new List<Rect>();
+        for (int b = 0; b < heads.Count; b++)
         {
-            int number = head.BatchNumber, column = at % across, line = at++ / across; var p = new Patch { head = head, parts = parts[number], tone = Tone(head.SoilSnapshot), middle = new Vector2(column * .25f, -line), size = fit };
-            p.rect = ConnectStyle.Px("Batch " + number, map, 0, 0, w, h); p.rect.pivot = new Vector2(.5f, .5f); p.rect.anchoredPosition = new Vector2((column * (w + gap) + w * .5f) * fit, -(line * (h + 12) + h * .5f) * fit); p.rect.localScale = Vector3.one * fit;
-            ConnectStyle.Fill(ConnectStyle.Px("Shadow", p.rect, -3, 5, w + 6, h + 4), new Color(0, 0, 0, .22f), 34); p.edge = ConnectStyle.Fill(ConnectStyle.Stretch("Edge", p.rect, -6), Color.clear, 36); p.fill = ConnectStyle.Fill(ConnectStyle.Stretch("Fill", p.rect), p.tone, 30); p.fill.raycastTarget = true;
+            var head = heads[b]; int number = head.BatchNumber; var (low, high) = places[b]; float px = corner.x + (low.x - min.x) * sx, py = corner.y + (max.y - high.y) * sy, w = (high.x - low.x) * sx, h = (high.y - low.y) * sy; const float gap = 7f;
+            painted.Add(new Rect(px, py, w, h));
+            var p = new Patch { head = head, parts = parts[number], tone = Tone(head.SoilSnapshot), middle = new Vector2(px + w * .5f, -py - h * .5f) / 1000f }; w -= gap * 2; h -= gap * 2;
+            p.rect = ConnectStyle.Px("Batch " + number, map, px + gap, py + gap, w, h); p.rect.pivot = new Vector2(.5f, .5f); p.rect.anchoredPosition += new Vector2(w * .5f, -h * .5f); p.fill = ConnectStyle.Fill(ConnectStyle.Stretch("Fill", p.rect), Color.clear, 22); p.fill.raycastTarget = true; p.frame = ConnectStyle.Stretch("Frame", p.rect).gameObject.AddComponent<SoilFrame>(); p.frame.raycastTarget = false; p.frame.radius = 22f;
             var button = p.rect.gameObject.AddComponent<Button>(); button.targetGraphic = p.fill; button.transition = Selectable.Transition.None; button.navigation = new Navigation { mode = Navigation.Mode.None }; button.onClick.AddListener(() => SelectBatch(number)); p.rect.gameObject.AddComponent<MainMenuButtonAudio>();
-            MenuStage.Words(p.rect, "Batch " + number, 30, 24, 18, 220, 42, Color.white); MenuStage.Words(p.rect, $"{p.parts.Sum(f => f.Columns * f.Rows)} petak", 18, 24, 56, 220, 26, new Color(1, 1, 1, .85f));
-            p.dial = ConnectStyle.Px("Dial", p.rect, 33, 98, 210, 210).gameObject.AddComponent<SoilGauge>(); p.dial.raycastTarget = false; p.dial.plain = true; p.dial.thick = 20; p.dial.track = new Color(0, 0, 0, .16f);
-            p.big = MenuStage.Words(p.rect, "", 46, 58, 158, 160, 58, Color.white, TextAlignmentOptions.Center); p.small = MenuStage.Words(p.rect, "", 18, 58, 212, 160, 26, new Color(1, 1, 1, .9f), TextAlignmentOptions.Center);
-            var tag = ConnectStyle.Px("State", p.rect, 24, 326, w - 48, 50); ConnectStyle.Fill(tag, GameLook.Bright, 25); p.word = MenuStage.Words(tag, "", 22, 8, 0, w - 64, 50, GameLook.Brown, TextAlignmentOptions.Center); patches.Add(p);
+            float fit = Mathf.Min(1f, (w - 44f) / 246f, (h - 8f) / 92f); p.size = fit; p.badge = GameplayHUDStyle.Rect("Badge", p.rect, new Vector2(.5f, .5f), new Vector2(.5f, .5f)); p.badge.sizeDelta = new Vector2(246, 92); ConnectStyle.Fill(ConnectStyle.Px("Shadow", p.badge, -2, 4, 250, 94), new Color(.16f, .08f, .02f, .38f), 47); ConnectStyle.Fill(ConnectStyle.Stretch("Card", p.badge), new Color(.96f, .89f, .76f), 46);
+            var dot = ConnectStyle.Px("Number", p.badge, 11, 11, 70, 70); p.dot = ConnectStyle.Fill(dot, p.tone, 35); MenuStage.Words(dot, number.ToString(), 38, 0, 0, 70, 70, new Color(1f, .98f, .93f), TextAlignmentOptions.Center); ConnectStyle.Fill(ConnectStyle.Px("Line", p.badge, 97, 20, 2, 52), new Color(.45f, .30f, .16f, .45f), 1);
+            p.big = MenuStage.Words(p.badge, "", 38, 116, 9, 122, 44, new Color(.20f, .10f, .06f)); p.small = MenuStage.Words(p.badge, "", 22, 116, 51, 122, 30, new Color(.38f, .27f, .17f)); patches.Add(p);
         }
+        ground.texture = SoilFieldPicture.Make(painted);
     }
 
     static string When(int inDays)
@@ -214,7 +221,7 @@ public sealed class SoilScannerUI : MonoBehaviour
         if (closing || title == null) return; dirty = false; if (known != Count()) Bind();
         foreach (var p in patches)
         {
-            var s = p.head.SoilSnapshot; p.big.text = s.IsRestoring ? s.RemainingDays + " hari" : s.Percent + "%"; p.big.fontSize = p.big.fontSizeMax = s.IsRestoring ? 34 : 46; p.small.text = s.IsRestoring ? "jadi " + s.TargetPercent + "%" : "kesuburan"; p.word.text = s.IsRestoring ? "Dipulihkan" : s.IsDead || s.Condition != FieldSoilCondition.Poor ? s.ConditionName : "Perlu diobati";
+            var s = p.head.SoilSnapshot; p.big.text = s.Percent + "%"; p.small.text = s.IsRestoring ? s.RemainingDays + " hari" : s.ConditionName;
         }
         var head = Head; int sick = heads.Count(f => !f.SoilSnapshot.IsRestoring && f.SoilSnapshot.Condition == FieldSoilCondition.Poor), calm = heads.Count(f => f.SoilSnapshot.IsRestoring);
         summary.text = heads.Count == 0 ? "belum ada ladang" : (sick > 0 ? $"{sick} batch perlu diobati" : "tidak ada yang perlu diobati") + (calm > 0 ? $", {calm} dipulihkan" : "");
@@ -241,9 +248,10 @@ public sealed class SoilScannerUI : MonoBehaviour
         float go = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 7f), beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 3.4f);
         foreach (var p in patches)
         {
-            if (p.head == null) continue; bool on = p.head.BatchNumber == SelectedBatch; var soil = p.head.SoilSnapshot; p.tone = Color.Lerp(p.tone, Tone(soil), go); p.fill.color = p.tone; p.edge.color = on ? Color.Lerp(Color.white, new Color(1f, .93f, .8f), beat) : Color.clear;
-            float has = soil.Fertility / (float)FieldSoilState.MaximumFertility; p.shown = Mathf.Lerp(Mathf.Max(0f, p.shown), has, go); if (Mathf.Abs(has - p.shown) < .002f) p.shown = has; p.dial.Show(p.shown, soil.IsRestoring ? soil.TargetPercent / 100f : 0f, Color.white);
-            p.rect.localScale = Vector3.Lerp(p.rect.localScale, Vector3.one * (p.size * (on ? 1.03f : .97f)), go);
+            if (p.head == null) continue; bool on = p.head.BatchNumber == SelectedBatch; var soil = p.head.SoilSnapshot; p.tone = Color.Lerp(p.tone, Tone(soil), go); p.dot.color = Color.Lerp(p.tone, new Color(.25f, .16f, .08f), .1f);
+            // The chosen one stands out in a thick light frame; the others keep a thin line with a breath of their own colour.
+            p.fill.color = Color.Lerp(p.fill.color, on ? new Color(.42f, .42f, .44f, .46f) : new Color(.3f, .17f, .07f, .13f), go); p.frame.Show(on ? Color.Lerp(new Color(1f, .97f, .88f), new Color(1f, .90f, .70f), beat * .6f) : Color.Lerp(new Color(.80f, .59f, .36f, .8f), new Color(p.tone.r, p.tone.g, p.tone.b, .8f), .42f), on ? 9f : 3.5f);
+            p.badge.localScale = Vector3.Lerp(p.badge.localScale, Vector3.one * (p.size * (on ? 1.14f : .97f)), go);
         }
         var head = Head; if (head == null) return; var s = head.SoilSnapshot; float want = s.Fertility / (float)FieldSoilState.MaximumFertility; if (shown < 0f) { shown = 0f; tone = Tone(s); } shown = Mathf.Abs(want - shown) < .002f ? want : Mathf.Lerp(shown, want, go); tone = Color.Lerp(tone, Tone(s), go);
         percent.text = Mathf.RoundToInt(shown * 100f) + "%"; pill.color = tone; gauge.Show(shown, later, tone);
